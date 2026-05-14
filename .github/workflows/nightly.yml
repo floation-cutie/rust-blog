@@ -1,0 +1,22 @@
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 20 * * *"
+  workflow_dispatch:
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.94.1
+      - uses: Swatinem/rust-cache@v2
+      - name: Install security tools
+        run: cargo install cargo-audit cargo-deny --locked
+      - name: Cargo audit
+        run: cargo audit
+      - name: Cargo deny advisories
+        run: cargo deny check advisories
