@@ -1,0 +1,32 @@
+fail_fast: false
+repos:
+  - repo: local
+    hooks:
+      - id: rust-fmt-check
+        name: rust fmt and check
+        entry: .ci/hooks/rust-pre-commit.sh
+        language: system
+        pass_filenames: false
+        files: \.(rs|toml)$
+      - id: bazel-buildifier
+        name: buildifier fix
+        entry: .ci/hooks/buildifier-pre-commit.sh
+        language: system
+        pass_filenames: false
+        files: (^|/)(BUILD\.bazel|MODULE\.bazel|.*\.bzl)$
+      - id: toml-format
+        name: taplo fmt
+        entry: .ci/hooks/taplo-pre-commit.sh
+        language: system
+        pass_filenames: false
+        files: \.toml$
+      - id: typos-autofix
+        name: typos autofix
+        entry: .ci/hooks/typos-pre-commit.sh
+        language: system
+        pass_filenames: false
+      - id: standard-text-fix
+        name: standard text fixes
+        entry: .ci/hooks/text-pre-commit.sh
+        language: system
+        pass_filenames: false

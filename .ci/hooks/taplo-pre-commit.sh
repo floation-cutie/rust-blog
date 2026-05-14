@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+source "$(dirname "${BASH_SOURCE[0]}")/hook_runtime.sh"
+
+if command -v taplo >/dev/null 2>&1; then
+  taplo fmt
+else
+  echo "WARN: taplo not found; skipping TOML format"
+fi

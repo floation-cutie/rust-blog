@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "${repo_root}"
+
+BAZEL_OUTPUT_USER_ROOT="${BAZEL_OUTPUT_USER_ROOT:-${repo_root}/.cache/bazel-out}"
+BAZEL="${BAZEL:-bazel}"
+
+starlark_files() {
+  find "${repo_root}" \
+    \( -path "${repo_root}/target" -o -path "${repo_root}/bazel-*" -o -path "${repo_root}/.cache" -o -path "${repo_root}/node_modules" -o -path "${repo_root}/.pnpm-store" \) -prune \
+    -o \( -name 'BUILD.bazel' -o -name 'MODULE.bazel' -o -name '*.bzl' \) -print
+}
+
+text_files() {
+  find "${repo_root}" \
+    \( -path "${repo_root}/target" -o -path "${repo_root}/bazel-*" -o -path "${repo_root}/.cache" -o -path "${repo_root}/node_modules" -o -path "${repo_root}/.pnpm-store" -o -path "${repo_root}/.git" \) -prune \
+    -o -type f -print
+}
