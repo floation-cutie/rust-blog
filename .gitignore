@@ -1,0 +1,13 @@
+target/
+bazel-*
+.bazelrc.user
+.cache/
+.agents/
+.claude/
+.codex/
+
+node_modules/
+.pnpm-store/
+
+*.log
+loadtest.html
