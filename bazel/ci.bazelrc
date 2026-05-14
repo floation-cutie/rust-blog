@@ -1,0 +1,1 @@
+# CI passes --config=ci through .bazelrc. Keep this file for future split-out.

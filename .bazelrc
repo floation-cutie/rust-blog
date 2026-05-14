@@ -1,0 +1,25 @@
+common --enable_platform_specific_config
+common --incompatible_strict_action_env=true
+
+build --reuse_sandbox_directories
+test --reuse_sandbox_directories
+
+build:dev --spawn_strategy=local
+build:dev --strategy=Genrule=local
+build:dev --strategy=SymlinkTree=local
+test:dev --test_strategy=local
+run:dev --spawn_strategy=local
+
+build:release --compilation_mode=opt
+build:release --strip=always
+build:release --features=per_object_debug_info
+build:release --copt=-ffunction-sections
+build:release --copt=-fdata-sections
+build:release --linkopt=-Wl,--gc-sections
+test:release --compilation_mode=opt
+test:release --strip=always
+
+build:ci --experimental_repository_cache_hardlinks
+test:ci --test_output=errors
+
+try-import %workspace%/.bazelrc.user

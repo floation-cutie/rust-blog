@@ -1,0 +1,4 @@
+# Local-only Bazel overrides. Copy to .bazelrc.user and edit.
+#
+# build --disk_cache=/tmp/rust-blog-bazel-cache
+# build --remote_cache=grpcs://remote.buildbuddy.io

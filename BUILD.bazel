@@ -1,0 +1,19 @@
+package(default_visibility = ["//visibility:private"])
+
+filegroup(
+    name = "specs",
+    srcs = [
+        "SPEC.md",
+        "SPEC.zh-CN.md",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "starlark_files",
+    srcs = [
+        "BUILD.bazel",
+        "MODULE.bazel",
+    ],
+    tags = ["starlark"],
+)
