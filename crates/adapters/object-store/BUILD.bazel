@@ -1,0 +1,14 @@
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+
+rust_library(
+    name = "object_store",
+    srcs = ["src/lib.rs"],
+    crate_name = "rust_blog_adapters_object_store",
+    edition = "2024",
+    visibility = ["//visibility:public"],
+)
+
+rust_test(
+    name = "tests",
+    crate = ":object_store",
+)

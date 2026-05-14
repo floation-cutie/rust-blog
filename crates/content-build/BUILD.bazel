@@ -1,0 +1,22 @@
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_library", "rust_test")
+
+rust_library(
+    name = "content_build_lib",
+    srcs = ["src/lib.rs"],
+    crate_name = "rust_blog_content_build",
+    edition = "2024",
+    visibility = ["//visibility:public"],
+)
+
+rust_binary(
+    name = "bin",
+    srcs = ["src/main.rs"],
+    crate_name = "rust_blog_content_build_bin",
+    edition = "2024",
+    deps = [":content_build_lib"],
+)
+
+rust_test(
+    name = "tests",
+    crate = ":content_build_lib",
+)

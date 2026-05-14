@@ -1,0 +1,18 @@
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+
+rust_library(
+    name = "sqlite",
+    srcs = ["src/lib.rs"],
+    crate_name = "rust_blog_adapters_sqlite",
+    edition = "2024",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//crates/domain",
+        "//crates/ports",
+    ],
+)
+
+rust_test(
+    name = "tests",
+    crate = ":sqlite",
+)
