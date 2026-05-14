@@ -1,0 +1,38 @@
+[workspace]
+members = [
+    "crates/adapters/object-store",
+    "crates/adapters/postgres",
+    "crates/adapters/redis",
+    "crates/adapters/sqlite",
+    "crates/application",
+    "crates/content-build",
+    "crates/domain",
+    "crates/loadtest",
+    "crates/ports",
+    "crates/testkit",
+    "crates/tooling/blog",
+    "crates/web-api",
+    "crates/web-server",
+    "crates/worker",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.94.1"
+license = "MIT"
+authors = ["floation-cutie"]
+
+[workspace.dependencies]
+rust-blog-application = { path = "crates/application" }
+rust-blog-domain = { path = "crates/domain" }
+rust-blog-ports = { path = "crates/ports" }
+rust-blog-web-api = { path = "crates/web-api" }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

@@ -1,0 +1,12 @@
+[default.extend-words]
+
+[files]
+extend-exclude = [
+    "CHANGELOG.md",
+    ".vscode/settings.json",
+    "target",
+    "bazel-*",
+    ".cache",
+    "node_modules",
+    ".pnpm-store",
+]
