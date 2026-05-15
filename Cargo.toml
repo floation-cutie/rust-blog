@@ -1,19 +1,19 @@
 [workspace]
 members = [
-    "crates/adapters/object-store",
-    "crates/adapters/postgres",
-    "crates/adapters/redis",
-    "crates/adapters/sqlite",
-    "crates/application",
-    "crates/content-build",
-    "crates/domain",
-    "crates/loadtest",
-    "crates/ports",
-    "crates/testkit",
-    "crates/tooling/blog",
-    "crates/web-api",
-    "crates/web-server",
-    "crates/worker",
+  "crates/adapters/object-store",
+  "crates/adapters/postgres",
+  "crates/adapters/redis",
+  "crates/adapters/sqlite",
+  "crates/application",
+  "crates/content-build",
+  "crates/domain",
+  "crates/loadtest",
+  "crates/ports",
+  "crates/testkit",
+  "crates/tooling/blog",
+  "crates/web-api",
+  "crates/web-server",
+  "crates/worker",
 ]
 resolver = "2"
 

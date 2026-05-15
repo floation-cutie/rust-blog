@@ -20,7 +20,7 @@ help:
 fix:
 	$(CARGO) fmt --all
 	@.ci/hooks/buildifier-pre-commit.sh
-	@if command -v "$(TAPLO)" >/dev/null 2>&1; then "$(TAPLO)" fmt; else echo "WARN: taplo not found; skipping TOML format"; fi
+	@.ci/hooks/taplo-pre-commit.sh
 	$(TYPOS) --write-changes
 
 check:
@@ -29,7 +29,7 @@ check:
 	$(CARGO) deny check bans licenses advisories
 	$(TYPOS)
 	@.ci/hooks/buildifier-pre-push.sh
-	@if command -v "$(TAPLO)" >/dev/null 2>&1; then "$(TAPLO)" fmt --check; else echo "WARN: taplo not found; skipping TOML format check"; fi
+	@.ci/hooks/taplo-pre-push.sh
 
 build:
 	$(BAZEL_CMD) build --config=ci //...
