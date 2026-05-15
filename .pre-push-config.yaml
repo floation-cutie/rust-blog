@@ -19,6 +19,12 @@ repos:
         language: system
         pass_filenames: false
         files: (^|/)(BUILD\.bazel|MODULE\.bazel|.*\.bzl)$
+      - id: toml-format-check
+        name: taplo fmt check
+        entry: .ci/hooks/taplo-pre-push.sh
+        language: system
+        pass_filenames: false
+        files: \.toml$
       - id: cargo-deny-check
         name: cargo deny check
         entry: cargo deny check bans licenses advisories
