@@ -30,3 +30,5 @@ bazel run //crates/web-server:bin
 - `content/drafts` and `content/posts`: markdown source split.
 
 See `SPEC.md` and `SPEC.zh-CN.md` for the locked product and technical plan.
+See `specs/` for learning notes, architecture specs, tooling references, and
+usage docs.
