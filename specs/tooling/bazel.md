@@ -4,7 +4,7 @@
 
 - Owner: floation-cutie
 - Stage: Stage 0 已落地;Stage 1a 继续使用
-- Last updated: 2026-05-16
+- Last updated: 2026-05-22
 
 ## 目标
 
@@ -26,6 +26,105 @@ Cargo 仍然保留。当前策略是:
 - Bazel 负责跨语言、跨工具、可组合的 build/test graph。
 - `Makefile` 是人类入口,把 Cargo、Bazel 和格式工具串起来。
 
+## Bzlmod 和 WORKSPACE 的区别
+
+先区分两个容易混在一起的词:
+
+- `workspace` 作为普通概念,可以指 Bazel 命令运行的主仓库、外部仓库集合和共享构建环境。
+- `WORKSPACE` / `WORKSPACE.bazel` 是旧的外部依赖管理文件。下面说的 "WORKSPACE 模式" 都是指这个旧系统。
+
+本项目使用的是 **Bzlmod**:根目录有 `MODULE.bazel` 和 `MODULE.bazel.lock`,没有 `WORKSPACE` 文件。仓库当前锁定 Bazel `8.6.0`,这个版本已经处在 Bzlmod 默认、WORKSPACE 旧系统退出的阶段。官方迁移文档也明确给出方向:WORKSPACE 在 Bazel 8 已默认禁用,在 Bazel 9 被移除。因此新项目不要从 `WORKSPACE` 起步。
+
+### 核心差异
+
+| 维度 | Bzlmod (`MODULE.bazel`) | 旧 WORKSPACE |
+| --- | --- | --- |
+| 根文件 | `MODULE.bazel` 标记主 module,声明 module 元数据和直接依赖。 | `WORKSPACE` / `WORKSPACE.bazel` 标记 workspace root,并顺序执行外部仓库定义。 |
+| 依赖声明 | 用 `bazel_dep` 声明 Bazel module,优先从 Bazel Central Registry 或自定义 registry 获取。 | 常见写法是 `http_archive` / `git_repository` 下载源码包,再手动 `load` 依赖方提供的 `*_deps` 宏。 |
+| 传递依赖 | Bazel 会读取依赖 module 的 `MODULE.bazel`,构造完整依赖图后做版本选择。 | Bazel 不会自动评估依赖仓库的 `WORKSPACE`,主仓库经常要手动调用多层 `deps` 宏。 |
+| 版本冲突 | 使用确定性的 MVS(maximal version selection)选择版本,更适合处理菱形依赖。 | 依赖解析更依赖 `WORKSPACE` 中宏调用顺序;不同宏引入同名仓库时更容易出现顺序敏感问题。 |
+| 非 Bazel 生态 | 用 module extension / `use_repo_rule` 接入 Cargo、Maven、PyPI、npm 等外部包管理器。 | 通过 repository rule 和宏接入,但通常由主仓库显式执行和排序。 |
+| 可见性 | 默认强调 direct dependency visibility:一个 repo 通常只能看见自己直接声明或导入的 repo。 | 旧系统里 repo 名更接近全局可见,短期方便,长期更容易被传递依赖偶然影响。 |
+| 锁文件 | `MODULE.bazel.lock` 记录 module resolution / extension 结果,提高复现性并加速解析。 | 可用 resolved file 辅助排查,但不是同等级的一等 module lockfile 工作流。 |
+| 未来兼容性 | Bazel 8+ 的主路线,也是 Bazel 9 之后唯一可持续路线。 | 旧路线。适合读老项目、迁移老教程,不适合作为新项目默认方案。 |
+
+### 两种写法长什么样
+
+旧 WORKSPACE 里,一个规则集通常长这样:
+
+```starlark
+load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "rules_rust",
+    sha256 = "...",
+    urls = ["https://github.com/bazelbuild/rules_rust/releases/download/..."],
+)
+
+load("@rules_rust//rust:repositories.bzl", "rules_rust_dependencies")
+rules_rust_dependencies()
+```
+
+这个模式的问题不在于 `http_archive` 本身不能用,而在于依赖方的传递依赖、工具链注册、第三方包管理器桥接经常要通过宏一层层展开。主仓库要知道并调用这些宏,调用顺序还可能影响最终结果。
+
+Bzlmod 里,规则集首先变成直接 module 依赖:
+
+```starlark
+bazel_dep(name = "rules_rust", version = "0.69.0")
+```
+
+需要接入 Cargo 这种非 Bazel 原生依赖图时,再通过 module extension 暴露额外 repo。本项目就是这个形态:
+
+```starlark
+crate = use_extension("@rules_rust//crate_universe:extension.bzl", "crate")
+crate.from_cargo(
+    name = "blog_crates",
+    cargo_lockfile = "//:Cargo.lock",
+    lockfile = "//bazel/rust:cargo-bazel-lock.json",
+    manifests = ["//:Cargo.toml"],
+)
+use_repo(crate, "blog_crates")
+```
+
+这里的分工是:
+
+- `bazel_dep(name = "rules_rust", ...)` 让 Bazel 找到 `rules_rust` 这个 Bazel module。
+- `use_extension(...)` 使用 `rules_rust` 提供的 Cargo 集成扩展。
+- `crate.from_cargo(...)` 读取 Cargo workspace 和 `Cargo.lock`,生成 Bazel 可理解的 Rust 第三方依赖 repo。
+- `use_repo(crate, "blog_crates")` 把扩展生成的 repo 显式带入当前 module 的可见范围。
+
+### Bzlmod 不替代什么
+
+Bzlmod 只替代旧的 `WORKSPACE` 外部依赖系统,不替代这些东西:
+
+- 不替代 `BUILD.bazel`:每个 Bazel package 仍然需要 target 定义。
+- 不替代 Cargo workspace:Rust crate 依赖仍以 `Cargo.toml` / `Cargo.lock` 为 Rust 生态来源。
+- 不替代 `bazel/rust/cargo-bazel-lock.json`:这是 `crate_universe` 给 Cargo 依赖生成的 Bazel 侧锁文件。
+- 不自动补齐 per-crate `deps`:如果 Rust 代码新增跨 crate 依赖,对应 `BUILD.bazel` 里仍要显式声明。
+
+### 本项目为什么选 Bzlmod
+
+本项目从 Stage 0 就直接走 Bzlmod,原因很朴素:
+
+1. **新项目不背旧包袱**:没有历史 `WORKSPACE` 宏要迁移,直接用 `MODULE.bazel` 成本最低。
+2. **Bazel 8.6.0 与未来版本一致**:当前 `.bazelversion` 是 `8.6.0`;继续写 WORKSPACE 等于逆着 Bazel 9 之后的方向走。
+3. **Rust/Cargo 集成路径清晰**:`rules_rust` 的 `crate_universe` 可以通过 module extension 接入 Cargo workspace。
+4. **边界更清楚**:`bazel_dep`、`use_extension`、`use_repo` 把"依赖规则集"、"调用扩展"、"导入生成 repo"拆成三步,比旧宏链更容易排查。
+5. **更适合后续扩展**:Stage 1b 加 `rules_oci`,Stage 2/3 加更多规则集时,都应该优先查 BCR / Bzlmod 文档,而不是照抄旧教程里的 `WORKSPACE` 片段。
+
+实践约定:
+
+- 新增 Bazel 规则集时,先查是否有 Bzlmod 用法,优先写 `bazel_dep`。
+- 遇到只给 `WORKSPACE` 示例的老教程,先找该规则集的新版 Bzlmod 文档;不要直接新建 `WORKSPACE`。
+- 只有迁移历史项目时才考虑 `WORKSPACE.bzlmod` 或混用模式。本仓库不是迁移场景,所以保持纯 `MODULE.bazel`。
+
+参考:
+
+- Bazel 官方 External dependencies overview: <https://bazel.build/external/overview>
+- Bazel 官方 Bazel modules: <https://bazel.build/external/module>
+- Bazel 官方 Bzlmod Migration Guide: <https://bazel.build/external/migration>
+- Bazel 官方 Module lockfile: <https://bazel.build/external/lockfile>
+
 ## 当前文件角色
 
 | 文件 | 作用 |
@@ -37,6 +136,77 @@ Cargo 仍然保留。当前策略是:
 | `crates/**/BUILD.bazel` | 每个 Rust crate 的 Bazel target 定义。 |
 | `Makefile` | 日常命令入口,例如 `make build` 会调用 Bazel build/test。 |
 | `.github/workflows/ci.yml` | CI 中运行 `make build`,间接执行 Bazel。 |
+
+## `bazel-*` 生成目录与缓存
+
+先区分两类名字很像、但性质完全不同的路径:
+
+| 路径 | 性质 | 是否应该提交 |
+| --- | --- | --- |
+| `bazel/` | 项目维护的 Bazel 配置目录,例如 profile、Rust lockfile、后续 OCI 入口。 | 是 |
+| `bazel-bin` | Bazel 自动生成的便利软链接,指向当前配置下可执行文件和构建产物目录。 | 否 |
+| `bazel-out` | Bazel 自动生成的便利软链接,指向当前 workspace 的输出树。 | 否 |
+| `bazel-testlogs` | Bazel 自动生成的便利软链接,指向测试日志目录。 | 否 |
+| `bazel-rust-blog` | Bazel 自动生成的便利软链接,指向当前 workspace 的 execroot。 | 否 |
+| `.cache/bazel-out/` | 本项目通过 `Makefile` 指定的 Bazel output user root,是真正承载缓存和产物的大目录。 | 否 |
+
+当前本机可以看到这些软链接:
+
+```text
+bazel-bin -> .cache/bazel-out/<output-base>/execroot/_main/bazel-out/k8-fastbuild/bin
+bazel-out -> .cache/bazel-out/<output-base>/execroot/_main/bazel-out
+bazel-rust-blog -> .cache/bazel-out/<output-base>/execroot/_main
+bazel-testlogs -> .cache/bazel-out/<output-base>/execroot/_main/bazel-out/k8-fastbuild/testlogs
+```
+
+其中 `<output-base>` 是 Bazel 根据 workspace 路径等信息计算出的哈希目录。本项目当前例子里是 `2eb301eb3215df98b739a5242449e5d8`,换机器、换 checkout 路径或清理缓存后不应该假设它固定不变。
+
+### 它们如何产生
+
+只要运行 Bazel 构建、测试、运行或同步命令,这些目录和软链接就可能被创建或刷新。常见入口包括:
+
+```sh
+make build
+make build-local
+make repin
+make e2e
+make loadtest
+bazel --batch build --config=ci //...
+bazel --batch test --config=ci //...
+```
+
+`Makefile` 统一给 Bazel 加了输出根参数:
+
+```make
+BAZEL_OUTPUT_USER_ROOT ?= $(CURDIR)/.cache/bazel-out
+BAZEL_CMD = $(BAZEL) --batch --output_user_root="$(BAZEL_OUTPUT_USER_ROOT)"
+```
+
+所以通过 `make` 进入 Bazel 时,实际缓存会落在仓库内的 `.cache/bazel-out/`,而不是用户主目录下的默认 Bazel cache。`.cache/bazel-out/` 下面会包含 action cache、external repositories、sandbox、execroot、日志和各类构建产物;根目录下的 `bazel-*` 只是指向这些位置的轻量入口。
+
+如果绕过 `Makefile` 直接运行裸 `bazel build //...`,Bazel 仍会生成根目录 `bazel-*` 软链接,但 output user root 可能改回 Bazel 默认位置。为了本地和 CI 行为一致,项目内优先使用 `make build` / `make build-local`,或手动带上 `--output_user_root="$(pwd)/.cache/bazel-out"`。
+
+### 对项目的影响
+
+这些目录的正面作用:
+
+- **加速增量构建**:action cache 和 external repositories 复用后,重复 `build` / `test` 不需要从零开始。
+- **方便排障**:`bazel-bin` 能快速找到二进制和生成文件,`bazel-testlogs` 能直接查看失败测试日志。
+- **降低环境漂移**:把 output user root 固定到项目 `.cache/bazel-out/`,可以让 CI、本地脚本和排障路径更接近。
+
+需要注意的影响:
+
+- **体积很大**:`.cache/bazel-out/` 可能轻松达到 GB 级,当前本机示例约为 `1.8G`。它不是源码,也不是长期文档资料。
+- **路径不可移植**:`bazel-*` 是绝对软链接,里面包含本机 checkout 路径和 Bazel 计算出的哈希目录。不要在文档、脚本或测试里依赖具体哈希值。
+- **会干扰普通工具扫描**:缓存里有大量第三方源码、生成文件和日志,所以 `.gitignore` 忽略 `bazel-*` / `.cache/`,`.bazelignore` 忽略 `.cache`,`.typos.toml` 也排除了 `bazel-*` 和 `.cache`。
+- **清理后会自动再生**:删除 `bazel-bin`、`bazel-out`、`bazel-testlogs`、`bazel-rust-blog` 或 `.cache/bazel-out/` 不会破坏源码,但下一次 Bazel 命令会重新下载外部依赖并重建缓存,第一次会更慢。
+
+实践约定:
+
+- 不提交 `bazel-*` 和 `.cache/` 下的任何内容。
+- 需要查看构建产物时,优先通过 `bazel-bin` / `bazel-testlogs` 临时定位,不要把这些路径写进业务代码。
+- 需要释放磁盘时,可以清理 `.cache/bazel-out/`;如果只想清理 Bazel 当前 workspace,优先用 `bazel --batch clean --expunge` 并保持 `--output_user_root` 与 `Makefile` 一致。
+- 文档里如果必须举例,用 `.cache/bazel-out/<output-base>/...` 这样的占位写法,不要记录本机哈希目录。
 
 ## 常用命令
 
@@ -63,13 +233,13 @@ bazel query "deps(//crates/web-server:bin)"
 make repin
 ```
 
-本项目默认通过 `Makefile` 设置 Bazel output root:
+本项目默认通过 `Makefile` 设置 Bazel output user root:
 
 ```make
 BAZEL_OUTPUT_USER_ROOT ?= $(CURDIR)/.cache/bazel-out
 ```
 
-这样 Bazel 缓存会落在仓库内的 `.cache/bazel-out`,便于 CI 和本地排障,同时 `.typos.toml` 与 Taplo hook 已排除 `.cache`。
+这样 Bazel 缓存会落在仓库内的 `.cache/bazel-out`,便于 CI 和本地排障。目录来源、软链接关系和清理注意事项见上面的 "`bazel-*` 生成目录与缓存"。
 
 ## Label 语法
 

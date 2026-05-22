@@ -24,4 +24,6 @@
 
 ## 当前入口
 
+- [Stage 1a 架构:六边形模块化单体](architecture/stage-1a-hexagonal-monolith.md)
 - [Bazel 在本项目中的作用](tooling/bazel.md)
+- [Rust Blog 数据库选型学习笔记](learning/database-selection.md)

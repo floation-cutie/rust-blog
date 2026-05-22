@@ -1,16 +1,24 @@
 # Rust Blog —— 产品需求与技术规格说明书
 
-**状态:** 草案 **v0.5(方向已锁 + scaffold 计划)** · 2026-05-14 · 待最终评审
+**状态:** 草案 **v0.6(Stage 0 已完成 + Stage 1a 执行计划)** · 2026-05-22 · 可进入 Stage 1a 实现
 **负责人:** floation-cutie(唯一维护者)
 **工作目录:** `/home/cutie/Agent-Helper/rust-blog`
 **目标读者:** 大陆开发者(CN-first 设计)
+
+**v0.5 → v0.6 变化:**
+- Stage 0 标记为**已完成**:Bazel/Cargo workspace、Make 入口、校验 hooks、GitHub Actions、crate 骨架以及 content/frontend/e2e/ops 空壳都已经落地。
+- 当前里程碑从“搭 scaffold”切到 **Stage 1a localhost MVP**。
+- §7 路线图更新:Stage 0 改为完成记录;Stage 1a 拆成按依赖顺序推进的工作流。
+- 新增 **§14 —— Stage 1a 实施计划**:当前基线、约束、阶段顺序、风险控制和退出清单。
+- 新增 `specs/architecture/stage-1a-hexagonal-monolith.md` 与 `specs/learning/database-selection.md`,作为 Stage 1a 计划的支撑文档。
+- CI 表述澄清:Stage 0 CI 只有 `check` + `build-test`;Stage 1a 再补 `e2e` 与 `loadtest-smoke`。
 
 **v0.4 → v0.5 变化:**
 - Q5 已解决:评论使用 **Giscus**(砍掉自建评论支线;代价是大陆访问 GitHub 的 caveat —— 见 §9)。
 - Stage 2 更新:移除“自建评论”,改为“接入 Giscus”。
 - §5.2 微服务抽取候选:`comments` → `search`(因为评论现在交给 Giscus)。
-- 新增 **§14 —— Stage 0 scaffold 计划**:文件来源映射 + 7 个 commit 顺序(不要把 `cargo generate` 作为主路径;采用手工 + 从 rust-template cherry-pick + 参考 cytoderm-foundation)。
-- §7 Stage 0 checklist 加上来源标记(`⮕ rust-template`、`⮕ foundation`、`⮕ manual`)。
+- 当时新增了 **Stage 0 scaffold 细节**:文件来源映射 + 7 个 commit 顺序。v0.6 中它已被 §7 的 Stage 0 完成记录和 §14 的 Stage 1a 计划取代。
+- 当时的 §7 Stage 0 checklist 带有来源标记(`⮕ rust-template`、`⮕ foundation`、`⮕ manual`);v0.6 已替换为完成记录。
 
 **v0.3 → v0.4(沿用):**
 - Stage 1 拆为 **Stage 1a(localhost-only MVP)** + **Stage 1b(国内云部署 + 备案)**。
@@ -223,9 +231,13 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 
 ### 4.9 CI/CD(GitHub Actions)
 
-**Stage 0 / 1a** —— 校验,不部署。单一 `ci.yml`:
+**Stage 0 / 1a** —— 校验,不部署。单一 `ci.yml`。
+
+当前 Stage 0 jobs:
 1. `check` —— `make check`,Linux x86_64。
-2. `build-test` —— `make build`,启用远程缓存。
+2. `build-test` —— `make build`,使用 Bazel disk/repository cache。
+
+Stage 1a 增加:
 3. `e2e` —— runner 后台起 `bazel run //crates/web-server:bin` → Playwright 打 `localhost`。
 4. `loadtest-smoke` —— Goose 30s 冒烟 against localhost。
 
@@ -377,38 +389,65 @@ rust-blog/
 
 ## 7. 路线图
 
-### Stage 0 —— 地基(约 1 周)
+### Stage 0 —— 地基(已于 2026-05-22 完成)
 
-实施策略:**手工 scaffold,从 `~/Rust/geek_bootcamp/rust-template` cherry-pick 配置,参考而非复制 `~/Agent-Helper/cytoderm-intern/cytoderm-foundation` 的 Bazel/Makefile 形态**。完整文件来源映射和 commit 顺序见 §14。不要把 `cargo generate` 作为主路径(单 crate 模板,没有 Bazel awareness)。
+scaffold 阶段已经完成。Stage 0 交付了 Stage 1a 可以继续往上搭的 monorepo 外壳:
 
-- [ ] 按上述结构搭骨架(空 `crates/*` + 每个 package 最小 `BUILD.bazel`)。⮕ manual
-- [ ] `MODULE.bazel`:`rules_rust 0.69.0` + `crate_universe` + `aspect_rules_js` + `rules_lint` + `buildifier_prebuilt` + `bazel_lib`。**不含 `rules_oci`,不含 proto。** ⮕ reference foundation
-- [ ] `Cargo.toml` workspace(edition 2024、rust-version 1.94.1、`[workspace.dependencies]`、`[profile.dev] line-tables-only`)。⮕ reference foundation
-- [ ] `rustfmt.toml`、`deny.toml`、`.typos.toml`、`cliff.toml`。⮕ cp from rust-template
-- [ ] `.bazelrc` + dev/release/ci 配置;`.bazelrc.user.example`。⮕ reference foundation
-- [ ] `Makefile`(§4.8)—— Stage 0 + 1a 目标。⮕ reference foundation(去掉 governance Python 调用)
-- [ ] `.pre-commit-config.yaml`、`.pre-push-config.yaml`、`.ci/hooks/*.sh`。⮕ starting point from rust-template;结合 foundation 的 buildifier/taplo 与两阶段策略
-- [ ] `README.md` quickstart(`make hooks-install`、`make fbuild`),`LICENSE`(MIT)。⮕ manual
-- [ ] BuildBuddy 免费档远程缓存接入 `--config=ci`。⮕ manual
-- [ ] GitHub Actions `ci.yml`(check + build-test —— e2e 等 Stage 1a)与 `nightly.yml`。⮕ 形态来自 rust-template `build.yml`,改为调用 `make`
-- [ ] 并行(repo 外):开通国内云账号 + 启动 Stage 1b 的备案。⮕ external
+- [x] Bazel/Cargo workspace:edition 2024、Rust 1.94.1、`rules_rust 0.69.0`、`crate_universe`、`aspect_rules_js`、`aspect_rules_lint`、`buildifier_prebuilt`、`bazel_lib`。
+- [x] 根 `BUILD.bazel`、各 crate 的 `BUILD.bazel`、`bazel/rust/cargo-bazel-lock.json`。
+- [x] crate 骨架:`domain`、`ports`、`application`、`web-api`、`web-server`、`worker`、`content-build`、`loadtest`、`testkit`、`tooling/blog`、`adapters/{postgres,sqlite,redis,object-store}`。
+- [x] Cargo 与 Bazel 中已经体现六边形依赖方向:内圈 crate 不依赖 HTTP、SQL 或运行态 adapter。
+- [x] `Makefile` 入口:`fix`、`check`、`build`、`build-local`、`fbuild`、`repin`、`hooks-install`、`e2e`、`loadtest`、`image`、`deploy`。
+- [x] 本地校验 hooks:`.pre-commit-config.yaml`、`.pre-push-config.yaml`、`.ci/hooks/`。
+- [x] GitHub Actions:`ci.yml` 包含 `check` + `build-test`,`nightly.yml` 做安全检查。
+- [x] `content/{drafts,posts,assets}`、`frontend/`、`e2e/`、`ops/`、`specs/` 目录空壳。
+- [x] `specs/` 知识库已开始沉淀,包含 Stage 1a 架构说明和数据库选型学习笔记。
+- [ ] repo 外的 Stage 1b 准备继续并行:确定具体域名前缀,推进云账号和备案。这不阻塞 Stage 1a。
 
-**完成标准:** `bazel build //...` + `bazel test //...` 全绿;`pre-commit run -a` 两个 stage 都通过;`make fbuild` 端到端跑通;rust-analyzer 正常。
+**维护规则:** Stage 0 之后,每个 Stage 1a slice 都要保持 `make check`、`bazel build //...`、`bazel test //...` 可通过;如果某个 slice 明确采用红绿 TDD 步骤,红灯必须在同一 slice 内修回绿灯。
 
 ### Stage 1a —— Localhost MVP(约 2 周)
-- [ ] `domain`/`ports`/`application` 骨架(Post 实体、PostRepository trait)。
-- [ ] `adapters/postgres` + 第一条 sqlx migration(本地 docker compose 起 Postgres,`ops/dev-compose.yaml`)。
-- [ ] `content-build` 解析 `content/posts/*.md` → 索引。
-- [ ] `content/posts/` 放三篇真实种子文,`content/drafts/` 已存在。
-- [ ] `web-api`:`GET /`、`GET /posts/:slug`、`GET /tags/:tag`、`GET /rss.xml`、`GET /metrics`、`GET /healthz`。
-- [ ] askama 模板 + Tailwind v4(走 `aspect_rules_js`)。
-- [ ] `web-server` binary —— `bazel run //crates/web-server:bin` 在 8080 端口。
-- [ ] 可选:`crates/tooling/blog` 实现 `blog new <title>` / `blog publish <slug>`。
-- [ ] Playwright happy-path(`/` → 点文 → 看正文 → 验证 RSS)。
-- [ ] Goose 冒烟(30s)打 localhost。
-- [ ] CI `e2e` + `loadtest-smoke` 都绿。
 
-**完成标准:** 浏览器开 `http://localhost:8080`,看到三篇种子文,RSS 合法,`/metrics` 返回 Prom 格式。CI 全绿。
+Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支撑架构文档见 `specs/architecture/stage-1a-hexagonal-monolith.md`;数据库边界见 `specs/learning/database-selection.md`。
+
+实施顺序:
+
+1. **基线与边界守护**
+   - [ ] 功能开发前重跑 Stage 0 基线:`make check`、`make build-local`、`bazel test //...`。
+   - [ ] 保持依赖方向清楚:`domain` 和 `ports` 不依赖 HTTP、SQL、配置、async runtime 或 Bazel 细节。
+   - [ ] 只有当 clippy/build metadata 抓不住真实边界回归时,再补一个小型依赖边界检查。
+
+2. **内容与领域纵切**
+   - [ ] 把 Stage 0 的 `Post` slug/title stub 扩成 Stage 1a 读模型:`slug`、`title`、`date`、`tags`、`summary`、渲染 HTML 的路径/正文引用、RSS 需要的 canonical URL 数据。
+   - [ ] 定义应用层使用的 post catalog/repository port:`list_posts`、`get_post_by_slug`、`list_posts_by_tag`。
+   - [ ] 实现 `content-build`:解析 `content/posts/*.md` frontmatter,拒绝非法或重复 slug,用 `comrak` 渲染 Markdown,用 `syntect` 做代码高亮,输出确定性的 index 与单篇 HTML fragment。
+   - [ ] 在 `content/posts/` 增加三篇真实种子文章;`content/drafts/` 保留给未发布草稿。
+
+3. **应用层与运行期内容 adapter**
+   - [ ] 在 `application` 中增加首页列表、文章详情、标签筛选、RSS feed 数据、health、metrics surface data 的 use cases。
+   - [ ] 由 `web-server` 作为组合根装配运行期 content-index repository。Stage 1a 的文章读取路径是 Git Markdown → 构建产物 → 内存/运行期 repository;不是数据库 CMS。
+   - [ ] `content-build` 只做构建期工具。运行期 crate 消费它生成的 artifacts,不反向依赖 builder 内部实现。
+
+4. **HTTP、模板与本地 server**
+   - [ ] 用 axum router 替换 Stage 0 的 HTTP shell。
+   - [ ] 实现 `GET /`、`GET /posts/:slug`、`GET /tags/:tag`、`GET /rss.xml`、`GET /metrics`、`GET /healthz`。
+   - [ ] 增加 askama 模板:layout、首页、文章详情、标签页、RSS、错误响应。
+   - [ ] 通过 `aspect_rules_js` 接 Tailwind v4 和最小 HTMX;不引入 React/Vue/Svelte/Yew。
+   - [ ] `bazel run //crates/web-server:bin` 监听 `127.0.0.1:8080`,加载配置,初始化 tracing,挂载静态资源,并支持干净退出。
+
+5. **数据库 adapter,但不把内容 DB-first**
+   - [ ] 增加 `ops/dev-compose.yaml` 启动本地 Postgres 17。
+   - [ ] 在 `adapters/postgres` 中加入第一条 `sqlx` migration,用于未来运行态状态(admin/session/audit 或轻量 metrics),并补集成测试路径。
+   - [ ] SQLite 只作为 feature-gated dev/CI smoke adapter;不要让它反向决定生产 schema。
+   - [ ] Stage 1a 不把文章正文迁进 Postgres。公开文章的 source of truth 仍是 Markdown。
+
+6. **验证与 CI**
+   - [ ] 增加 Playwright happy path:打开 `/`,点进文章,验证正文渲染,验证标签导航,检查 RSS 形态。
+   - [ ] 增加 Goose 30s localhost 冒烟。
+   - [ ] 本地命令稳定后,在 `ci.yml` 增加 `e2e` 与 `loadtest-smoke` jobs。
+   - [ ] `crates/tooling/blog` 保持可选。只有当手工写种子文章/发布草稿在 Stage 1a 中形成真实摩擦时,再做 `blog new` / `blog publish`。
+
+**完成标准:** 浏览器打开 `http://localhost:8080`,看到三篇种子文章,能按 tag 导航,能阅读文章,能获取合法 RSS,`/metrics` 返回 Prometheus 格式。`make check`、`make build`、Playwright、Goose smoke 和 GitHub Actions 全绿。
 
 ### Stage 1b —— 国内云部署 + 备案(主动工作约 2 周,被备案的 1–4 周等待 gate)
 - [ ] 决定 Q1(云厂商)和 Q2(Postgres 形态)。
@@ -528,6 +567,8 @@ Stage 1b 净支出估算:¥30–60/月(国内云轻量小规格 + 域名年费�
 
 ## 13. 参考资料
 
+- `specs/architecture/stage-1a-hexagonal-monolith.md` —— Stage 1a 模块化单体边界图与依赖方向说明。
+- `specs/learning/database-selection.md` —— 解释为什么 Stage 1a 让 Markdown 继续做文章源,同时准备 Postgres 但不把内容 DB-first。
 - `~/Agent-Helper/cytoderm-intern/cytoderm-foundation` —— north-star,Bazel/Rust/Make/pre-commit 约定来源,我们自助餐式取用。
 - `~/Agent-Helper/cytoderm-intern/cytoderm-foundation/local_docs/rules-rs-vs-crate-universe-foundation.md` —— 锚定我们构建系统选型的关键文档。
 - `github.com/jackfiled/YaeBlog`(rrricardo.top)—— **C#/Blazor Server 同形态实现**:动态 SSR + Markdig + Tailwind + 腾讯云 CCR + 备案过的 .top 域名。Stage 1b 部署形态最接近的活样本。
@@ -539,70 +580,134 @@ Stage 1b 净支出估算:¥30–60/月(国内云轻量小规格 + 域名年费�
 - `book.goose.rs` —— Goose 压测书。
 - `howtocodeit.com/guides/master-hexagonal-architecture-in-rust` —— Rust 六边形教程。
 
-## 14. Stage 0 scaffold 计划
+## 14. Stage 1a 实施计划
 
-scaffold 策略是**手工 + cherry-pick + reference**。我们有意不把 `cargo generate floation-cutie/rust-template` 作为主工具,因为它只覆盖约 10% 的 scaffold 需求(Cargo 侧配置),并且完全不了解 Bazel;剩下约 90%(所有 Bazel 相关内容、per-crate 结构、frontend/e2e/ops/content 布局)都在它的作用域之外。
+Stage 1a 是第一个产品纵切:一个 localhost 进程、真实内容、真实 HTTP 页面,以及足够守住架构边界的测试。它**不是**部署阶段,不是微服务阶段,不是后台 CMS,也不是评论/搜索硬化阶段。
 
-### 14.1 文件来源映射
+### 14.1 当前基线
 
-| 文件 / 区域 | 来源 |
+Stage 0 留下的是有意很薄的 skeleton:
+
+| 区域 | 当前状态 | Stage 1a 增量 |
+|---|---|---|
+| `domain` | `Post { slug, title }` + 基础单测 | 扩成公开文章读模型。 |
+| `ports` | 同步 trait:`PostRepository::list_posts()` | 增加 slug 查询、tag 过滤、错误/result 语义。 |
+| `application` | `BlogApplication<R>` 代理到 `PostRepository` | 增加首页、详情、标签、RSS、health、metrics 数据 use cases。 |
+| `adapters/postgres` | 空 repository 实现 | 增加本地 Postgres 配置、第一条 migration、集成测试路径,但不把文章正文 DB-first。 |
+| `adapters/sqlite` | 空 smoke 实现 | 只保留为 feature-gated dev/CI smoke。 |
+| `content-build` | 只有输出文件名契约 | 解析 Markdown/frontmatter,输出确定性构建产物。 |
+| `web-api` | health/service-name shell | 替换为 axum router、handlers、templates、response mapping。 |
+| `web-server` | 打印 bootstrap message | 变成组合根,绑定 localhost `8080`。 |
+| `frontend` / `e2e` | 空目录壳 | 增加 Tailwind/HTMX assets 与 Playwright 测试。 |
+| `loadtest` | 30s smoke 常量 | 增加 Goose 冒烟,打本地 server。 |
+
+这是一个好基线:依赖图方向已经对了,但几乎所有产品行为都还是 Stage 1a 的实现任务。
+
+### 14.2 不可妥协的约束
+
+- **localhost first:** 唯一运行目标是 `bazel run //crates/web-server:bin` 监听 `127.0.0.1:8080`。
+- **Markdown 仍是 source of truth:** Stage 1a 的公开文章内容来自 Git-tracked Markdown,通过 `content-build` artifacts 服务。
+- **Postgres 是准备项,不是中心:** Postgres adapter 要有第一条 migration 和测试,但 MVP 不能变成在线 CMS。
+- **六边形方向必须保持:** `domain` 与 `ports` 保持纯净;`application` 不知道 axum/sqlx;`web-server` 负责装配具体实现。
+- **不泄漏 Stage 1b:** 不做 `rules_oci`、registry、SSH deploy、HTTPS/Caddy。
+- **不泄漏 Stage 2:** 不做 Giscus、管理员登录、Tantivy 搜索 UI、Sentry、CSP 硬化、100 RPS 压测目标。
+- **可见纵切优先于铺满 stub:** 先让一条文章阅读路径完整可浏览,再补齐所有计划 endpoint。
+
+### 14.3 工作切片
+
+**Slice 1 —— 基线验证**
+- 运行 `make check`、`make build-local`、`bazel test //...`。
+- 任何失败都先记录为 Stage 1a blocker,再写功能代码。
+- 验收:开始分支时 scaffold 状态明确为 known-good。
+
+**Slice 2 —— Post 模型与 ports**
+- 修改 `crates/domain/src/lib.rs`,建模 published post:slug、title、date、tags、summary、rendered-content reference。
+- 修改 `crates/ports/src/lib.rs`,让调用方可以 list posts、按 slug 获取、按 tag 过滤。
+- 修改 `crates/application/src/lib.rs`,暴露第一组 read use cases。
+- 验收:单测覆盖非法 slug/date/tag 行为和 not-found 语义。
+
+**Slice 3 —— 内容构建流水线**
+- 在 `Cargo.toml` 和 Bazel crate deps 中加入 Markdown/frontmatter 相关依赖。
+- 实现 `crates/content-build`:读取 `content/posts/*.md`,校验 metadata,确定性排序,渲染 Markdown 到 HTML fragments,写出 index。
+- 增加三篇真实种子文章。
+- 验收:一个 Bazel target 可以从种子文章确定性生成内容 artifacts。
+
+**Slice 4 —— 运行期 content repository**
+- 增加运行期 loader,启动时读取生成好的 index/fragments。
+- 在 `web-server` 中把 loader 作为 post port 的具体实现装配进去。
+- loader 与构建期 parser 保持分离,避免每次请求重新渲染 Markdown。
+- 验收:application use cases 能通过同一套 port shape 返回三篇种子文章,未来 adapter 仍能替换。
+
+**Slice 5 —— HTTP 页面与模板**
+- 在 `web-api` 中增加 axum routes:`/`、`/posts/:slug`、`/tags/:tag`、`/rss.xml`、`/metrics`、`/healthz`。
+- 增加 askama templates 和 404/500 错误映射。
+- 让 `web-server` 绑定 `127.0.0.1:8080`,初始化 tracing,服务静态资源。
+- 验收:浏览器可以从首页进入文章,再通过标签页导航回来。
+
+**Slice 6 —— 前端 assets**
+- 在 `frontend/` 下加入 Tailwind v4,通过 `aspect_rules_js`/pnpm 接入 Bazel。
+- HTMX 保持最小,只有在真实减少交互代码时才用。
+- 如果不拖慢第一条阅读路径,顺手加入 dark-mode 样式。
+- 验收:生成的 CSS 被本地 binary 正常服务;禁用 JavaScript 时页面仍可用。
+
+**Slice 7 —— 数据库准备**
+- 增加 `ops/dev-compose.yaml`,本地启动 Postgres 17。
+- 增加 `sqlx` 设置和第一条 migration,用于非文章正文的运行态状态。
+- 增加 Postgres 集成测试路径,用 tag 或文档说明,避免普通 fast check 变笨重。
+- 验收:本地能启动 Postgres,adapter 测试证明 migration 与至少一个 repository 操作可用。
+
+**Slice 8 —— E2E、压测冒烟与 CI**
+- 在 `e2e/` 下增加 Playwright 配置与测试。
+- 在 `crates/loadtest` 中增加 Goose smoke。
+- 本地命令稳定后扩展 GitHub Actions:`e2e` 与 `loadtest-smoke`。
+- 验收:CI 证明格式/ lint、Bazel build/test、浏览器 happy path、RSS 形态和 30s localhost smoke。
+
+### 14.4 验收矩阵
+
+| 能力 | 必需证据 |
 |---|---|
-| `rustfmt.toml`、`deny.toml`、`.typos.toml`(由 `_typos.toml` 重命名)、`cliff.toml`(Stage 4 用) | 从 `~/Rust/geek_bootcamp/rust-template/` **cp** |
-| `LICENSE` | MIT plaintext |
-| `.gitignore` | 手工(target/、bazel-*、.bazelrc.user、node_modules/、.pnpm-store/、.cache/) |
-| `MODULE.bazel` | **参考** `cytoderm-foundation/MODULE.bazel`;删除 prost/zenoh/RK3588/intranet-mirror 段;保留 `rules_rust 0.69.0` + `crate_universe` block |
-| `bazel/rust/cargo-bazel-lock.json` | 初始为空;第一个 `Cargo.toml` 后由 `bazel sync --only=blog_crates` 填充 |
-| `.bazelrc`(dev/release/ci) | **参考** `cytoderm-foundation/.bazelrc`;删除 C++/RK3588/linux-arm64 ld.bfd;保留 `--reuse_sandbox_directories`、`--incompatible_strict_action_env`、`try-import .bazelrc.user` |
-| `.bazelversion`(`8.6.0`) | 手工一行 |
-| `Cargo.toml`(workspace + `[workspace.dependencies]` + `[profile.dev] line-tables-only`) | 手工;结构参考 `cytoderm-foundation/Cargo.toml` |
-| 根 `BUILD.bazel` + per-crate `BUILD.bazel` | 手工;最小 `rust_library`/`rust_binary`/`rust_test` 声明 |
-| `Makefile` | **参考** `cytoderm-foundation/Makefile`;**删除** `CYTODERM_GOVERNANCE` 调用、`check-toolchain`、`check-rust-generated-files`、`check-audio-aec-boundary`、`static-analysis`、`proto-go-connectors`、`tidy*`、`gen-compdb` |
-| `.pre-commit-config.yaml`、`.pre-push-config.yaml` | 从 rust-template 的 `.pre-commit-config.yaml` 起步;加入 `bazel-buildifier`、`toml-format`(taplo)、`typos`;拆成 cytoderm-foundation 的两阶段 pre-commit / pre-push 策略 |
-| `.ci/hooks/*.sh`(`rust-pre-commit.sh`、`rust-pre-push.sh`、`buildifier-pre-commit.sh`、`typos-pre-push.sh`、`hook_runtime.sh`) | **参考** `cytoderm-foundation/.cytoderm-style/.ci/hooks/`;做 Rust-only 版本,删除 C++/Go/Python hooks |
-| `.github/workflows/ci.yml`(`check` + `build-test`) | 手工;形态接近 rust-template `build.yml`,但每个 job 调 `make check` / `make build` |
-| `.github/workflows/nightly.yml`(`cargo audit` + `cargo deny check advisories`) | 手工 |
-| `crates/*/Cargo.toml` + `src/lib.rs`(或 `main.rs`) | `cargo new --lib crates/<name>`,然后改写 `Cargo.toml`,用 `dep.workspace = true` |
-| `crates/*/BUILD.bazel` | 手工;每个 crate 一个 `rust_library`(或 `rust_binary`) + 一个 `rust_test` |
-| `content/drafts/`、`content/posts/`、`content/assets/` | 手工;三篇 seed posts 是 Stage 1a 内容(不是 Stage 0) |
-| `frontend/{package.json,pnpm-lock.yaml,tailwind.config.ts,input.css}` | Stage 1a;Stage 0 只建空目录 |
-| `e2e/{package.json,playwright.config.ts}` | Stage 1a;Stage 0 只建空目录 |
-| `ops/README.md` | 手工占位;真实内容在 Stage 1b |
+| 本地浏览 | `http://localhost:8080` 展示首页和三篇文章。 |
+| 路由 | `/posts/:slug`、`/tags/:tag`、`/rss.xml`、`/metrics`、`/healthz` 正确响应。 |
+| 内容正确性 | 非法 frontmatter 让构建失败;重复 slug 以确定方式失败。 |
+| 架构 | `application` 只依赖 ports/domain;具体 adapter 在边缘装配。 |
+| 可观测性 | `/metrics` 返回 Prometheus text format;请求日志走 tracing。 |
+| 测试 | Unit + Bazel tests 通过;Playwright happy path 通过;Goose 30s smoke 通过。 |
+| CI | `check`、`build-test`、`e2e`、`loadtest-smoke` jobs 全绿。 |
 
-### 14.2 Commit 顺序
+### 14.5 延后决策
 
-七个 commit。从 #4 开始,每个 commit 都必须保持 `make fbuild` green。
+| 延后项 | 何时再看 |
+|---|---|
+| 具体公网域名前缀和备案号 | Stage 1b 准备,与 Stage 1a 并行。 |
+| `rules_oci` 镜像 target 与 registry push | Stage 1b。 |
+| 管理员认证、session、编辑 UI | Stage 2。 |
+| Giscus 评论 | Stage 2。 |
+| Tantivy 搜索 UI | Stage 2。 |
+| tonic/prost 抽 `search` 服务 | Stage 3。 |
+| `blog new` / `blog publish` CLI | 只有手工内容流程在 Stage 1a 尾部变痛时做;否则 Stage 2。 |
+
+### 14.6 推荐 commit 顺序
+
+Stage 0 的 commit 顺序有价值,因为 scaffold 同时涉及很多独立基础设施文件。Stage 1a 的 commit 顺序应该改成跟随产品纵切。某个 commit 如果变大可以继续拆,但顺序最好保持,并且每个提交点都要保持构建为绿。
 
 ```
-commit 1   chore(repo): MIT LICENSE, .gitignore, README skeleton, copy in SPEC.md + SPEC.zh-CN.md
-commit 2   build(cargo): workspace Cargo.toml + rustfmt.toml + deny.toml + .typos.toml + cliff.toml
-           ⮕ Cargo configs come from rust-template via cp
-commit 3   build(bazel): .bazelversion + .bazelrc + bazel/preset.bazelrc + bazel/ci.bazelrc
-           + MODULE.bazel + root BUILD.bazel + bazel/rust/BUILD.bazel + bazel/rust/cargo-bazel-lock.json
-           ⮕ shapes referenced from cytoderm-foundation
-commit 4   build(make): Makefile with fix / check / build / fbuild / repin / hooks-install
-           ⮕ trimmed from cytoderm-foundation/Makefile; from here on `make fbuild` must stay green
-commit 5   chore(hooks): .pre-commit-config.yaml + .pre-push-config.yaml + .ci/hooks/*.sh
-           ⮕ starting point from rust-template's pre-commit + foundation's two-stage policy
-commit 6   build(ci): .github/workflows/ci.yml + .github/workflows/nightly.yml
-           ⮕ workflows call `make` so they stay in sync with local commands
-commit 7   chore(crates): empty crates/{domain, ports, application, web-api, web-server,
-           content-build, testkit, loadtest} with minimal BUILD.bazel + lib.rs/main.rs;
-           content/{drafts,posts,assets}; empty frontend/ and e2e/ shells
-           ⮕ `bazel build //...` + `bazel test //...` must pass on the empty crates
+commit 0   docs(spec): mark stage 0 complete and plan stage 1a
+commit 1   feat(domain): model published posts and post repository ports
+commit 2   feat(content): build markdown post index and seed posts
+commit 3   feat(application): add post listing, detail, tag, rss, health, metrics use cases
+commit 4   feat(web-api): add axum routes, templates, and HTTP error mapping
+commit 5   feat(web-server): wire content repository and bind localhost server
+commit 6   feat(frontend): add Tailwind asset pipeline and base styling
+commit 7   feat(db): add Postgres dev compose, first migration, and adapter test path
+commit 8   test(e2e): add Playwright localhost happy path
+commit 9   test(load): add Goose localhost smoke
+commit 10  ci: add e2e and loadtest-smoke jobs
+commit 11  feat(tooling): add blog new and publish commands
+           可选;只有手工内容流程在 Stage 1a 中形成摩擦时才做,否则移到 Stage 2。
 ```
 
-commit 7 之后,Stage 0 完成标准成立:`make fbuild` green、`pre-commit run -a` 两个阶段通过、`bazel test //...` 通过、rust-analyzer 可用。随后进入 Stage 1a。
-
-### 14.3 拒绝的 scaffold 替代方案
-
-| 方案 | 拒绝原因 |
-|---|---|
-| `cargo generate floation-cutie/rust-template` 作为主路径 | 单 crate 模板,没有 Bazel awareness;约 90% 需求在范围外 |
-| 自定义 cargo-generate Bazel-aware 模板 | 模板 ROI 需要 N > 1 次复用;这个就是唯一项目 |
-| `cp -r ~/Agent-Helper/bazel-template/* .` 再删 | bazel-template 使用 `rules_rs` + Bazel 9 + Rust 1.75 —— 三项都已决定不用;修改量比重写还大 |
-| `crates/tooling/scaffold/` Rust binary | 鸡生蛋:需要 Bazel + Rust 先工作,才能构建用来 bootstrap Bazel + Rust 的 scaffolder |
-| 一个长 `bootstrap.sh` 里塞 heredoc | 维护痛苦,没有逐步 git log 叙事;也丢掉教学用 commit sequence |
+从 commit 1 开始,每个 commit 都应该带上自己的聚焦测试或验证说明。`commit 11` 明确是可选项。
 
 ---
 
-**下一步:** Stage 0 scaffold 已启动。备案前仍需确定具体域名前缀;其余默认值已锁定。
+**下一步:** Stage 1a 从基线验证开始,然后先做内容/领域纵切,不要先碰部署。并行确定备案用的具体域名前缀,避免 Stage 1b 被命名卡住。

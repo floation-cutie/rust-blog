@@ -1,16 +1,24 @@
 # Rust Blog — Product Requirements & Technical Spec
 
-**Status:** Draft **v0.5 (locked direction + scaffold plan)** · 2026-05-14 · awaiting final review
+**Status:** Draft **v0.6 (Stage 0 complete + Stage 1a execution plan)** · 2026-05-22 · ready for Stage 1a implementation
 **Owner:** floation-cutie (sole maintainer)
 **Working directory:** `/home/cutie/Agent-Helper/rust-blog`
 **Target audience:** mainland China developers (CN-first design)
+
+**v0.5 → v0.6 changes:**
+- Stage 0 marked **complete**: Bazel/Cargo workspace, Make targets, validation hooks, GitHub Actions, crate skeletons, and content/frontend/e2e/ops shells now exist.
+- Current milestone moved from "build the scaffold" to **Stage 1a localhost MVP**.
+- §7 roadmap updated: Stage 0 is now a completion record; Stage 1a is split into dependency-ordered workstreams.
+- New **§14 — Stage 1a implementation plan**: current baseline, constraints, phase order, risk controls, and exit checklist.
+- Added `specs/architecture/stage-1a-hexagonal-monolith.md` and `specs/learning/database-selection.md` as supporting specs for the Stage 1a plan.
+- CI wording clarified: Stage 0 CI has `check` + `build-test`; Stage 1a adds `e2e` and `loadtest-smoke`.
 
 **v0.4 → v0.5 changes:**
 - Q5 resolved: **Giscus** for comments (cuts the self-built-comments side quest; trades for a 大陆 GitHub-access caveat — see §9).
 - Stage 2 updated: drop "self-hosted comments", add "wire up Giscus".
 - §5.2 microservice-extraction candidate: `comments` → `search` (since Giscus owns comments now).
-- New **§14 — Stage 0 scaffold plan**: file-source mapping + 7-commit sequence (do NOT use `cargo generate` as primary; manual + cherry-pick from rust-template + reference cytoderm-foundation).
-- §7 Stage 0 checklist annotated with source markers (`⮕ rust-template`, `⮕ foundation`, `⮕ manual`).
+- Added the former **Stage 0 scaffold details**: file-source mapping + 7-commit sequence. In v0.6 this has been superseded by the Stage 0 completion record in §7 and the Stage 1a plan in §14.
+- The former §7 Stage 0 checklist carried source markers (`⮕ rust-template`, `⮕ foundation`, `⮕ manual`); v0.6 replaced it with the completion record.
 
 **v0.3 → v0.4 (carried):**
 - Stage 1 split into **Stage 1a (localhost-only MVP)** and **Stage 1b (国内云 deploy with 备案)**.
@@ -223,9 +231,13 @@ No `cytoderm-governance` Python module. No env-threading harness — solo dev ed
 
 ### 4.9 CI/CD (GitHub Actions)
 
-**Stage 0 / 1a** — validation only, no deploy. Single `ci.yml`:
+**Stage 0 / 1a** — validation only, no deploy. Single `ci.yml`.
+
+Current Stage 0 jobs:
 1. `check` — `make check`, Linux x86_64.
-2. `build-test` — `make build` with remote cache.
+2. `build-test` — `make build` with Bazel disk/repository cache.
+
+Stage 1a adds:
 3. `e2e` — runner starts `bazel run //crates/web-server:bin` in background → Playwright against `localhost`.
 4. `loadtest-smoke` — Goose 30s smoke against `localhost`.
 
@@ -377,38 +389,65 @@ rust-blog/
 
 ## 7. Roadmap
 
-### Stage 0 — Foundation (~1 week)
+### Stage 0 — Foundation (completed 2026-05-22)
 
-Implementation strategy: **manually scaffold, cherry-picking configs from `~/Rust/geek_bootcamp/rust-template`, referencing (not copying) `~/Agent-Helper/cytoderm-intern/cytoderm-foundation` for the Bazel/Makefile shape**. Full file-source mapping + commit sequence in §14. Do **not** use `cargo generate` as primary (single-crate template, no Bazel awareness).
+The scaffold phase is complete. Stage 0 produced the working monorepo shell that Stage 1a now builds on:
 
-- [ ] Scaffold layout (empty `crates/*`, minimal `BUILD.bazel` per package). ⮕ manual
-- [ ] `MODULE.bazel`: `rules_rust 0.69.0` + `crate_universe` + `aspect_rules_js` + `rules_lint` + `buildifier_prebuilt` + `bazel_lib`. **No `rules_oci`, no protos.** ⮕ reference foundation
-- [ ] `Cargo.toml` workspace (edition 2024, rust-version 1.94.1, `[workspace.dependencies]`, `[profile.dev] line-tables-only`). ⮕ reference foundation
-- [ ] `rustfmt.toml`, `deny.toml`, `.typos.toml`, `cliff.toml`. ⮕ cp from rust-template
-- [ ] `.bazelrc` with `dev` / `release` / `ci` configs; `.bazelrc.user.example`. ⮕ reference foundation
-- [ ] `Makefile` (§4.8) — Stage 0 + 1a targets only. ⮕ reference foundation (drop governance Python invocations)
-- [ ] `.pre-commit-config.yaml`, `.pre-push-config.yaml`, `.ci/hooks/*.sh`. ⮕ starting point from rust-template; augment with buildifier/taplo and two-stage policy from foundation
-- [ ] `README.md` quickstart (`make hooks-install`, `make fbuild`), `LICENSE` (MIT). ⮕ manual
-- [ ] BuildBuddy free-tier remote cache wired into `--config=ci`. ⮕ manual
-- [ ] GitHub Actions `ci.yml` (check + build-test — e2e arrives with Stage 1a) and `nightly.yml`. ⮕ shape from rust-template `build.yml`; rewritten to call `make`
-- [ ] In parallel (off-repo): open 国内云 account + start 备案 paperwork for Stage 1b. ⮕ external
+- [x] Bazel/Cargo workspace with edition 2024, Rust 1.94.1, `rules_rust 0.69.0`, `crate_universe`, `aspect_rules_js`, `aspect_rules_lint`, `buildifier_prebuilt`, and `bazel_lib`.
+- [x] Root `BUILD.bazel`, per-crate `BUILD.bazel`, and the `bazel/rust/cargo-bazel-lock.json` lockfile.
+- [x] Crate skeletons for `domain`, `ports`, `application`, `web-api`, `web-server`, `worker`, `content-build`, `loadtest`, `testkit`, `tooling/blog`, and `adapters/{postgres,sqlite,redis,object-store}`.
+- [x] Hexagonal dependency direction already represented in Cargo and Bazel: inner crates do not depend on HTTP, SQL, or runtime adapters.
+- [x] `Makefile` targets for `fix`, `check`, `build`, `build-local`, `fbuild`, `repin`, `hooks-install`, `e2e`, `loadtest`, `image`, and `deploy`.
+- [x] Local validation hooks in `.pre-commit-config.yaml`, `.pre-push-config.yaml`, and `.ci/hooks/`.
+- [x] GitHub Actions `ci.yml` with `check` + `build-test`, plus `nightly.yml` for security checks.
+- [x] Repo shells for `content/{drafts,posts,assets}`, `frontend/`, `e2e/`, `ops/`, and `specs/`.
+- [x] Supporting knowledge-base docs under `specs/`, including Stage 1a architecture and database selection notes.
+- [ ] Off-repo Stage 1b preparation remains external: choose the exact domain label and keep 备案/account setup moving in parallel. This does not block Stage 1a.
 
-**Exit:** `bazel build //...` + `bazel test //...` green; `pre-commit run -a` both stages pass; `make fbuild` end-to-end; rust-analyzer works.
+**Maintenance rule:** after Stage 0, every Stage 1a slice must preserve `make check`, `bazel build //...`, and `bazel test //...` unless a slice explicitly introduces a red/green TDD step before fixing it.
 
 ### Stage 1a — Localhost MVP (~2 weeks)
-- [ ] `domain`/`ports`/`application` skeleton (Post entity, PostRepository trait).
-- [ ] `adapters/postgres` + first sqlx migration (Postgres in local docker compose under `ops/dev-compose.yaml`).
-- [ ] `content-build` parses `content/posts/*.md` → index.
-- [ ] `content/posts/` contains three real seed posts; `content/drafts/` exists.
-- [ ] `web-api`: `GET /`, `GET /posts/:slug`, `GET /tags/:tag`, `GET /rss.xml`, `GET /metrics`, `GET /healthz`.
-- [ ] askama templates + Tailwind v4 build pipeline under `aspect_rules_js`.
-- [ ] `web-server` binary — `bazel run //crates/web-server:bin` on port 8080.
-- [ ] Optional: `crates/tooling/blog` with `blog new <title>` / `blog publish <slug>`.
-- [ ] Playwright happy-path (`/` → click post → see content → RSS valid).
-- [ ] Goose smoke (30s) hitting localhost.
-- [ ] CI `e2e` + `loadtest-smoke` jobs both green.
 
-**Exit:** open `http://localhost:8080` in a browser, see the three seed posts, RSS validates, `/metrics` returns Prom format. Full CI green.
+Stage 1a turns the scaffold into a usable local blog. The supporting architecture document is `specs/architecture/stage-1a-hexagonal-monolith.md`; the database boundary is explained in `specs/learning/database-selection.md`.
+
+Implementation order:
+
+1. **Baseline and boundary guardrails**
+   - [ ] Re-run the Stage 0 validation baseline before feature work: `make check`, `make build-local`, and `bazel test //...`.
+   - [ ] Keep dependency direction explicit: `domain` and `ports` stay free of HTTP, SQL, config, async runtime, and Bazel-specific concerns.
+   - [ ] Add a small dependency-boundary check only if clippy/build metadata alone fails to catch an actual regression.
+
+2. **Content and domain vertical slice**
+   - [ ] Expand `Post` from the Stage 0 slug/title stub to the Stage 1a read model: `slug`, `title`, `date`, `tags`, `summary`, rendered HTML path/body reference, and canonical URL data needed by RSS.
+   - [ ] Define the application-facing post catalog/repository port for `list_posts`, `get_post_by_slug`, and `list_posts_by_tag`.
+   - [ ] Implement `content-build`: parse `content/posts/*.md` frontmatter, reject invalid or duplicate slugs, render Markdown with `comrak`, highlight code with `syntect`, and emit a deterministic index plus per-post HTML fragments.
+   - [ ] Add three real seed posts under `content/posts/`; keep `content/drafts/` for unpublished work.
+
+3. **Application layer and runtime content adapter**
+   - [ ] Add use cases in `application` for home page listing, post detail, tag filtering, RSS feed data, health, and metrics surface data.
+   - [ ] Wire a runtime content-index repository through `web-server` as the composition root. The Stage 1a article read path is Git Markdown → build artifact → in-memory/runtime repository; it is not a database-backed CMS.
+   - [ ] Keep `content-build` as build-time tooling. Runtime crates consume its generated artifacts, not the builder internals.
+
+4. **HTTP, templates, and local server**
+   - [ ] Replace the Stage 0 HTTP shell with an axum router in `web-api`.
+   - [ ] Implement `GET /`, `GET /posts/:slug`, `GET /tags/:tag`, `GET /rss.xml`, `GET /metrics`, and `GET /healthz`.
+   - [ ] Add askama templates for layout, index, post detail, tag pages, RSS, and error responses.
+   - [ ] Add Tailwind v4 and minimal HTMX wiring through `aspect_rules_js`; no React/Vue/Svelte/Yew.
+   - [ ] Make `bazel run //crates/web-server:bin` listen on `127.0.0.1:8080`, load config, initialize tracing, mount static assets, and shut down cleanly.
+
+5. **Database adapters without making content DB-first**
+   - [ ] Add `ops/dev-compose.yaml` for local Postgres 17.
+   - [ ] Add the first `sqlx` migration in `adapters/postgres` for future runtime state (admin/session/audit or lightweight metrics), plus an integration test path.
+   - [ ] Keep SQLite as a feature-gated dev/CI smoke adapter; it must not drive production schema decisions.
+   - [ ] Do not move article bodies into Postgres in Stage 1a. Markdown remains the source of truth for public posts.
+
+6. **Verification and CI**
+   - [ ] Add Playwright with a happy path: open `/`, click a post, verify rendered content, verify tag navigation, and validate RSS shape.
+   - [ ] Add Goose 30s smoke against localhost.
+   - [ ] Extend `ci.yml` with `e2e` and `loadtest-smoke` jobs after the local commands are reliable.
+   - [ ] Keep `crates/tooling/blog` optional. Implement `blog new` / `blog publish` only if manual seed-post workflow becomes friction during Stage 1a.
+
+**Exit:** open `http://localhost:8080` in a browser, see the three seed posts, navigate by tag, read a post, fetch valid RSS, and get Prometheus-format `/metrics`. `make check`, `make build`, Playwright, Goose smoke, and GitHub Actions are green.
 
 ### Stage 1b — 国内云 deploy with 备案 (~2 weeks active, gated by 备案 1–4 weeks elapsed)
 - [ ] Resolve Q1 (cloud provider) and Q2 (Postgres form).
@@ -528,6 +567,8 @@ Net spend estimate for Stage 1b: ¥30–60/month (国内云轻量小规格 + 域
 
 ## 13. References
 
+- `specs/architecture/stage-1a-hexagonal-monolith.md` — detailed Stage 1a modular-monolith boundary map.
+- `specs/learning/database-selection.md` — why Stage 1a keeps Markdown as article source and prepares Postgres without making content DB-first.
 - `~/Agent-Helper/cytoderm-intern/cytoderm-foundation` — north-star Bazel/Rust/Make/pre-commit conventions; we borrow selectively.
 - `~/Agent-Helper/cytoderm-intern/cytoderm-foundation/local_docs/rules-rs-vs-crate-universe-foundation.md` — the doc that anchors our build-system pick.
 - `github.com/jackfiled/YaeBlog` (rrricardo.top) — **same architectural pattern in C#/Blazor Server**: dynamic SSR + Markdig + Tailwind + 腾讯云 CCR + 备案过的 .top domain. Closest live reference for our Stage 1b deploy shape.
@@ -539,70 +580,134 @@ Net spend estimate for Stage 1b: ¥30–60/month (国内云轻量小规格 + 域
 - `book.goose.rs` — Goose load testing.
 - `howtocodeit.com/guides/master-hexagonal-architecture-in-rust` — hexagonal Rust patterns.
 
-## 14. Stage 0 scaffold plan
+## 14. Stage 1a implementation plan
 
-The scaffold strategy is **manual + cherry-pick + reference**. We deliberately reject `cargo generate floation-cutie/rust-template` as the primary tool because it covers ~10% of our scaffold need (Cargo-side configs only) and knows nothing about Bazel; the remaining ~90% (everything Bazel-related, all per-crate structure, frontend/e2e/ops/content layout) is outside its scope.
+Stage 1a is the first product slice: one localhost process, real content, real HTTP pages, and enough tests to keep the architecture honest. It is intentionally **not** deployment, not microservices, not an admin CMS, and not a comment/search hardening pass.
 
-### 14.1 File-source mapping
+### 14.1 Current baseline
 
-| File / area | Source |
+Stage 0 left a deliberately thin skeleton:
+
+| Area | Current state | Stage 1a delta |
+|---|---|---|
+| `domain` | `Post { slug, title }` plus basic unit test | Expand into the public post read model. |
+| `ports` | `PostRepository::list_posts()` sync trait | Add slug lookup, tag filtering, and error/result semantics. |
+| `application` | `BlogApplication<R>` delegates to `PostRepository` | Add use cases for index, detail, tags, RSS, health, and metrics data. |
+| `adapters/postgres` | Empty repository implementation | Add local Postgres config, first migration, and integration test path, but do not make article bodies DB-first. |
+| `adapters/sqlite` | Empty smoke implementation | Keep as feature-gated dev/CI smoke only. |
+| `content-build` | Output filename contract only | Parse Markdown/frontmatter and emit deterministic build artifacts. |
+| `web-api` | Health/service-name shell | Replace with axum router, handlers, templates, and response mapping. |
+| `web-server` | Prints bootstrap message | Become the composition root and bind localhost `8080`. |
+| `frontend` / `e2e` | Empty shells | Add Tailwind/HTMX assets and Playwright tests. |
+| `loadtest` | 30s smoke constant | Add Goose smoke hitting the local server. |
+
+This is a good baseline: the dependency graph is already shaped correctly, but almost every product behavior is still a Stage 1a implementation task.
+
+### 14.2 Non-negotiable constraints
+
+- **Localhost first:** `bazel run //crates/web-server:bin` on `127.0.0.1:8080` is the only runtime target.
+- **Markdown remains source of truth:** Stage 1a serves public article content from Git-tracked Markdown through `content-build` artifacts.
+- **Postgres is prepared, not centered:** the Postgres adapter gets its first migration and tests, but the MVP must not become an online CMS.
+- **Hexagonal direction holds:** `domain` and `ports` stay pure; `application` does not know axum/sqlx; `web-server` is the place that wires concrete implementations.
+- **No Stage 1b leakage:** no `rules_oci`, no registry, no SSH deploy, no HTTPS/Caddy work.
+- **No Stage 2 leakage:** no Giscus, admin login, Tantivy search UI, Sentry, CSP hardening, or 100 RPS load goal.
+- **Visible vertical slices beat broad stubs:** prefer one fully browsable post path before filling every planned endpoint.
+
+### 14.3 Work slices
+
+**Slice 1 — Baseline verification**
+- Run `make check`, `make build-local`, and `bazel test //...`.
+- Record any failure as a Stage 1a blocker before adding feature code.
+- Acceptance: the scaffold is known-good at the start of the branch.
+
+**Slice 2 — Post model and ports**
+- Modify `crates/domain/src/lib.rs` to model published posts with slug, title, date, tags, summary, and rendered-content reference.
+- Modify `crates/ports/src/lib.rs` so callers can list posts, fetch by slug, and filter by tag.
+- Modify `crates/application/src/lib.rs` to expose the first read use cases.
+- Acceptance: unit tests cover invalid slug/date/tag behavior and not-found semantics.
+
+**Slice 3 — Content build pipeline**
+- Add Markdown/frontmatter dependencies to `Cargo.toml` and Bazel crate deps.
+- Implement `crates/content-build` so it reads `content/posts/*.md`, validates metadata, sorts deterministically, renders Markdown to HTML fragments, and writes the index.
+- Add three real seed posts.
+- Acceptance: a Bazel target can generate the content artifacts deterministically from the seed posts.
+
+**Slice 4 — Runtime content repository**
+- Add a runtime loader that reads the generated index/fragments at startup.
+- Wire that loader into `web-server` as the concrete implementation of the post port.
+- Keep the loader independent from the build-time parser so runtime serving does not re-render Markdown on every request.
+- Acceptance: application use cases can return the three seed posts through the same port shape used by future adapters.
+
+**Slice 5 — HTTP pages and templates**
+- Add axum routes in `web-api` for `/`, `/posts/:slug`, `/tags/:tag`, `/rss.xml`, `/metrics`, and `/healthz`.
+- Add askama templates and error mapping for 404 and 500 cases.
+- Make `web-server` bind `127.0.0.1:8080`, initialize tracing, and serve static assets.
+- Acceptance: a browser can navigate from the index to a post and back through a tag page.
+
+**Slice 6 — Frontend assets**
+- Add Tailwind v4 under `frontend/` with `aspect_rules_js`/pnpm wiring.
+- Keep HTMX minimal; only add it where it reduces real interaction code.
+- Add dark-mode styling if it can be done without delaying the first working read path.
+- Acceptance: generated CSS is served by the local binary and pages remain usable with JavaScript disabled.
+
+**Slice 7 — Database readiness**
+- Add `ops/dev-compose.yaml` for local Postgres 17.
+- Add `sqlx` setup and the first migration for runtime state that is not article body content.
+- Add a Postgres integration test path, tagged or documented so normal fast checks stay ergonomic.
+- Acceptance: Postgres can be started locally and the adapter test proves migrations plus one repository operation.
+
+**Slice 8 — E2E, load smoke, and CI**
+- Add Playwright config/tests under `e2e/`.
+- Add Goose smoke in `crates/loadtest`.
+- Extend GitHub Actions with `e2e` and `loadtest-smoke` after local commands stabilize.
+- Acceptance: CI proves formatting/linting, Bazel build/test, browser happy path, RSS shape, and a 30s localhost smoke.
+
+### 14.4 Acceptance matrix
+
+| Capability | Required proof |
 |---|---|
-| `rustfmt.toml`, `deny.toml`, `.typos.toml` (rename from `_typos.toml`), `cliff.toml` (for Stage 4) | **`cp`** from `~/Rust/geek_bootcamp/rust-template/` |
-| `LICENSE` | MIT plaintext |
-| `.gitignore` | manual (target/, bazel-*, .bazelrc.user, node_modules/, .pnpm-store/, .cache/) |
-| `MODULE.bazel` | **Reference** `cytoderm-foundation/MODULE.bazel`; strip prost/zenoh/RK3588/intranet-mirror sections; keep `rules_rust 0.69.0` + `crate_universe` block |
-| `bazel/rust/cargo-bazel-lock.json` | Empty initially; populated by `bazel sync --only=blog_crates` after first `Cargo.toml` |
-| `.bazelrc` (dev/release/ci) | **Reference** `cytoderm-foundation/.bazelrc`; strip C++/RK3588/linux-arm64 ld.bfd; keep `--reuse_sandbox_directories`, `--incompatible_strict_action_env`, `try-import .bazelrc.user` |
-| `.bazelversion` (`8.6.0`) | manual one-liner |
-| `Cargo.toml` (workspace + `[workspace.dependencies]` + `[profile.dev] line-tables-only`) | manual; structure from `cytoderm-foundation/Cargo.toml` |
-| Root `BUILD.bazel` + per-crate `BUILD.bazel` | manual; minimal `rust_library`/`rust_binary`/`rust_test` declarations |
-| `Makefile` | **Reference** `cytoderm-foundation/Makefile`; **drop** `CYTODERM_GOVERNANCE` invocations, `check-toolchain`, `check-rust-generated-files`, `check-audio-aec-boundary`, `static-analysis`, `proto-go-connectors`, `tidy*`, `gen-compdb` |
-| `.pre-commit-config.yaml`, `.pre-push-config.yaml` | starting point from rust-template's `.pre-commit-config.yaml`; augment with `bazel-buildifier`, `toml-format` (taplo), `typos`; split into the two-stage pre-commit / pre-push policy from cytoderm-foundation |
-| `.ci/hooks/*.sh` (`rust-pre-commit.sh`, `rust-pre-push.sh`, `buildifier-pre-commit.sh`, `typos-pre-push.sh`, `hook_runtime.sh`) | **Reference** `cytoderm-foundation/.cytoderm-style/.ci/hooks/`; Rust-only versions, drop C++/Go/Python hooks |
-| `.github/workflows/ci.yml` (`check` + `build-test`) | manual; shape parallels rust-template `build.yml` but each job calls `make check` / `make build` |
-| `.github/workflows/nightly.yml` (`cargo audit` + `cargo deny check advisories`) | manual |
-| `crates/*/Cargo.toml` + `src/lib.rs` (or `main.rs`) | `cargo new --lib crates/<name>`, then rewrite `Cargo.toml` to use `dep.workspace = true` references |
-| `crates/*/BUILD.bazel` | manual; one `rust_library` (or `rust_binary`) + one `rust_test` per crate |
-| `content/drafts/`, `content/posts/`, `content/assets/` | manual; three seed posts in `content/posts/` are Stage 1a content (not Stage 0) |
-| `frontend/{package.json,pnpm-lock.yaml,tailwind.config.ts,input.css}` | Stage 1a; Stage 0 just creates the empty directory |
-| `e2e/{package.json,playwright.config.ts}` | Stage 1a; Stage 0 just creates the empty directory |
-| `ops/README.md` | manual placeholder; real content in Stage 1b |
+| Local browse | `http://localhost:8080` shows the index and three posts. |
+| Routing | `/posts/:slug`, `/tags/:tag`, `/rss.xml`, `/metrics`, `/healthz` respond correctly. |
+| Content correctness | Invalid frontmatter fails the build; duplicate slugs fail deterministically. |
+| Architecture | `application` depends on ports/domain only; concrete adapters are wired at the edge. |
+| Observability | `/metrics` returns Prometheus text format; request logs go through tracing. |
+| Tests | Unit + Bazel tests pass; Playwright happy path passes; Goose 30s smoke passes. |
+| CI | `check`, `build-test`, `e2e`, and `loadtest-smoke` jobs are green. |
 
-### 14.2 Commit sequence
+### 14.5 Deferred decisions
 
-Seven commits. Each one (from #4 onward) must keep `make fbuild` green.
+| Deferred item | Revisit in |
+|---|---|
+| Exact public domain label and 备案 number | Stage 1b preparation, in parallel with Stage 1a. |
+| `rules_oci` image targets and registry push | Stage 1b. |
+| Admin auth, sessions, and editing UI | Stage 2. |
+| Giscus comments | Stage 2. |
+| Tantivy search UI | Stage 2. |
+| Extracted `search` service with tonic/prost | Stage 3. |
+| `blog new` / `blog publish` CLI | Stage 1a tail only if manual content workflow hurts; otherwise Stage 2. |
+
+### 14.6 Recommended commit sequence
+
+The Stage 0 commit sequence was useful because the scaffold had many independent infrastructure files. For Stage 1a, the commit sequence should follow product slices instead. Split a commit if it grows too large, but keep the order and keep each committed state green.
 
 ```
-commit 1   chore(repo): MIT LICENSE, .gitignore, README skeleton, copy in SPEC.md + SPEC.zh-CN.md
-commit 2   build(cargo): workspace Cargo.toml + rustfmt.toml + deny.toml + .typos.toml + cliff.toml
-           ⮕ Cargo configs come from rust-template via cp
-commit 3   build(bazel): .bazelversion + .bazelrc + bazel/preset.bazelrc + bazel/ci.bazelrc
-           + MODULE.bazel + root BUILD.bazel + bazel/rust/BUILD.bazel + bazel/rust/cargo-bazel-lock.json
-           ⮕ shapes referenced from cytoderm-foundation
-commit 4   build(make): Makefile with fix / check / build / fbuild / repin / hooks-install
-           ⮕ trimmed from cytoderm-foundation/Makefile; from here on `make fbuild` must stay green
-commit 5   chore(hooks): .pre-commit-config.yaml + .pre-push-config.yaml + .ci/hooks/*.sh
-           ⮕ starting point from rust-template's pre-commit + foundation's two-stage policy
-commit 6   build(ci): .github/workflows/ci.yml + .github/workflows/nightly.yml
-           ⮕ workflows call `make` so they stay in sync with local commands
-commit 7   chore(crates): empty crates/{domain, ports, application, web-api, web-server,
-           content-build, testkit, loadtest} with minimal BUILD.bazel + lib.rs/main.rs;
-           content/{drafts,posts,assets}; empty frontend/ and e2e/ shells
-           ⮕ `bazel build //...` + `bazel test //...` must pass on the empty crates
+commit 0   docs(spec): mark stage 0 complete and plan stage 1a
+commit 1   feat(domain): model published posts and post repository ports
+commit 2   feat(content): build markdown post index and seed posts
+commit 3   feat(application): add post listing, detail, tag, rss, health, metrics use cases
+commit 4   feat(web-api): add axum routes, templates, and HTTP error mapping
+commit 5   feat(web-server): wire content repository and bind localhost server
+commit 6   feat(frontend): add Tailwind asset pipeline and base styling
+commit 7   feat(db): add Postgres dev compose, first migration, and adapter test path
+commit 8   test(e2e): add Playwright localhost happy path
+commit 9   test(load): add Goose localhost smoke
+commit 10  ci: add e2e and loadtest-smoke jobs
+commit 11  feat(tooling): add blog new and publish commands
+           Optional; only if manual content workflow becomes friction in Stage 1a.
 ```
 
-After commit 7, Stage 0 exit criteria are satisfied: `make fbuild` green, `pre-commit run -a` both stages pass, `bazel test //...` passes, rust-analyzer works. Stage 1a begins.
-
-### 14.3 Rejected scaffold alternatives
-
-| Approach | Reason rejected |
-|---|---|
-| `cargo generate floation-cutie/rust-template` as primary | single-crate template, no Bazel awareness; ~90% of our needs out of scope |
-| custom cargo-generate Bazel-aware template | template ROI requires N > 1 reuses; this is THE project |
-| `cp -r ~/Agent-Helper/bazel-template/* .` then strip | bazel-template uses `rules_rs` + Bazel 9 + Rust 1.75 — we've decided against all three; more edits than fresh writes |
-| `crates/tooling/scaffold/` Rust binary | chicken-and-egg: needs Bazel + Rust working to build the scaffolder that bootstraps Bazel + Rust |
-| one long `bootstrap.sh` with heredocs | maintenance hell, no per-step git log narrative; loses the pedagogical commit sequence |
+From commit 1 onward, each commit should include its own focused tests or verification notes. `commit 11` is explicitly optional and can move to Stage 2.
 
 ---
 
-**Next:** Stage 0 scaffold is underway. Pick the exact domain label before starting 备案; defaults are otherwise locked.
+**Next:** start Stage 1a with baseline verification, then build the content/domain vertical slice before touching deployment. In parallel, pick the exact domain label for 备案 so Stage 1b does not wait on naming.

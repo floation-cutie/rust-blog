@@ -2,6 +2,10 @@
 
 这里记录项目的架构设计:模块边界、数据流、请求流、部署形态和跨 crate 依赖方向。
 
+## 当前入口
+
+- [Stage 1a 架构:六边形模块化单体](stage-1a-hexagonal-monolith.md)
+
 优先记录这些内容:
 
 - `domain` / `ports` / `application` / `adapters` / `web-api` / `web-server` 的职责边界。
