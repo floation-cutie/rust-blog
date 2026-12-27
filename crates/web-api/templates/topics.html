@@ -1,9 +1,9 @@
 <ul class="topics">
-  {% for (label, count) in tags %}
+  {% for topic in topics %}
   <li>
-    <a href="/tags/{{ label }}" class="flex justify-between items-center">
-      <span>{{ label|capitalize }}</span>
-      <span class="count">{{ count }} {% if *count == 1 %}post{% else %}posts{% endif %}</span>
+    <a href="/tags/{{ topic.label }}" class="flex justify-between items-center">
+      <span>{{ topic.label|capitalize }}</span>
+      <span class="count">{{ topic.posts.len() }} {% if topic.posts.len() == 1 %}post{% else %}posts{% endif %}</span>
     </a>
   </li>
   {% endfor %}

@@ -1,4 +1,4 @@
-use std::{collections::BTreeMap, time::Duration};
+use std::time::Duration;
 
 use askama::Template;
 use axum::{
@@ -10,7 +10,7 @@ use axum::{
     routing::get,
 };
 use prometheus::{IntCounterVec, IntGauge, Opts, Registry, TextEncoder};
-use rust_blog_application::BlogApplication;
+use rust_blog_application::{BlogApplication, Topic};
 use rust_blog_domain::Post;
 use time::format_description::well_known::Rfc2822;
 use tower_http::trace::TraceLayer;
@@ -81,7 +81,7 @@ struct Article<'a> {
 #[derive(Template)]
 #[template(path = "tags.html")]
 struct Tags<'a> {
-    tags: BTreeMap<&'a str, usize>,
+    topics: Vec<Topic<'a>>,
 }
 
 #[derive(Template)]
@@ -137,7 +137,7 @@ async fn article(State(site): State<Site>, Path(slug): Path<String>) -> Response
 }
 
 async fn tags(State(site): State<Site>) -> Response {
-    page(Tags { tags: site.app.tags() })
+    page(Tags { topics: site.app.topics() })
 }
 
 async fn tagged(State(site): State<Site>, Path(tag): Path<String>) -> Response {
