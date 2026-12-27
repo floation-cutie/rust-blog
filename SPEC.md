@@ -291,8 +291,9 @@ YaeBlog (`github.com/jackfiled/YaeBlog`, rrricardo.top) is the live reference fo
 #### Stage 1a — Browse by topic
 
 - Follow Ralf Jung’s approach to technical articles. Keep prose in one readable column, use clear headings and let wide code blocks scroll independently on mobile. Show the date and linked tags near the title.
-- On `/`, list the newest posts first with a title, date, summary and tags. Link to **All tags** from the main navigation and the post list. Use the same list layout for each topic.
-- Follow Simon Willison’s tag navigation. `/tags` lists each tag with its published post count. `/tags/:tag` shows the selected tag, count and only exact matches, with links back to all tags and the home page. Unknown tags return 404.
+- On `/`, list the newest posts first with a title, date, summary and linked tags. Link to **Tags** from the main navigation.
+- On `/tags`, show each published article once, newest first, with its date, linked title and all its tags. **All** counts distinct articles. Each tag counts every article that carries it.
+- On `/tags/:tag`, keep the same compact list and filter links, mark the selected tag and show only exact matches. Counts always cover the full catalog. **All** clears the filter. Unknown tags return 404.
 - Readers can follow a tag from an article to another post on the same topic using ordinary links, even with JavaScript disabled. A year/month archive and direct links to related posts are optional extensions.
 - Derive counts and lists from the same published content index. If filtering becomes costly, precompute an ordered list of post IDs per tag when loading the index and use its length as the count.
 
