@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ status }} · Wesley{% endblock %}
+{% block body %}
+  <div class="reading">
+    <h1><span class="accent">{{ status }}</span> {{ message }}</h1>
+    <a class="back" href="/">← 返回首页</a>
+  </div>
+{% endblock %}

@@ -1,0 +1,5 @@
+<ul class="post-tags flex flex-wrap" aria-label="文章标签">
+  {% for label in post.tags() %}
+  <li><a href="/tags/{{ label }}"><span>#</span>{{ label }}</a></li>
+  {% endfor %}
+</ul>

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title() }} · Wesley{% endblock %}
+{% block body %}
+  <article class="reading">
+    <a class="back" href="/">← 全部文章</a>
+    <h1>{{ post.title() }}</h1>
+    <div class="meta flex flex-wrap items-center">
+      <time datetime="{{ post.date() }}">{{ post.date() }}</time>
+      {% include "post-tags.html" %}
+    </div>
+    <div class="prose">{{ post.html()|safe }}</div>
+    <a class="back" href="/">← 返回首页</a>
+  </article>
+{% endblock %}

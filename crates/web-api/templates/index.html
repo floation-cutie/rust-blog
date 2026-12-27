@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{% if let Some(name) = tag %}#{{ name }} · {% endif %}Wesley 的博客{% endblock %}
+{% block home_active %}{% if tag.is_none() %}aria-current="page"{% endif %}{% endblock %}
+{% block tags_active %}{% if tag.is_some() %}aria-current="page"{% endif %}{% endblock %}
+{% block body %}
+  {% if let Some(name) = tag %}
+    <div class="section-head">
+      <a class="back" href="/tags">← 所有标签</a>
+      <h1><span class="accent">#</span>{{ name }} <span class="count">{{ posts.len() }} 篇文章</span></h1>
+    </div>
+  {% else %}
+    <section class="hero relative overflow-hidden flex items-center" aria-label="博客简介">
+      {% include "sunset.svg" %}
+      <div class="intro relative">
+        <p class="prompt"><span>~</span> <b>❯</b> whoami</p>
+        <h1>Hi, I'm Wesley<span class="cursor" aria-hidden="true"></span></h1>
+        <p class="intro-text">记录 Rust、系统设计与工程实践。</p>
+      </div>
+    </section>
+    <div class="posts-heading flex justify-between items-center">
+      <h2><span class="accent" aria-hidden="true">#</span> 最新文章</h2>
+      <a href="/tags" class="all-tags inline-flex items-center">全部标签 <span aria-hidden="true">→</span></a>
+    </div>
+  {% endif %}
+  <ul class="posts" aria-label="文章列表">
+    {% for post in posts %}
+    <li class="post-row">
+      <time datetime="{{ post.date() }}">{{ post.date() }}</time>
+      <div class="post-summary">
+        <h3><a href="/posts/{{ post.slug() }}">{{ post.title() }}</a></h3>
+        <p>{{ post.summary() }}</p>
+        {% include "post-tags.html" %}
+      </div>
+      <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+    </li>
+    {% endfor %}
+  </ul>
+{% endblock %}
