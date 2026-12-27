@@ -83,8 +83,10 @@ h1 { font-size: var(--title); }
 /* Long-form writing */
 .reading .meta { margin-block: .75rem 1.25rem; }
 .back { display: inline-block; margin-top: 2rem; font-size: var(--small); }
-.prose { max-width: 38em; line-height: 1.63; }
+.prose { max-width: 46em; line-height: 1.63; }
 .prose > * { margin-top: .9em; }
+/* Leave extra room for code and tables without lengthening lines of prose. */
+.prose > :is(p, ul, ol, blockquote) { max-width: 38em; text-wrap: pretty; }
 .prose h2 { margin-top: 1.4em; font-size: 1.4em; }
 .prose h3 { margin-top: 1.3em; font-size: 1.2em; }
 .prose :is(h2, h3) + * { margin-top: .65em; }
@@ -95,10 +97,22 @@ h1 { font-size: var(--title); }
 .prose img { max-width: 100%; }
 .prose table { display: block; overflow-x: auto; }
 .prose :is(th, td) { padding: .45em .65em; border: 1px solid var(--rule); }
-.prose code { font: .84em/1.5 var(--mono); }
-.prose :not(pre) > code { background: var(--wash); padding: .1em .24em; border-radius: 3px; }
-.prose pre { overflow-x: auto; padding: 1.2em; border-radius: 4px; background: var(--wash); color: var(--ink); }
-.prose pre, .prose pre code { font: .96rem/1.65 var(--mono); }
+.prose :not(pre) > code {
+  font: max(1rem, .84em)/1.5 var(--mono);
+  background: var(--wash);
+  padding: .1em .24em;
+  border-radius: 3px;
+  box-decoration-break: clone;
+}
+.prose pre {
+  overflow-x: auto;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border-radius: 4px;
+  background: var(--wash);
+  color: var(--ink);
+  font: clamp(1rem, .94rem + .2vw, 1.125rem)/1.6 var(--mono);
+}
+.prose pre code { font: inherit; }
 
 /* Syntect emits scope names at build time. Both palettes use the same markup. */
 .syn-keyword, .syn-storage { color: light-dark(#7336a0, #d6aeff); }
@@ -113,8 +127,8 @@ h1 { font-size: var(--title); }
 .prose .anchor { text-decoration: none; color: var(--link); }
 .anchor::after { content: "#"; margin-left: .3em; font-size: .7em; opacity: 0; }
 :is(:hover, :target) > .anchor::after, .anchor:focus::after { opacity: 1; }
-.toc { font: .95rem/1.45 var(--sans); margin-top: 1.5rem; }
-.toc summary { color: var(--link); cursor: pointer; font-weight: 500; }
+.toc { font-size: .9em; margin-top: 1.5rem; }
+.toc summary { width: fit-content; color: var(--link); cursor: pointer; }
 .toc ol { margin-top: .7rem; padding-left: 0; list-style: none; scroll-target-group: auto; }
 .toc li + li { margin-top: 0; }
 .toc a {
@@ -128,9 +142,6 @@ h1 { font-size: var(--title); }
 .toc a:hover, .toc a:focus { border-color: currentColor; }
 .toc a:target-current { font-weight: 600; border-color: currentColor; }
 
-@media (max-width: 40rem) {
-  .prose pre, .prose pre code { font-size: .86rem; }
-}
 @media (max-width: 38rem) {
   header.shell { padding-block: 1.25rem .5rem; }
   header nav { width: 100%; gap: 1.25rem; }
