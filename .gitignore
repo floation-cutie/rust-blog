@@ -11,3 +11,5 @@ node_modules/
 
 *.log
 loadtest.html
+playwright-report/
+test-results/

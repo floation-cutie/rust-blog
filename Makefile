@@ -1,4 +1,4 @@
-.PHONY: help fix check build build-local fbuild repin hooks-install e2e loadtest image deploy
+.PHONY: help fix check build build-local fbuild repin hooks-install browser-install e2e loadtest image deploy
 
 BAZEL ?= bazel
 CARGO ?= cargo
@@ -15,6 +15,8 @@ help:
 	@printf "  make fbuild         Run fix, check, then build.\n"
 	@printf "  make repin          Update crate_universe lockfile.\n"
 	@printf "  make hooks-install  Install pre-commit and pre-push hooks.\n"
+	@printf "  make browser-install Install the Chromium shell for Playwright.\n"
+	@printf "  make e2e            Test the reading flow in Chromium.\n"
 
 fix:
 	$(CARGO) fmt --all
@@ -50,8 +52,11 @@ hooks-install:
 	pre-commit install -c .pre-commit-config.yaml --hook-type pre-commit
 	pre-commit install -c .pre-push-config.yaml --hook-type pre-push
 
+browser-install:
+	PLAYWRIGHT_SKIP_BROWSER_GC=1 $(BAZEL_CMD) run //e2e:cli -- install --only-shell chromium
+
 e2e:
-	$(BAZEL_CMD) test //e2e:playwright
+	$(BAZEL_CMD) test --nocache_test_results --test_output=errors --test_env=HOME --test_env=PLAYWRIGHT_BROWSERS_PATH //e2e:playwright
 
 loadtest:
 	$(BAZEL_CMD) run //crates/loadtest:goose_bin -- --report-file=loadtest.html

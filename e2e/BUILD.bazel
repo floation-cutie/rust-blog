@@ -1,0 +1,26 @@
+load("@npm//:@playwright/test/package_json.bzl", "bin")
+
+bin.playwright_binary(
+    name = "cli",
+    tags = ["manual"],
+)
+
+bin.playwright_test(
+    name = "playwright",
+    args = [
+        "test",
+        "--config=e2e/playwright.config.cjs",
+    ],
+    data = [
+        "playwright.config.cjs",
+        "reading.spec.cjs",
+        "//:node_modules/@playwright/test",
+        "//content:published",
+        "//crates/web-server:bin",
+        "//frontend:style",
+    ],
+    tags = [
+        "local",
+        "manual",
+    ],
+)
