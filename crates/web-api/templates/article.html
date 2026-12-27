@@ -8,15 +8,54 @@
     <div class="post-body">{{ post.html()|safe }}</div>
     <a class="back" href="/"><span aria-hidden="true">←</span> All posts</a>
   </article>
-  <script>
+  <script type="module">
     const contents = document.querySelector(".post-body .toc details");
     if (contents) {
       const wide = matchMedia("(min-width: 64rem)");
+      const article = document.querySelector(".post-body .prose");
+      const list = contents.querySelector("ol");
+      const sections = Array.from(list.querySelectorAll("a"), link => ({
+        link, heading: document.getElementById(link.getAttribute("href").slice(1)),
+      }));
+      const progress = document.createElement("span");
+      progress.className = "reading-progress";
+      contents.querySelector("summary").append(progress);
+      let current;
+
       function placeContents() {
         contents.open = wide.matches;
       }
+      function revealCurrent() {
+        if (!contents.open || list.scrollHeight <= list.clientHeight) return;
+        const item = current.getBoundingClientRect();
+        const box = list.getBoundingClientRect();
+        if (item.top < box.top) list.scrollTop += item.top - box.top;
+        else if (item.bottom > box.bottom) list.scrollTop += item.bottom - box.bottom;
+      }
+      function updatePosition() {
+        // The last heading may never reach the top of a tall viewport.
+        const remaining = article.getBoundingClientRect().bottom - innerHeight;
+        const done = remaining <= 1;
+        const offset = Math.max(0, scrollY);
+        const percent = done ? 100 : Math.floor(100 * offset / (offset + remaining));
+        const section = done ? sections.at(-1) : sections.findLast(
+          ({ heading }) => heading.getBoundingClientRect().top <= innerHeight / 4
+        ) ?? sections[0];
+        const label = percent + "% read";
+        if (progress.textContent !== label) progress.textContent = label;
+        if (current === section.link) return;
+        current?.removeAttribute("aria-current");
+        current = section.link;
+        current.setAttribute("aria-current", "location");
+        revealCurrent();
+      }
       placeContents();
+      updatePosition();
       wide.addEventListener("change", placeContents);
+      contents.addEventListener("toggle", revealCurrent);
+      window.addEventListener("scroll", updatePosition, { passive: true });
+      window.addEventListener("resize", updatePosition);
+      new ResizeObserver(updatePosition).observe(article);
     }
   </script>
 {% endblock %}

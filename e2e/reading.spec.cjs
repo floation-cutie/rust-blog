@@ -73,6 +73,24 @@ test("contents stays beside the article and folds away on small screens", async 
   await expect(toc.locator("details")).toHaveJSProperty("open", true);
 });
 
+test("contents tracks scrolling, short final sections and reverse scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 1840, height: 1162 });
+  await page.goto("/posts/axum-state");
+  const active = page.locator('.toc a[aria-current="location"]');
+  const progress = page.locator(".reading-progress");
+  await expect(active).toHaveText("The cost of a clone");
+  await expect(progress).toHaveText("0% read");
+  await page.locator("#section-sharing-the-catalog").evaluate(el => el.scrollIntoView());
+  await expect(active).toHaveText("Sharing the catalog");
+  await expect(progress).toHaveText(/^[1-9]\d?% read$/);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(active).toHaveText("Publishing a new version");
+  await expect(progress).toHaveText("100% read");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(active).toHaveText("The cost of a clone");
+  await expect(progress).toHaveText("0% read");
+});
+
 test("the centered reading column grows from phone to wide desktop", async ({ page }) => {
   await page.goto("/");
   let previousWidth = 0;

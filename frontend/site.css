@@ -130,17 +130,19 @@ h1 { font-size: var(--title); }
 .toc { font-size: var(--small); line-height: 1.5; }
 .toc summary { color: var(--ink); cursor: pointer; font-weight: bold; }
 .toc summary::marker { font-size: .8em; color: var(--muted); }
-.toc ol { margin-top: .75rem; scroll-target-group: auto; }
+.reading-progress { float: right; color: var(--muted); font-weight: normal; font-variant-numeric: tabular-nums; }
+.toc ol { margin-top: .75rem; }
+.toc:not(:has(.reading-progress)) ol { scroll-target-group: auto; }
 .toc a {
   display: block;
-  padding: .55em 1em;
+  padding: .55em 0 .55em 1em;
   border-left: 2px solid var(--rule);
   color: var(--muted);
 }
 .toc [data-level="3"] a { padding-inline-start: 2em; }
 .toc :focus-visible { outline-offset: -2px; }
 .toc a:hover, .toc a:focus { color: var(--link); }
-.toc a:target-current { color: var(--link); font-weight: bold; border-color: currentColor; }
+.toc a:is([aria-current], :target-current) { color: var(--link); font-weight: bold; border-color: currentColor; }
 
 @media (min-width: 64rem) {
   .post-body:has(> .toc) {
