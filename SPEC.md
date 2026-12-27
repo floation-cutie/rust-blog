@@ -77,7 +77,7 @@ A personal technical blog written for mainland Chinese developer readers, used a
 | Bazel | **8.6.0** | `.bazelversion` |
 | `rules_rust` | **0.69.0** | matches cytoderm-foundation; bump to 0.70+ at convenience |
 | Crate fetcher | **`@rules_rust//crate_universe`** | see §4.1.1 for why |
-| Rust toolchain | edition **2024**, version **1.94.1** | pinned in both `MODULE.bazel` and `Cargo.toml` |
+| Rust toolchain | edition **2024**, version **1.96.0** | pinned in both `MODULE.bazel` and `Cargo.toml` |
 | BUILD file name | **`BUILD.bazel`** | foundation convention |
 | `aspect_rules_js` + pnpm | Tailwind CLI + Playwright | from Stage 1a |
 | `rules_lint` | clippy + buildifier | from Stage 0 |
@@ -105,7 +105,7 @@ Re-evaluation triggers (for switching to `rules_rs` later): it ships 1.0; star c
 ```starlark
 bazel_dep(name = "rules_rust", version = "0.69.0")
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
-rust.toolchain(edition = "2024", versions = ["1.94.1"])
+rust.toolchain(edition = "2024", versions = ["1.96.0"])
 use_repo(rust, "rust_toolchains")
 register_toolchains("@rust_toolchains//:all")
 
@@ -127,7 +127,7 @@ use_repo(crate, "blog_crates")
 
 #### 4.1.2 Cargo workspace
 - `resolver = "2"`.
-- `[workspace.package]`: `edition = "2024"`, `rust-version = "1.94.1"`, `license = "MIT"`.
+- `[workspace.package]`: `edition = "2024"`, `rust-version = "1.96.0"`, `license = "MIT"`.
 - `[workspace.dependencies]` centralizes versions; members use `dep.workspace = true`.
 - `[profile.dev] debug = "line-tables-only"` (keeps file:line in backtraces, ~50–70% smaller `target/`).
 - `[profile.release]` defaults + `lto = "thin"`, `codegen-units = 1`, `strip = "symbols"`.
@@ -393,7 +393,7 @@ rust-blog/
 
 The scaffold phase is complete. Stage 0 produced the working monorepo shell that Stage 1a now builds on:
 
-- [x] Bazel/Cargo workspace with edition 2024, Rust 1.94.1, `rules_rust 0.69.0`, `crate_universe`, `aspect_rules_js`, `aspect_rules_lint`, `buildifier_prebuilt`, and `bazel_lib`.
+- [x] Bazel/Cargo workspace with edition 2024, Rust 1.96.0, `rules_rust 0.69.0`, `crate_universe`, `aspect_rules_js`, `aspect_rules_lint`, `buildifier_prebuilt`, and `bazel_lib`.
 - [x] Root `BUILD.bazel`, per-crate `BUILD.bazel`, and the `bazel/rust/cargo-bazel-lock.json` lockfile.
 - [x] Crate skeletons for `domain`, `ports`, `application`, `web-api`, `web-server`, `worker`, `content-build`, `loadtest`, `testkit`, `tooling/blog`, and `adapters/{postgres,sqlite,redis,object-store}`.
 - [x] Hexagonal dependency direction already represented in Cargo and Bazel: inner crates do not depend on HTTP, SQL, or runtime adapters.
@@ -542,7 +542,7 @@ Net spend estimate for Stage 1b: ¥30–60/month (国内云轻量小规格 + 域
 ## 12. What we borrow from `cytoderm-foundation` (and what we don't)
 
 **Borrowed:**
-- Bazel 8.6.0, rules_rust 0.69.0, Rust 1.94.1 edition 2024, `BUILD.bazel` naming.
+- Bazel 8.6.0, rules_rust 0.69.0, Rust 1.96.0 edition 2024, `BUILD.bazel` naming.
 - `@rules_rust//crate_universe` with committed `cargo-bazel-lock.json`.
 - Makefile entry points (`fix` / `check` / `build` / `fbuild`).
 - pre-commit + pre-push two-stage policy with local hooks in `.ci/hooks/`.
