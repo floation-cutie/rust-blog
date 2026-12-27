@@ -4,8 +4,7 @@ BAZEL ?= bazel
 CARGO ?= cargo
 TYPOS ?= typos
 TAPLO ?= taplo
-BAZEL_OUTPUT_USER_ROOT ?= $(CURDIR)/.cache/bazel-out
-BAZEL_CMD = $(BAZEL) --batch --output_user_root="$(BAZEL_OUTPUT_USER_ROOT)"
+BAZEL_CMD = $(BAZEL) $(if $(BAZEL_OUTPUT_USER_ROOT),--output_user_root="$(BAZEL_OUTPUT_USER_ROOT)")
 
 help:
 	@printf "Available targets:\n"
@@ -45,7 +44,7 @@ fbuild:
 	$(MAKE) build
 
 repin:
-	CARGO_BAZEL_REPIN=1 $(BAZEL_CMD) sync --enable_workspace --only=blog_crates
+	CARGO_BAZEL_REPIN=1 $(BAZEL_CMD) mod show_repo @blog_crates > /dev/null
 
 hooks-install:
 	pre-commit install -c .pre-commit-config.yaml --hook-type pre-commit

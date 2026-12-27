@@ -10,5 +10,5 @@ fi
 if command -v buildifier >/dev/null 2>&1; then
   buildifier --lint=fix --mode=fix "${files[@]}"
 else
-  "${BAZEL}" --batch --output_user_root="${BAZEL_OUTPUT_USER_ROOT}" run @buildifier_prebuilt//:buildifier -- --lint=fix --mode=fix "${files[@]}"
+  "${BAZEL_CMD[@]}" run @buildifier_prebuilt//:buildifier -- --lint=fix --mode=fix "${files[@]}"
 fi
