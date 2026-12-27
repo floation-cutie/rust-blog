@@ -25,6 +25,12 @@ authors = ["floation-cutie"]
 
 [workspace.dependencies]
 anyhow = "1"
+askama = { version = "0.15", default-features = false, features = [
+  "derive",
+  "std",
+] }
+axum = "0.8"
+axum-test = { version = "18", default-features = false }
 bincode-next = { version = "3.2", default-features = false, features = [
   "std",
   "serde",
@@ -33,8 +39,17 @@ comrak = { version = "1.4", default-features = false, features = [
   "syntect-fancy",
 ] }
 gray_matter = "0.3"
+prometheus = { version = "0.14", default-features = false }
 serde = { version = "1", features = ["derive"] }
 time = { version = "0.3", features = ["formatting", "macros", "parsing"] }
+tokio = { version = "1", features = [
+  "macros",
+  "net",
+  "rt-multi-thread",
+  "signal",
+] }
+tower-http = { version = "0.6", features = ["trace"] }
+tracing = "0.1"
 rust-blog-application = { path = "crates/application" }
 rust-blog-domain = { path = "crates/domain" }
 rust-blog-ports = { path = "crates/ports" }
