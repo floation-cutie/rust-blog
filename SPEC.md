@@ -3,7 +3,7 @@
 **Current status** · Stage 1a passes local reading tests. Remote GitHub Actions verification is pending. [Run and test locally](README.md)
 **Owner:** floation-cutie (sole maintainer)
 **Working directory:** `/home/cutie/Agent-Helper/rust-blog`
-**Target audience:** mainland China developers (CN-first design)
+**Target audience:** programmers worldwide, especially Rust developers
 
 **v0.5 → v0.6 changes:**
 - Stage 0 marked **complete**: Bazel/Cargo workspace, Make targets, validation hooks, GitHub Actions, crate skeletons, and content/frontend/e2e/ops shells now exist.
@@ -34,7 +34,7 @@
 
 ## 1. Vision
 
-A personal technical blog written for mainland Chinese developer readers, used as a **deliberate learning vehicle** for axum, rules_rust, Rust web frameworks, and microservice patterns. Built as a Bazel monorepo with production-quality CI/CD, E2E, load tests, and observability. Localhost-first; goes live on 国内云 with a 备案过的域名 once Stage 1a stabilizes.
+A personal blog about Rust and programming, written primarily in English for readers around the world. The project is a **deliberate learning vehicle** for axum, rules_rust, Rust web frameworks, and microservice patterns. Built as a Bazel monorepo with production-quality CI/CD, E2E, load tests, and observability. Localhost-first; goes live on 国内云 with a 备案过的域名 once Stage 1a stabilizes.
 
 ## 2. Goals & Non-Goals
 
@@ -519,7 +519,7 @@ Resolved earlier (no longer questions):
 - Crate fetcher → `crate_universe` (flipped from `rules_rs`).
 - Container build → `rules_oci`, Stage 1b only.
 - Repo host → GitHub.
-- Audience → mainland China.
+- Audience → programmers worldwide. Most posts are in English.
 - Multi-arch CI matrix, bilingual PR descriptions, `idl/` directory → no.
 
 ## 9. Risks

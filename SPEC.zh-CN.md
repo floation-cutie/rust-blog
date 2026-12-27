@@ -3,7 +3,7 @@
 **当前进度** · Stage 1a 本地阅读流程已通过验收，远端 GitHub Actions 待验证。[运行与测试说明](README.md)
 **负责人:** floation-cutie(唯一维护者)
 **工作目录:** `/home/cutie/Agent-Helper/rust-blog`
-**目标读者:** 大陆开发者(CN-first 设计)
+**目标读者:** 全球程序员，尤其是 Rust 开发者
 
 **v0.5 → v0.6 变化:**
 - Stage 0 标记为**已完成**:Bazel/Cargo workspace、Make 入口、校验 hooks、GitHub Actions、crate 骨架以及 content/frontend/e2e/ops 空壳都已经落地。
@@ -34,7 +34,7 @@
 
 ## 1. 愿景
 
-一个面向大陆开发者的个人技术博客,作为**有意识的学习载体**深入掌握 axum、rules_rust、Rust Web 框架与微服务架构。以 Bazel monorepo 方式管理,具备产品级 CI/CD、E2E、压测与可观测性。localhost-first;等 Stage 1a 稳定后,通过备案过的域名在国内云上公开发布。
+一个面向全球读者的个人博客，主要用英语分享 Rust 经验和编程思考。把这个项目作为**有意识的学习载体**，深入掌握 axum、rules_rust、Rust Web 框架与微服务架构。以 Bazel monorepo 方式管理,具备产品级 CI/CD、E2E、压测与可观测性。localhost-first;等 Stage 1a 稳定后,通过备案过的域名在国内云上公开发布。
 
 ## 2. 目标与非目标
 
@@ -519,7 +519,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 - Crate fetcher → `crate_universe`(从 `rules_rs` 翻盘)。
 - 容器构建 → `rules_oci`,仅 Stage 1b。
 - 仓库宿主 → GitHub。
-- 目标读者 → 大陆。
+- 目标读者 → 全球程序员，文章以英文为主。
 - 多架构 CI 矩阵、双语 PR 描述、`idl/` 目录 → 否。
 
 ## 9. 风险

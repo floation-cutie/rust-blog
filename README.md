@@ -1,6 +1,6 @@
 # Rust Blog
 
-A Chinese-language technical blog built with Rust and Bazel. Stage 1a runs locally.
+A personal blog about Rust and programming, written primarily in English and built with Rust and Bazel. Stage 1a runs locally.
 Axum serves HTML rendered by Askama, with a Tailwind v4 stylesheet and an optional
 theme switch. The full reading flow works with JavaScript disabled.
 
@@ -26,16 +26,16 @@ Keep drafts in `content/drafts/`. Move a finished Markdown file to
 
 ```markdown
 ---
-title: "一次 Rust 构建记录"
+title: "Notes on a Rust build"
 slug: rust-build-notes
 date: 2026-06-12
 tags: [rust, bazel]
-summary: "记录一次构建缓存命中的排查过程。"
+summary: "Tracing an unexpected cache hit in a Rust build."
 ---
 
-## 从一个小实验开始
+## A small experiment
 
-在这里写正文。
+I changed a source file and ran the same build twice.
 ```
 
 Use unique slugs and at least one tag. Both accept lowercase ASCII letters,

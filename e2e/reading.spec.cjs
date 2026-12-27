@@ -20,7 +20,7 @@ for (const [mode, width, javaScriptEnabled] of [
       await expect(page.locator("#theme")).toBeVisible({ visible: javaScriptEnabled });
       await page.locator('h3 a[href="/posts/axum-state"]').click();
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Axum");
-      await expect(page.locator("article .prose")).toContainText("共享指针");
+      await expect(page.locator("article .prose")).toContainText("shared ownership");
       await expect(page.locator("pre code span").first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 

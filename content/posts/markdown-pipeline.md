@@ -1,53 +1,56 @@
 ---
-title: "从 Markdown 到 HTML，给博客写一个内容编译器"
+title: "Compiling Markdown at build time"
 slug: markdown-pipeline
 date: 2026-05-26
 tags: [rust, markdown]
-summary: "把元数据校验、代码高亮和文章排序移到构建期，让每次请求只做读取和排版。"
+summary: "A small Rust compiler validates each post, highlights its code and writes a reproducible index. The server reads the result once at startup."
 ---
 
-写完一篇文章，编辑器里只有一个 Markdown 文件。读者打开它时，页面上却有发布日期、可以点击的标签和带颜色的 Rust 代码。这中间的工作应该放在哪里？
+There’s a line of Rust in this post that I’d like to highlight exactly once. It will look the same to the first reader and the thousandth. Why should either of them have to wait for the syntax highlighter?
 
-我把它拆成了两次读取。第一次由构建工具读取源文件，第二次由 Web 服务在启动时读取成品。
+I split the work between two programs. The content compiler reads Markdown when I build the blog. The web server reads the compiled files when it starts. The part that took some thought was deciding what those two programs should agree on.
 
-## 先确定一篇文章的身份
+## A stable address
 
-文件名方便作者整理，URL 方便读者收藏。把这两个名字分开，整理文件时就不用修改已经分享出去的链接。
+I want to be able to rename a file in my editor without breaking a link someone has bookmarked. So the address of a post lives in the YAML header at the top of the file.
 
 ```yaml
 ---
-title: "一次 Rust 构建记录"
+title: "Notes on a Rust build"
 slug: rust-build-notes
 date: 2026-05-26
 tags: [rust, bazel]
-summary: "记录一次构建缓存命中的排查过程。"
+summary: "Tracing an unexpected cache hit in a Rust build."
 ---
 ```
 
-这里的 `slug` 同时用于 URL 和输出文件名。工具会先验证它只能由小写字母、数字和连接符组成，再检查是否已经被另一篇文章占用。同名文件如果直接覆盖，读者看到哪篇文章就会取决于文件系统的遍历顺序。
+The slug gives me both the URL `/posts/rust-build-notes` and the output file `rust-build-notes.html`. The compiler accepts lowercase ASCII letters and digits, with single hyphens between groups.
 
-## 给同一天的文章排个序
+That leaves one more question. What if I copy a post to start a new one and forget to change the slug? If both posts wrote to the same path, whichever file the compiler happened to read last would win. I check for duplicates before writing any HTML and report both source paths in the error.
 
-我希望最新文章排在前面。同一天可能发两篇，所以还要给日期相同的文章一个稳定的顺序。
+## Two posts on the same day
+
+The home page lists the newest posts first. When two posts share a date, the slug breaks the tie. Each entry in the compiler pairs the metadata with the Markdown body, so the comparison only needs the first half of each pair.
 
 ```rust
-posts.sort_by(|a, b| {
-    b.date.cmp(&a.date)
-        .then_with(|| a.slug.cmp(&b.slug))
+posts.sort_by(|(a, _), (b, _)| {
+    b.date.cmp(&a.date).then(a.slug.cmp(&b.slug))
 });
 ```
 
-只要日期严格采用 `YYYY-MM-DD` 的零填充格式，字符串的字典序就和日期顺序一致。校验必须发生在排序之前，否则 `2026-2-1` 会跑到十月前面。只检查字符串长度也不够，二月三十日同样能写成十个字符。
+The dates here are strings. Lexicographic order agrees with calendar order for the zero-padded `YYYY-MM-DD` format. Drop the padding and `2026-2-01` sorts ahead of `2026-10-01` in descending order.
 
-## 哪些东西值得提前算
+I also want the compiler to reject `2026-02-30`. It’s exactly ten characters long and would sort quite happily between February and March. Parsing each date before sorting catches both mistakes.
 
-代码高亮要加载语法定义，再分析每行代码。文章不变，结果也不会变。构建工具只初始化一次高亮器，交给 Comrak 渲染每篇正文，最后写出两类文件。
+## What the server reads
 
-- `content.index.bin` 保存排序后的标题、日期、摘要和标签。
-- `<slug>.html` 保存可以嵌入页面的正文片段。
+The compiler creates one Syntect highlighter and passes it to Comrak for every article. It writes two kinds of files.
 
-页面的导航、配色和页脚依然由模板控制。只改页脚时，文章编译器无需重新分析任何一行 Rust 代码。
+- `content.index.bin` contains the ordered metadata for every post, including the slug, title, date, summary and tags.
+- `<slug>.html` contains the rendered body of one post, including the highlighted code.
 
-一个实用的回归测试是将输入文件列表倒过来再构建一次，然后逐字节比较索引。如果输出不同，就说明还有某个顺序被悄悄带进了成品。
+That separation lets me change the page footer in a template without sending a single line of Rust through the highlighter again.
 
-延伸阅读 · [让 Bazel 看见 Markdown 依赖](/posts/bazel-inputs)
+My favorite test of this arrangement is to build the same posts twice, reversing the input list on the second run. The test compares the two indexes byte for byte and checks a rendered fragment as well. If the order I hand files to the compiler ever leaks into the published blog, I want to find out before a reader does.
+
+I wrote about the other side of this process in [Why Bazel missed a change to my post](/posts/bazel-inputs).

@@ -1,20 +1,22 @@
 ---
-title: "Bazel 为什么没发现我改了文章？"
+title: "Why Bazel missed a change to my post"
 slug: bazel-inputs
 date: 2026-05-08
 tags: [bazel, markdown]
-summary: "一次看似失效的构建缓存，背后是 Markdown 文件没有被声明为输入。用一个小实验验证修复。"
+summary: "A stale title led me to inspect the Markdown inputs to a Bazel action. A draft gave me a way to check the fix in both directions."
 ---
 
-有一种很容易让人怀疑缓存的现象。你把文章标题改了，在本地重新运行构建命令，一秒钟就结束了。打开页面，旧标题还在。
+I changed a post title, rebuilt the blog and opened the page. The build took about a second. The old title was still there.
 
-先别急着清空缓存。可以先问一个更容易验证的问题，负责渲染文章的那条构建动作，看得见我们改过的文件吗？
+My first instinct was to clear the cache. Before doing that, I wanted to know whether Bazel could see any reason to run the content compiler again.
 
-## 工作目录里的文件从哪里来
+## What the compiler can see
 
-如果工具自己扫描 `content/posts`，在仓库根目录手动执行时通常会得到正确的结果。换到沙箱里，工具能看到的文件由构建规则决定。少声明了一个输入，就可能遇到文件不存在，或者旧结果被继续复用。
+Run a program from the root of the repository and it can scan `content/posts` for Markdown files. It’s easy to come away from that experiment thinking the compiler has all the information it needs.
 
-在这个博客里，我把公开文章集合写进了 `content/BUILD.bazel`。
+Bazel has a separate decision to make before the program even starts. Can it reuse the output of an earlier run? A file the tool discovers on its own may be missing from the sandbox. Even if the tool can read it, a change to an undeclared file can leave Bazel’s view of the inputs unchanged.
+
+I started by naming the set of published posts in `content/BUILD.bazel`.
 
 ```python
 filegroup(
@@ -23,32 +25,37 @@ filegroup(
 )
 ```
 
-下一步很重要。需要把它接到真正运行编译器的动作上。单独定义一个 `filegroup` 不会自动让其他目标依赖它。
+A `filegroup` gives me a label. I still need to connect it to the action that runs the compiler.
 
 ```python
 run_binary(
     name = "published",
     srcs = [":posts"],
-    tool = "//crates/content-build:bin",
     args = [
         "$(RULEDIR)/published_posts",
         "$(locations :posts)",
     ],
     out_dirs = ["published_posts"],
+    tool = "//crates/content-build:bin",
 )
 ```
 
-`srcs` 声明了依赖，`args` 告诉工具要读哪些路径。工具不必猜测当前工作目录，也不会误把隔壁的草稿编译进去。
+The label `:posts` appears twice for a reason. In `srcs` it tells Bazel which files the action depends on. In `args` the `$(locations :posts)` expression passes those paths to the compiler. The tool can now work through a list of files without guessing where it should look for them.
 
-## 做一个对照实验
+## A draft as a control
 
-连续两次执行同一条命令，第二次应当可以复用结果。
+I can inspect the action graph with `bazel aquery` and look for actions with Markdown inputs.
 
 ```sh
 bazel build //content:published
 bazel aquery 'inputs(".*[.]md", //content:published)'
 ```
 
-然后只改一篇公开文章，再看构建动作是否重新执行。最后在 `content/drafts` 里写一个相同后缀的文件。它不在上面的匹配范围内，公开索引应当保持不变。
+With the files unchanged, a second build should be able to reuse the first result. Then I make two edits, building after each one.
 
-这个实验比一次全量重建更有用。它同时确认了两件事，应该更新的文章能更新，没准备发布的草稿也不会意外出现。
+1. Change the title of a published post. The compiler should run again and the new title should appear in the index.
+2. Add a Markdown file under `content/drafts`. The glob covers only `posts/*.md`, so the published index should stay byte for byte the same.
+
+I check the build output directly because the running server keeps its own copy of the catalog in memory. To see the new title in the browser I also need to restart it.
+
+A clean build could have hidden the missing dependency. The second edit checks a promise I care about just as much as seeing the new title. I can keep drafts in the same repository without publishing a half-finished post.
