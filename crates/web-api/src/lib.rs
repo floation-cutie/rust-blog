@@ -81,6 +81,7 @@ struct Article<'a> {
 #[derive(Template)]
 #[template(path = "tags.html")]
 struct Tags<'a> {
+    posts: &'a [Post],
     topics: Vec<Topic<'a>>,
 }
 
@@ -140,7 +141,7 @@ async fn article(State(site): State<Site>, Path(slug): Path<String>) -> Response
 }
 
 async fn tags(State(site): State<Site>) -> Response {
-    page(Tags { topics: site.app.topics() })
+    page(Tags { posts: site.app.list_posts(), topics: site.app.topics() })
 }
 
 async fn tagged(State(site): State<Site>, Path(tag): Path<String>) -> Response {

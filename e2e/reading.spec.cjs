@@ -36,10 +36,8 @@ for (const [mode, width, javaScriptEnabled] of [
       await expect(page).toHaveURL("/");
       await page.getByRole("link", { name: "Tags", exact: true }).click();
       await page.getByRole("link", { name: /^Bazel \(\d+\)$/ }).click();
-      await expect(page).toHaveURL(/\/tags#topic-bazel$/);
-      const bazel = page.getByRole("region", { name: "Bazel" });
-      await expect(bazel.getByRole("heading")).toBeInViewport();
-      await bazel.locator('a[href="/posts/bazel-inputs"]').click();
+      await expect(page).toHaveURL(/\/tags\/bazel$/);
+      await page.locator('h2 a[href="/posts/bazel-inputs"]').click();
       await expect(page.locator("article")).toContainText("bazel aquery");
     });
 
@@ -59,30 +57,34 @@ for (const [mode, width, javaScriptEnabled] of [
   });
 }
 
-test("topic counts and dated titles match the filtered archives", async ({ page }) => {
-  await page.goto("/tags");
-  const topics = await page.locator(".topic").evaluateAll(sections => sections.map(section => {
-    const heading = section.querySelector("h2");
-    const jump = document.querySelector(`a[href="#${heading.id}"]`);
+test("All lists every post once and filters preserve catalog order", async ({ page }) => {
+  await page.goto("/");
+  const catalog = await page.locator(".post-row").evaluateAll(rows => rows.map(row => {
+    const title = row.querySelector("h2 a");
     return {
-      label: heading.innerText,
-      count: jump.querySelector("span").textContent,
-      path: heading.querySelector("a").pathname,
-      posts: Array.from(section.querySelectorAll("li"), row => {
-        const title = row.querySelector("a");
-        return [row.querySelector("time").dateTime, title.pathname, title.textContent];
-      }),
+      date: row.querySelector("time").dateTime, path: title.pathname, title: title.textContent,
+      tags: Array.from(row.querySelectorAll(".meta a"), a => a.textContent),
     };
   }));
-  expect(topics.length).toBeGreaterThan(0);
-  for (const { label, count, path, posts } of topics) {
-    expect(count, label).toBe(`(${posts.length})`);
+  await page.goto("/tags");
+  const archive = await page.locator(".archive li").evaluateAll(rows => rows.map(row => {
+    const title = row.querySelector("a");
+    return {
+      date: row.querySelector("time").dateTime, path: title.pathname, title: title.textContent,
+      tags: Array.from(row.querySelectorAll(".archive-tags span"), tag => tag.textContent),
+    };
+  }));
+  expect(archive).toEqual(catalog);
+  const filters = page.getByRole("navigation", { name: "Filter by tag" });
+  await expect(filters.locator("[aria-current]")).toHaveText(`All (${catalog.length})`);
+  for (const tag of new Set(catalog.flatMap(post => post.tags))) {
+    const matches = catalog.filter(post => post.tags.includes(tag));
+    const path = "/tags/" + tag.toLowerCase();
+    await expect(filters.locator(`a[href="${path}"]`)).toHaveText(`${tag} (${matches.length})`);
     await page.goto(path);
-    const filtered = await page.locator(".post-row").evaluateAll(rows => rows.map(row => {
-      const title = row.querySelector("h2 a");
-      return [row.querySelector("time").dateTime, title.pathname, title.textContent];
-    }));
-    expect(posts, label).toEqual(filtered);
+    const paths = await page.locator(".post-row h2 a").evaluateAll(links => links.map(a => a.pathname));
+    expect(paths, tag).toEqual(matches.map(post => post.path));
+    await page.goto("/tags");
   }
 });
 
@@ -189,7 +191,7 @@ test("every reading route reflows and preserves readable type", async ({ page })
         return {
           width: document.documentElement.scrollWidth,
           offset: heading.getBoundingClientRect().left - brand.getBoundingClientRect().left,
-          bodySizes: sizes(".post-row p, .prose p, .topic li a"),
+          bodySizes: sizes(".post-row p, .prose p, .archive a"),
           codeSizes: sizes(".prose pre code"),
           lineEm: paragraph && paragraph.getBoundingClientRect().width / size(paragraph),
         };

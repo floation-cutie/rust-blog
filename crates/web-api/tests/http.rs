@@ -43,26 +43,23 @@ async fn pages_escape_metadata_and_render_compiled_html() {
 }
 
 #[tokio::test]
-async fn topic_index_links_each_matching_post_and_escapes_its_title() {
+async fn tag_index_lists_a_multi_tag_post_once_and_escapes_its_title() {
     let response = server().get("/tags").await;
     response.assert_status_ok();
     let html = response.text();
-    for label in ["rust", "web"] {
-        assert!(html.contains(&format!(r##"href="#topic-{label}""##)));
-        assert!(html.contains(&format!(r#"id="topic-{label}""#)));
-        assert!(html.contains(&format!(r#"href="/tags/{label}""#)));
-    }
-    assert_eq!(html.matches(r#"href="/posts/sample""#).count(), 2);
-    assert_eq!(html.matches(r#"<time datetime="2026-05-10">May 10, 2026</time>"#).count(), 2);
+    assert_eq!(html.matches(r#"href="/posts/sample""#).count(), 1);
+    assert_eq!(html.matches(r#"<time datetime="2026-05-10">May 10, 2026</time>"#).count(), 1);
+    assert!(html.contains(r#"href="/tags/rust""#));
+    assert!(html.contains(r#"href="/tags/web""#));
     assert!(!html.contains("<HTML>"));
 }
 
 #[tokio::test]
-async fn empty_topic_index_has_no_jump_links() {
+async fn empty_tag_index_has_no_filters() {
     let response = server_with_posts(vec![]).get("/tags").await;
     response.assert_status_ok();
     response.assert_text_contains("No posts published yet.");
-    assert!(!response.text().contains("#topic-"));
+    assert!(!response.text().contains("Filter by tag"));
 }
 
 #[tokio::test]

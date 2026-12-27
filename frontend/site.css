@@ -76,30 +76,37 @@ h1 { font-size: var(--title); }
 .meta ul { gap: .25rem .55em; }
 .meta li + li::before { content: "·" / ""; margin-right: .55em; }
 
-/* Topic index */
+/* Tag filters and compact archive */
 .topic-links {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 1.5em;
+  text-wrap: balance;
+  word-spacing: clamp(.6em, 3.5vw, 1.15em);
   margin-top: .75em;
-  padding-bottom: .9em;
   border-bottom: 1px solid var(--rule);
 }
-.topic-links a { display: inline-block; padding-block: .35em; }
-.topic-links span, .topic time { font-size: var(--small); color: var(--muted); }
-.topic h2 { font-size: 1.4em; margin-block: 1.25em .5em; scroll-margin-top: 1rem; }
-.topic h2 a { color: var(--ink); }
-.topic h2 a:hover, .topic h2:target a { color: var(--link); text-decoration: underline; }
-.topic li { display: grid; grid-template-columns: 9.5rem 1fr; align-items: baseline; }
-.topic li a { justify-self: start; text-wrap: balance; }
-.topic li + li { margin-top: .5em; }
-@media (max-width: 40rem) {
-  .topic li { grid-template-columns: 1fr; }
-  .topic li + li { margin-top: 1em; }
+.topic-links li { display: inline-block; max-width: 100%; word-spacing: normal; }
+.topic-links a {
+  display: inline-block;
+  min-height: 44px;
+  padding-block: .5em .65em;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
 }
-@media (max-width: 30rem) {
-  .topic-links { display: grid; grid-template-columns: 1fr 1fr; column-gap: .75em; }
-  .topic-links a { min-height: 44px; }
+.topic-links a[aria-current] { color: var(--ink); font-weight: bold; border-color: var(--link); }
+.topic-links span, .archive time, .archive-tags {
+  font-size: var(--small);
+  font-weight: normal;
+  color: var(--muted);
+}
+.archive { margin-top: 1.5em; }
+.archive li { display: grid; grid-template-columns: 9.5rem 1fr; align-items: baseline; }
+.archive li + li { margin-top: 1.25em; }
+.archive a { justify-self: start; text-wrap: balance; }
+.archive-tags { grid-column: 2; }
+.archive-tags span + span::before { content: "·" / ""; margin-inline: .35em .6em; }
+@media (max-width: 40rem) {
+  .archive li { grid-template-columns: max-content 1fr; row-gap: .15em; }
+  .archive a { grid-column: 1 / -1; grid-row: 2; }
+  .archive-tags::before { content: "·" / ""; margin-inline: .6em; }
 }
 
 /* Long-form writing */

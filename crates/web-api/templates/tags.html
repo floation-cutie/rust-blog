@@ -3,20 +3,33 @@
 {% block tags_active %}aria-current="page"{% endblock %}
 {% block body %}
   <h1>Tags</h1>
-  {% if topics.is_empty() %}
+  {% if posts.is_empty() %}
     <p class="mt-6">No posts published yet.</p>
   {% else %}
-    <nav aria-label="Jump to topic">
+    <nav aria-label="Filter by tag">
       <ul class="topic-links">
+        <li><a href="/tags" aria-current="page">All <span>({{ posts.len() }})</span></a></li>
         {% for topic in topics %}
         <li>
-          <a href="#topic-{{ topic.label }}">
+          <a href="/tags/{{ topic.label }}">
             {{ topic.label|capitalize }} <span>({{ topic.posts.len() }})</span>
           </a>
         </li>
         {% endfor %}
       </ul>
     </nav>
-    {% include "topics.html" %}
+    <ul class="archive" aria-label="Posts">
+      {% for post in posts %}
+      <li>
+        <time datetime="{{ post.date() }}">{{ post.date().format(crate::TOPIC_DATE)? }}</time>
+        <a href="/posts/{{ post.slug() }}">{{ post.title() }}</a>
+        <span class="archive-tags">
+          {% for label in post.tags() %}
+          <span>{{ label|capitalize }}</span>
+          {% endfor %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
   {% endif %}
 {% endblock %}
