@@ -13,7 +13,11 @@ impl PostRepository for Samples {
 }
 
 fn server() -> TestServer {
-    let app = BlogApplication::new(Samples(vec![rust_blog_testkit::sample_post()]));
+    server_with_posts(vec![rust_blog_testkit::sample_post()])
+}
+
+fn server_with_posts(posts: Vec<Post>) -> TestServer {
+    let app = BlogApplication::new(Samples(posts));
     TestServer::new(
         router(app, "http://localhost:8080".into(), Bytes::from_static(b"body{}")).unwrap(),
     )
@@ -32,11 +36,33 @@ async fn pages_escape_metadata_and_render_compiled_html() {
     assert!(!home.text().contains("<HTML>"));
     server.get("/posts/sample").await.assert_text_contains("<p>Sample post</p>");
     server.get("/tags/rust").await.assert_text_contains("/posts/sample");
-    server.get("/tags").await.assert_text_contains("/tags/rust");
     server.get("/static/blog.css").await.assert_text("body{}");
     for path in ["/posts/missing", "/tags/missing", "/missing"] {
         server.get(path).await.assert_status_not_found();
     }
+}
+
+#[tokio::test]
+async fn topic_index_links_each_matching_post_and_escapes_its_title() {
+    let response = server().get("/tags").await;
+    response.assert_status_ok();
+    let html = response.text();
+    for label in ["rust", "web"] {
+        assert!(html.contains(&format!(r##"href="#topic-{label}""##)));
+        assert!(html.contains(&format!(r#"id="topic-{label}""#)));
+        assert!(html.contains(&format!(r#"href="/tags/{label}""#)));
+    }
+    assert_eq!(html.matches(r#"href="/posts/sample""#).count(), 2);
+    assert_eq!(html.matches(r#"<time datetime="2026-05-10">May 10, 2026</time>"#).count(), 2);
+    assert!(!html.contains("<HTML>"));
+}
+
+#[tokio::test]
+async fn empty_topic_index_has_no_jump_links() {
+    let response = server_with_posts(vec![]).get("/tags").await;
+    response.assert_status_ok();
+    response.assert_text_contains("No posts published yet.");
+    assert!(!response.text().contains("#topic-"));
 }
 
 #[tokio::test]

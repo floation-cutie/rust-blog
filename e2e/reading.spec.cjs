@@ -59,6 +59,33 @@ for (const [mode, width, javaScriptEnabled] of [
   });
 }
 
+test("topic counts and dated titles match the filtered archives", async ({ page }) => {
+  await page.goto("/tags");
+  const topics = await page.locator(".topic").evaluateAll(sections => sections.map(section => {
+    const heading = section.querySelector("h2");
+    const jump = document.querySelector(`a[href="#${heading.id}"]`);
+    return {
+      label: heading.innerText,
+      count: jump.querySelector("span").textContent,
+      path: heading.querySelector("a").pathname,
+      posts: Array.from(section.querySelectorAll("li"), row => {
+        const title = row.querySelector("a");
+        return [row.querySelector("time").dateTime, title.pathname, title.textContent];
+      }),
+    };
+  }));
+  expect(topics.length).toBeGreaterThan(0);
+  for (const { label, count, path, posts } of topics) {
+    expect(count, label).toBe(`(${posts.length})`);
+    await page.goto(path);
+    const filtered = await page.locator(".post-row").evaluateAll(rows => rows.map(row => {
+      const title = row.querySelector("h2 a");
+      return [row.querySelector("time").dateTime, title.pathname, title.textContent];
+    }));
+    expect(posts, label).toEqual(filtered);
+  }
+});
+
 test("contents stays beside the article and folds away on small screens", async ({ page }) => {
   await page.goto("/posts/axum-state");
   const toc = page.getByRole("navigation", { name: "Contents" });
@@ -162,7 +189,7 @@ test("every reading route reflows and preserves readable type", async ({ page })
         return {
           width: document.documentElement.scrollWidth,
           offset: heading.getBoundingClientRect().left - brand.getBoundingClientRect().left,
-          bodySizes: sizes(".post-row p, .prose p"),
+          bodySizes: sizes(".post-row p, .prose p, .topic li a"),
           codeSizes: sizes(".prose pre code"),
           lineEm: paragraph && paragraph.getBoundingClientRect().width / size(paragraph),
         };
