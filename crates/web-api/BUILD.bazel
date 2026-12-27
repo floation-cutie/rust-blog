@@ -15,7 +15,10 @@ copy_to_bin(
 rust_library(
     name = "web_api",
     srcs = ["src/lib.rs"],
-    compile_data = [":templates"],
+    compile_data = [
+        ":templates",
+        "assets/ridge.webp",
+    ],
     crate_name = "rust_blog_web_api",
     edition = "2024",
     visibility = ["//visibility:public"],

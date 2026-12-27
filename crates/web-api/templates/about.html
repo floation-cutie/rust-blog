@@ -1,16 +1,17 @@
 {% extends "base.html" %}
-{% block title %}关于 · Wesley{% endblock %}
+{% block title %}About · Wesley’s Notes{% endblock %}
 {% block about_active %}aria-current="page"{% endblock %}
 {% block body %}
   <article class="reading">
-    <a class="back" href="/">← 全部文章</a>
-    <h1>你好，我是 Wesley<span class="accent">.</span></h1>
+    <h1>About</h1>
     <div class="prose">
-      <p>这里是我的技术笔记。我喜欢用一个能跑起来的小例子，弄清楚 Rust 服务从构建到响应请求的每一步。</p>
-      <h2>这个博客是怎么做的？</h2>
-      <p>文章用 Markdown 写成，由 Bazel 在构建时生成正文和索引。打开一篇文章时，Axum 负责路由，Askama 把文章和页面模板组合成 HTML。即使关掉 JavaScript，也能读完所有文章。</p>
-      <p>想了解其中的细节，可以从<a href="/tags">文章标签</a>选一个感兴趣的话题，或直接查看<a href="https://github.com/floation-cutie/rust-blog">博客源码</a>。</p>
-      <p>欢迎通过 <a href="/rss.xml">RSS 订阅</a>后续更新。</p>
+      <p>Hi, I’m Wesley. I write mostly about <a href="/tags/rust">Rust</a> and the questions that come up while I’m programming.</p>
+      <p>I like to start with a small example I can run. When a handler takes ownership of some data, what gets copied? When a build finishes in a second, what work did it skip? These notes are where I work through the answers.</p>
+      <h2>How this blog works</h2>
+      <p>I write each post in Markdown. At build time, <a href="/posts/bazel-inputs">Bazel tracks the source files</a> and a <a href="/posts/markdown-pipeline">Rust program turns them into HTML</a>. The server loads the articles into memory once and <a href="/posts/axum-state">shares them across requests</a>.</p>
+      <p>Axum handles the routes and Askama renders the pages. You can read every post with JavaScript turned off.</p>
+      <p>You can follow new posts via <a href="/rss.xml">RSS</a>.</p>
     </div>
+    <a class="back" href="/"><span aria-hidden="true">←</span> All posts</a>
   </article>
 {% endblock %}

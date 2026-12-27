@@ -1,14 +1,10 @@
 {% extends "base.html" %}
-{% block title %}所有标签 · Wesley{% endblock %}
+{% block title %}Tags · Wesley’s Notes{% endblock %}
 {% block tags_active %}aria-current="page"{% endblock %}
 {% block body %}
-  <div class="section-head">
-    <a class="back" href="/">← 全部文章</a>
-    <h1>所有标签 <span class="count">{{ tags.len() }} 个标签</span></h1>
+  <div class="reading">
+    <h1>Tags</h1>
+    {% include "topics.html" %}
+    <a class="back" href="/"><span aria-hidden="true">←</span> All posts</a>
   </div>
-  <ul class="topics">
-  {% for (tag, count) in tags %}
-    <li><a class="flex justify-between items-center" href="/tags/{{ tag }}"><span><span class="accent">#</span>{{ tag }}</span><span class="count">{{ count }} 篇文章 →</span></a></li>
-  {% endfor %}
-  </ul>
 {% endblock %}

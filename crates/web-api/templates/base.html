@@ -1,59 +1,56 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="dark light">
-  <title>{% block title %}Wesley 的博客{% endblock %}</title>
-  <link rel="alternate" type="application/rss+xml" title="Wesley 的博客" href="/rss.xml">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Wesley’s Notes{% endblock %}</title>
+  <link rel="alternate" type="application/rss+xml" title="Wesley’s Notes" href="/rss.xml">
   <script>
     try {
-      if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light";
+      if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark";
     } catch {}
   </script>
   <link rel="stylesheet" href="/static/blog.css">
 </head>
-<body class="min-h-screen flex flex-col">
-  <a class="skip sr-only focus:not-sr-only" href="#main">跳转到正文</a>
-  <header class="shell flex items-center justify-between">
-    <a class="brand inline-flex items-center" href="/" aria-label="Wesley 的博客首页">
-      <svg aria-hidden="true" width="36" height="32" viewBox="0 0 18 16" shape-rendering="crispEdges">
-        <path fill="#ff9463" d="M1 1h2v1h2v1h1v1h6V3h1V2h2V1h2v12h-2v1h-3v1H6v-1H3v-1H1z"/>
-        <path fill="#ffe0ad" d="M2 3h1v1h1v1H2zm14 0h-1v1h-1v1h2zM4 11h2v-1h6v1h2v2h-2v1H6v-1H4z"/>
-        <path fill="#352633" d="M4 7h2v2H4zm8 0h2v2h-2zm-4 3h2v1H8zm-1 1h1v1H7zm3 0h1v1h-1z"/>
-        <path fill="#dc6346" d="M7 4h1v2H7zm3 0h1v2h-1zM0 10h3v1H0zm15 0h3v1h-3z"/>
-      </svg>
-      <span>Wesley<span class="accent">.</span></span>
-    </a>
-    <nav aria-label="主导航" class="flex items-center">
-      <a href="/" {% block home_active %}{% endblock %}>首页</a>
-      <a href="/tags" {% block tags_active %}{% endblock %}>标签</a>
-      <a href="/about" {% block about_active %}{% endblock %}>关于</a>
-      <span class="divider" aria-hidden="true"></span>
-      <a class="icon-button" href="/rss.xml" aria-label="订阅 RSS" title="订阅 RSS">
-        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="19" r="1.3" fill="currentColor"/><path d="M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9"/></svg>
-      </a>
-      <button type="button" class="icon-button" id="theme" aria-label="切换浅色主题" hidden>
-        <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
-        <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 14.4a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>
-      </button>
-    </nav>
+<body class="min-h-screen flex flex-col" id="top">
+  <a class="skip sr-only focus:not-sr-only" href="#main">Skip to content</a>
+  <header>
+    {% block masthead %}{% endblock %}
+    <div class="navigation">
+      <nav class="shell flex items-center" aria-label="Main">
+        {% block brand %}<a class="brand" href="/">Wesley’s Notes</a>{% endblock %}
+        <a href="/" {% block home_active %}{% endblock %}>Posts</a>
+        <a href="/tags" {% block tags_active %}{% endblock %}>Tags</a>
+        <a href="/about" {% block about_active %}{% endblock %}>About</a>
+        <a class="rss inline-flex items-center" href="/rss.xml" aria-label="RSS feed" title="RSS feed">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="19" r="1.3" fill="currentColor"/><path d="M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9"/></svg>
+          <span>RSS</span>
+        </a>
+        <button type="button" id="theme" aria-label="Switch to dark mode" hidden>
+          <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+          <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 14.4a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>
+        </button>
+      </nav>
+    </div>
   </header>
   <main id="main" class="shell flex-1">{% block body %}{% endblock %}</main>
-  <footer class="shell flex justify-between items-center">
-    <span>© Wesley</span>
-    <a href="https://github.com/floation-cutie/rust-blog">Built with Rust <span aria-hidden="true">↗</span></a>
+  <footer>
+    <div class="shell flex justify-between items-center">
+      <span>© Wesley</span>
+      <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+    </div>
   </footer>
   <script>
     const root = document.documentElement;
     const button = document.getElementById("theme");
     function updateLabel() {
-      button.setAttribute("aria-label", root.dataset.theme === "light" ? "切换深色主题" : "切换浅色主题");
+      button.setAttribute("aria-label", root.dataset.theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
     }
     button.hidden = false;
     updateLabel();
     button.addEventListener("click", () => {
-      root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
       updateLabel();
       try { localStorage.setItem("theme", root.dataset.theme); } catch {}
     });

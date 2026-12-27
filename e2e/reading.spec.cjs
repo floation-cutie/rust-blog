@@ -9,16 +9,18 @@ for (const [mode, width, javaScriptEnabled] of [
 
     test("home → article → tag → related article → home", async ({ page }) => {
       await page.goto("/");
-      const posts = page.locator(".posts h3 a");
+      const posts = page.locator(".posts h2 a");
       const links = await posts.evaluateAll(nodes => nodes.map(node => node.pathname));
       expect(links).toEqual(expect.arrayContaining([
         "/posts/axum-state", "/posts/markdown-pipeline", "/posts/bazel-inputs",
       ]));
-      const dates = await page.locator(".posts time").allTextContents();
+      const dates = await page.locator(".posts time").evaluateAll(nodes => nodes.map(node => node.dateTime));
       expect(dates).toEqual([...dates].sort().reverse());
-      await expect(page.locator(".hero")).toHaveCSS("display", "flex");
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expect(page.locator(".masthead")).toHaveCSS("width", width + "px");
+      await expect(page.locator('aside a[href="/tags/rust"]')).toContainText("#rust");
       await expect(page.locator("#theme")).toBeVisible({ visible: javaScriptEnabled });
-      await page.locator('h3 a[href="/posts/axum-state"]').click();
+      await page.locator('h2 a[href="/posts/axum-state"]').click();
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Axum");
       await expect(page.locator("article .prose")).toContainText("shared ownership");
       await expect(page.locator("pre code span").first()).toBeVisible();
@@ -28,34 +30,54 @@ for (const [mode, width, javaScriptEnabled] of [
       await expect(page).toHaveURL(/\/tags\/rust$/);
       await expect(page.getByRole("heading", { level: 1 })).toContainText("#rust");
       await expect(page.locator('a[href="/posts/bazel-inputs"]')).toHaveCount(0);
-      await page.locator('h3 a[href="/posts/markdown-pipeline"]').click();
+      await page.locator('h2 a[href="/posts/markdown-pipeline"]').click();
       await expect(page.locator("article")).toContainText("content.index.bin");
-      await page.getByRole("link", { name: "返回首页" }).click();
+      await page.getByRole("link", { name: "All posts" }).click();
       await expect(page).toHaveURL("/");
-      await page.getByRole("link", { name: "全部标签" }).click();
+      await page.getByRole("link", { name: "Tags", exact: true }).click();
       await page.locator('main a[href="/tags/bazel"]').click();
-      await page.locator('h3 a[href="/posts/bazel-inputs"]').click();
+      await page.locator('h2 a[href="/posts/bazel-inputs"]').click();
       await expect(page.locator("article")).toContainText("bazel aquery");
     });
   });
 }
 
+test("the archive uses wide windows and stacks below the posts on phones", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [320, 768, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const posts = await page.locator(".posts").boundingBox();
+    const sidebar = await page.locator("aside").boundingBox();
+    const main = await page.locator("main").boundingBox();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(Math.abs(main.x * 2 + main.width - width)).toBeLessThan(1);
+    if (width === 320) {
+      expect(sidebar.y).toBeGreaterThanOrEqual(posts.y + posts.height);
+    } else {
+      expect(sidebar.x).toBeGreaterThan(posts.x + posts.width);
+      if (width >= 1440) expect(main.width).toBeGreaterThan(1100);
+    }
+  }
+  await page.locator('aside a[href="/tags/rust"]').click();
+  await expect(page).toHaveURL(/\/tags\/rust$/);
+});
+
 test("theme persists across navigation and 404 pages link home", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "切换浅色主题" }).click();
-  await page.getByRole("link", { name: "关于" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await page.getByRole("link", { name: "About", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   for (const url of ["/posts/not-a-post", "/tags/absent"]) {
     const response = await page.goto(url);
     expect(response.status()).toBe(404);
-    await page.getByRole("link", { name: "返回首页" }).click();
+    await page.getByRole("link", { name: "All posts" }).click();
     await expect(page).toHaveURL("/");
   }
 });
 
 test("RSS is well-formed and links to the same posts", async ({ page, request }) => {
   await page.goto("/");
-  const response = await request.get(await page.getByRole("link", { name: "订阅 RSS" }).getAttribute("href"));
+  const response = await request.get(await page.getByRole("link", { name: "RSS feed" }).getAttribute("href"));
   expect(response.ok()).toBeTruthy();
   expect(response.headers()["content-type"]).toContain("application/rss+xml");
   const feed = await page.evaluate(xml => {
@@ -68,8 +90,8 @@ test("RSS is well-formed and links to the same posts", async ({ page, request })
     }));
   }, await response.text());
   const expected = await page.locator(".post-row").evaluateAll(rows => rows.slice(0, 20).map(row => ({
-    title: row.querySelector("h3 a").textContent,
-    url: row.querySelector("h3 a").href,
+    title: row.querySelector("h2 a").textContent,
+    url: row.querySelector("h2 a").href,
     date: row.querySelector("time").dateTime,
   })));
   expect(feed).toEqual(expected);

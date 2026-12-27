@@ -25,12 +25,16 @@ async fn pages_escape_metadata_and_render_compiled_html() {
     let server = server();
     let home = server.get("/").await;
     home.assert_status_ok();
+    home.assert_text_contains(r#"<html lang="en">"#);
     home.assert_text_contains("/posts/sample");
+    home.assert_text_contains("May 10, 2026");
+    home.assert_text_contains("/tags/rust");
     assert!(!home.text().contains("<HTML>"));
     server.get("/posts/sample").await.assert_text_contains("<p>Sample post</p>");
     server.get("/tags/rust").await.assert_text_contains("/posts/sample");
     server.get("/tags").await.assert_text_contains("/tags/rust");
     server.get("/static/blog.css").await.assert_text("body{}");
+    server.get("/static/ridge.webp").await.assert_header(CONTENT_TYPE, "image/webp");
     for path in ["/posts/missing", "/tags/missing", "/missing"] {
         server.get(path).await.assert_status_not_found();
     }
@@ -41,6 +45,7 @@ async fn feed_and_status_endpoints() {
     let server = server();
     let xml = server.get("/rss.xml").await;
     xml.assert_header(CONTENT_TYPE, "application/rss+xml; charset=utf-8");
+    xml.assert_text_contains("<language>en</language>");
     xml.assert_text_contains("<link>http://localhost:8080/posts/sample</link>");
     xml.assert_text_contains("Sun, 10 May 2026 00:00:00 +0000");
     assert!(!xml.text().contains("A < B & C"));

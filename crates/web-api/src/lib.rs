@@ -5,7 +5,10 @@ use axum::{
     Router,
     body::Bytes,
     extract::{Path, State},
-    http::{StatusCode, header::CONTENT_TYPE},
+    http::{
+        StatusCode,
+        header::{CACHE_CONTROL, CONTENT_TYPE},
+    },
     response::{Html, IntoResponse, Response},
     routing::get,
 };
@@ -60,6 +63,15 @@ pub fn router(
             "/static/blog.css",
             get(move || async move { ([(CONTENT_TYPE, "text/css; charset=utf-8")], css) }),
         )
+        .route(
+            "/static/ridge.webp",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "image/webp"), (CACHE_CONTROL, "public, max-age=86400")],
+                    include_bytes!("../assets/ridge.webp").as_slice(),
+                )
+            }),
+        )
         .fallback(async || error_page(StatusCode::NOT_FOUND))
         .layer(trace)
         .with_state(Site { app, origin, metrics }))
@@ -70,6 +82,7 @@ pub fn router(
 struct Index<'a> {
     posts: Vec<&'a Post>,
     tag: Option<&'a str>,
+    tags: BTreeMap<&'a str, usize>,
 }
 
 #[derive(Template)]
@@ -116,9 +129,9 @@ fn internal_error(err: impl std::fmt::Display) -> Response {
 
 fn error_page(status: StatusCode) -> Response {
     let message = if status == StatusCode::NOT_FOUND {
-        "没有找到这个页面"
+        "Page not found"
     } else {
-        "页面暂时无法打开"
+        "Page temporarily unavailable"
     };
     let html =
         ErrorPage { status: status.as_u16(), message }.render().unwrap_or_else(|_| message.into());
@@ -126,7 +139,7 @@ fn error_page(status: StatusCode) -> Response {
 }
 
 async fn home(State(site): State<Site>) -> Response {
-    page(Index { posts: site.app.list_posts().iter().collect(), tag: None })
+    page(Index { posts: site.app.list_posts().iter().collect(), tag: None, tags: site.app.tags() })
 }
 
 async fn article(State(site): State<Site>, Path(slug): Path<String>) -> Response {
@@ -145,7 +158,7 @@ async fn tagged(State(site): State<Site>, Path(tag): Path<String>) -> Response {
     if posts.is_empty() {
         return error_page(StatusCode::NOT_FOUND);
     }
-    page(Index { posts, tag: Some(&tag) })
+    page(Index { posts, tag: Some(&tag), tags: site.app.tags() })
 }
 
 async fn metrics_text(State(site): State<Site>) -> Response {

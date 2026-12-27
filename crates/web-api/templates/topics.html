@@ -1,0 +1,10 @@
+<ul class="topics">
+  {% for (label, count) in tags %}
+  <li>
+    <a href="/tags/{{ label }}" class="flex justify-between items-center">
+      <span>#{{ label }}</span>
+      <span class="count">{{ count }}<span class="sr-only"> {% if *count == 1 %}post{% else %}posts{% endif %}</span></span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
