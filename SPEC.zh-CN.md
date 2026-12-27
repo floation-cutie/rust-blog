@@ -1,6 +1,6 @@
 # Rust Blog —— 产品需求与技术规格说明书
 
-**状态:** 草案 **v0.6(Stage 0 已完成 + Stage 1a 执行计划)** · 2026-05-22 · 可进入 Stage 1a 实现
+**当前进度** · Stage 1a 本地阅读流程已通过验收，远端 GitHub Actions 待验证。[运行与测试说明](README.md)
 **负责人:** floation-cutie(唯一维护者)
 **工作目录:** `/home/cutie/Agent-Helper/rust-blog`
 **目标读者:** 大陆开发者(CN-first 设计)
@@ -39,7 +39,7 @@
 ## 2. 目标与非目标
 
 ### 目标
-- **G1.** 文章列表 / 单文 / RSS·Atom / 标签 / 全文搜索 / 暗色模式 / 代码语法高亮。
+- **G1.** 阅读带代码高亮的技术文章，支持暗色模式、按时间和标签浏览（Stage 1a）、RSS/Atom 订阅，以及可容错的全文搜索（Stage 2）。
 - **G2.** Bazel monorepo,hermetic、可缓存、增量构建。
 - **G3.** 六边形分层(domain / application / adapter)—— 高内聚低耦合。
 - **G4.** 现代 E2E(Playwright)+ 压测(Goose)是 CI 一等公民。
@@ -286,6 +286,24 @@ YaeBlog(`github.com/jackfiled/YaeBlog`,rrricardo.top)就是这种部署形态的
 - `cargo-deny` 公开前拦 GPL/AGPL 传递依赖。
 - **备案合规**:ICP 备案过后,**首页与 footer 必须展示备案号**。
 
+### 4.13 文章阅读、标签导航与搜索
+
+#### Stage 1a —— 按主题浏览
+
+- 参考 Ralf Jung 的技术文章排版。正文采用宽度适中的单栏布局，标题层级清晰，日期和可点击的标签放在标题附近。手机上较宽的代码块可独立横向滚动。
+- 首页 `/` 按发布时间从新到旧列出文章，展示标题、日期、摘要和标签。主导航和文章列表都提供「全部标签」入口。各标签页复用首页的文章列表布局。
+- 参考 Simon Willison 的标签导航。`/tags` 列出所有标签及各自的已发布文章数。`/tags/:tag` 显示当前标签、文章数和精确匹配该标签的文章，并提供返回全部标签和首页的链接。未知标签返回 404。
+- 读者可以通过普通链接从文章进入标签页，再打开同一主题的其他文章。禁用 JavaScript 后这条路径仍可用。后续可按需增加年月归档和文末相关文章直链。
+- 标签计数和文章列表使用同一份已发布内容索引。如果筛选开销增大，可在加载索引时为每个标签预先生成有序的文章 ID 列表，以列表长度作为计数。
+
+#### Stage 2 —— 全站搜索与标签内搜索
+
+- 提供可见的 GET 搜索表单，示例地址为 `/search?q=axum&tag=rust`。省略 `tag` 时搜索全站。从标签页搜索时保留当前标签，允许读者清除筛选。即使查询词触发纠错，标签筛选仍须精确匹配。没有结果时给出明确提示。
+- 禁用 JavaScript 时仍可提交表单。启用 HTMX 后，等输入法完成组词、输入停顿 250–300 ms 再更新结果。按 `Ctrl+K` / `⌘K` 可聚焦搜索框。
+- Bazel 构建内容时，从已发布的 Markdown 生成独立的 Tantivy 索引，以 slug 关联文章，和对应版本的内容索引一起发布。服务进程只需打开一次索引，普通页面请求不执行搜索。
+- 索引覆盖标题、标签、摘要和正文纯文本，初始相对权重依次为 10、8、4、1。构建和查询时采用一致的中英文分词规则，用中英混排的样例评估 `tantivy-jieba`。
+- 优先精确匹配词项，输入时支持前缀匹配。两者都未命中时，仅对至少四个拉丁字母的查询词使用 `FuzzyTermQuery` 匹配标题和标签，允许一次编辑，相邻字母互换计一次。限制搜索并发，返回前 10 条结果。根据相关性和延迟测试调整这些初始参数。
+
 ## 5. 架构
 
 ### 5.1 六边形分层
@@ -413,39 +431,39 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 实施顺序:
 
 1. **基线与边界守护**
-   - [ ] 功能开发前重跑 Stage 0 基线:`make check`、`make build-local`、`bazel test //...`。
-   - [ ] 保持依赖方向清楚:`domain` 和 `ports` 不依赖 HTTP、SQL、配置、async runtime 或 Bazel 细节。
-   - [ ] 只有当 clippy/build metadata 抓不住真实边界回归时,再补一个小型依赖边界检查。
+   - [x] 功能开发前重跑 Stage 0 基线:`make check`、`make build-local`、`bazel test //...`。
+   - [x] 保持依赖方向清楚:`domain` 和 `ports` 不依赖 HTTP、SQL、配置、async runtime 或 Bazel 细节。
+   - 只有当 clippy/build metadata 抓不住真实边界回归时,再补一个小型依赖边界检查。
 
 2. **内容与领域纵切**
-   - [ ] 把 Stage 0 的 `Post` slug/title stub 扩成 Stage 1a 读模型:`slug`、`title`、`date`、`tags`、`summary`、渲染 HTML 的路径/正文引用、RSS 需要的 canonical URL 数据。
-   - [ ] 定义应用层使用的 post catalog/repository port:`list_posts`、`get_post_by_slug`、`list_posts_by_tag`。
-   - [ ] 实现 `content-build`:解析 `content/posts/*.md` frontmatter,拒绝非法或重复 slug,用 `comrak` 渲染 Markdown,用 `syntect` 做代码高亮,输出确定性的 index 与单篇 HTML fragment。
-   - [ ] 在 `content/posts/` 增加三篇真实种子文章;`content/drafts/` 保留给未发布草稿。
+   - [x] 把 Stage 0 的 `Post` slug/title stub 扩成 Stage 1a 读模型:`slug`、`title`、`date`、`tags`、`summary`、渲染 HTML 的路径/正文引用、RSS 需要的 canonical URL 数据。
+   - [x] 定义应用层使用的 post catalog/repository port:`list_posts`、`get_post_by_slug`、`list_posts_by_tag`。
+   - [x] 实现 `content-build`:解析 `content/posts/*.md` frontmatter,拒绝非法或重复 slug,用 `comrak` 渲染 Markdown,用 `syntect` 做代码高亮,输出确定性的 index 与单篇 HTML fragment。
+   - [x] 在 `content/posts/` 增加三篇真实种子文章;`content/drafts/` 保留给未发布草稿。
 
 3. **应用层与运行期内容 adapter**
-   - [ ] 在 `application` 中增加首页列表、文章详情、标签筛选、RSS feed 数据、health、metrics surface data 的 use cases。
-   - [ ] 由 `web-server` 作为组合根装配运行期 content-index repository。Stage 1a 的文章读取路径是 Git Markdown → 构建产物 → 内存/运行期 repository;不是数据库 CMS。
-   - [ ] `content-build` 只做构建期工具。运行期 crate 消费它生成的 artifacts,不反向依赖 builder 内部实现。
+   - [x] 在 `application` 中增加首页列表、文章详情、标签筛选、RSS feed 数据、health、metrics surface data 的 use cases。
+   - [x] 由 `web-server` 作为组合根装配运行期 content-index repository。Stage 1a 的文章读取路径是 Git Markdown → 构建产物 → 内存/运行期 repository;不是数据库 CMS。
+   - [x] `content-build` 只做构建期工具。运行期 crate 消费它生成的 artifacts,不反向依赖 builder 内部实现。
 
 4. **HTTP、模板与本地 server**
-   - [ ] 用 axum router 替换 Stage 0 的 HTTP shell。
-   - [ ] 实现 `GET /`、`GET /posts/:slug`、`GET /tags/:tag`、`GET /rss.xml`、`GET /metrics`、`GET /healthz`。
-   - [ ] 增加 askama 模板:layout、首页、文章详情、标签页、RSS、错误响应。
-   - [ ] 通过 `aspect_rules_js` 接 Tailwind v4 和最小 HTMX;不引入 React/Vue/Svelte/Yew。
-   - [ ] `bazel run //crates/web-server:bin` 监听 `127.0.0.1:8080`,加载配置,初始化 tracing,挂载静态资源,并支持干净退出。
+   - [x] 用 axum router 替换 Stage 0 的 HTTP shell。
+   - [x] 实现 `GET /`、`GET /posts/:slug`、`GET /tags`、`GET /tags/:tag`、`GET /rss.xml`、`GET /metrics`、`GET /healthz`。
+   - [x] 增加 askama 模板:layout、首页、文章详情、标签页、RSS、错误响应。
+   - [x] 通过 `aspect_rules_js` 构建 Tailwind v4。普通链接已覆盖阅读导航，按 §14.3 暂不引入 HTMX。
+   - [x] `bazel run //crates/web-server:bin` 监听 `127.0.0.1:8080`,加载配置,初始化 tracing,挂载静态资源,并支持干净退出。
 
 5. **数据库 adapter,但不把内容 DB-first**
-   - [ ] 增加 `ops/dev-compose.yaml` 启动本地 Postgres 17。
-   - [ ] 在 `adapters/postgres` 中加入第一条 `sqlx` migration,用于未来运行态状态(admin/session/audit 或轻量 metrics),并补集成测试路径。
-   - [ ] SQLite 只作为 feature-gated dev/CI smoke adapter;不要让它反向决定生产 schema。
-   - [ ] Stage 1a 不把文章正文迁进 Postgres。公开文章的 source of truth 仍是 Markdown。
+   - [x] 增加 `ops/dev-compose.yaml` 启动本地 Postgres 17。
+   - [x] 在 `adapters/postgres` 中加入第一条 `sqlx` migration,用于未来运行态状态(admin/session/audit 或轻量 metrics),并补集成测试路径。
+   - [x] SQLite 只作为 feature-gated dev/CI smoke adapter;不要让它反向决定生产 schema。
+   - [x] Stage 1a 不把文章正文迁进 Postgres。公开文章的 source of truth 仍是 Markdown。
 
 6. **验证与 CI**
-   - [ ] 增加 Playwright happy path:打开 `/`,点进文章,验证正文渲染,验证标签导航,检查 RSS 形态。
-   - [ ] 增加 Goose 30s localhost 冒烟。
-   - [ ] 本地命令稳定后,在 `ci.yml` 增加 `e2e` 与 `loadtest-smoke` jobs。
-   - [ ] `crates/tooling/blog` 保持可选。只有当手工写种子文章/发布草稿在 Stage 1a 中形成真实摩擦时,再做 `blog new` / `blog publish`。
+   - [x] 用 Playwright 覆盖首页 → 文章 → 标签 → 同主题文章、标签目录和 RSS。在移动端禁用 JavaScript 后复测阅读路径（§4.13）。
+   - [x] 增加 Goose 30s localhost 冒烟。
+   - [x] 本地命令稳定后,在 `ci.yml` 增加 `e2e` 与 `loadtest-smoke` jobs。
+   - `crates/tooling/blog` 保持可选。只有当手工写种子文章/发布草稿在 Stage 1a 中形成真实摩擦时,再做 `blog new` / `blog publish`。
 
 **完成标准:** 浏览器打开 `http://localhost:8080`,看到三篇种子文章,能按 tag 导航,能阅读文章,能获取合法 RSS,`/metrics` 返回 Prometheus 格式。`make check`、`make build`、Playwright、Goose smoke 和 GitHub Actions 全绿。
 
@@ -465,9 +483,10 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 ### Stage 2 —— 硬化(约 3 周)
 - [ ] 管理员认证(axum-login + argon2)。
 - [ ] **Giscus 接入**:在文章模板里放 `<script>` tag,匹配 dark/light 主题,评论容器加 `loading="lazy"`,为大陆读者加 footer fallback 文案(当 GitHub 不可达时提示)。
-- [ ] 搜索(`tantivy`,进程内)。
+- [ ] 按 §4.13 实现进程内 Tantivy 搜索，提供全站和标签内搜索表单。
+- [ ] 测试精确匹配、前缀匹配、中文查询和模糊匹配。使用种子文章时，`axmu` 在 `tag=rust` 下应找到 `axum-state`，在 `tag=bazel` 下不得返回该文章。验证清除筛选后恢复全站搜索。
 - [ ] 完整 Playwright(导航、文章渲染、RSS、暗色切换;**测试里跳过 Giscus iframe**,因为依赖 GitHub 网络)。
-- [ ] Goose 100 RPS × 10min → p95 < 200ms。
+- [ ] 用 Goose 以 100 RPS 持续压测 10 分钟，目标为 p95 低于 200 ms。对比纯浏览与混合负载（浏览、精确搜索、拼写错误查询），分别记录各路由的 p95 和进程峰值内存。
 - [ ] Sentry + 可观测性栈(Grafana Cloud 或国内云自部署)。
 - [ ] CSP、HSTS、限流中间件。**CSP allow-list 必须包含 `giscus.app` 和 `github.com`。**
 - [ ] 任一工具撞痛点发一个 upstream issue/PR。
@@ -567,6 +586,9 @@ Stage 1b 净支出估算:¥30–60/月(国内云轻量小规格 + 域名年费�
 
 ## 13. 参考资料
 
+- 参考 Ralf Jung 的 [Ralf’s Ramblings](https://www.ralfj.de/blog/) 和 [Rust 技术文章](https://www.ralfj.de/blog/2024/08/14/places.html)，设计正文排版、文章摘要和代码示例。
+- 参考 Simon Willison 的[标签目录](https://simonwillison.net/tags/)和 [Rust 标签页](https://simonwillison.net/tags/rust/)，设计标签计数、按时间浏览和标签内搜索。
+- Stage 2 搜索实现参考 [Tantivy 模糊查询](https://docs.rs/tantivy/latest/tantivy/query/struct.FuzzyTermQuery.html)和 [HTMX 即时搜索](https://htmx.org/examples/active-search/)。
 - `specs/architecture/stage-1a-hexagonal-monolith.md` —— Stage 1a 模块化单体边界图与依赖方向说明。
 - `specs/learning/database-selection.md` —— 解释为什么 Stage 1a 让 Markdown 继续做文章源,同时准备 Postgres 但不把内容 DB-first。
 - `~/Agent-Helper/cytoderm-intern/cytoderm-foundation` —— north-star,Bazel/Rust/Make/pre-commit 约定来源,我们自助餐式取用。
@@ -584,7 +606,7 @@ Stage 1b 净支出估算:¥30–60/月(国内云轻量小规格 + 域名年费�
 
 Stage 1a 是第一个产品纵切:一个 localhost 进程、真实内容、真实 HTTP 页面,以及足够守住架构边界的测试。它**不是**部署阶段,不是微服务阶段,不是后台 CMS,也不是评论/搜索硬化阶段。
 
-### 14.1 当前基线
+### 14.1 开发开始时的基线
 
 Stage 0 留下的是有意很薄的 skeleton:
 
@@ -639,10 +661,10 @@ Stage 0 留下的是有意很薄的 skeleton:
 - 验收:application use cases 能通过同一套 port shape 返回三篇种子文章,未来 adapter 仍能替换。
 
 **Slice 5 —— HTTP 页面与模板**
-- 在 `web-api` 中增加 axum routes:`/`、`/posts/:slug`、`/tags/:tag`、`/rss.xml`、`/metrics`、`/healthz`。
+- 在 `web-api` 中为 `/`、`/posts/:slug`、`/tags`、`/tags/:tag`、`/rss.xml`、`/metrics`、`/healthz` 增加 axum 路由。
 - 增加 askama templates 和 404/500 错误映射。
 - 让 `web-server` 绑定 `127.0.0.1:8080`,初始化 tracing,服务静态资源。
-- 验收:浏览器可以从首页进入文章,再通过标签页导航回来。
+- 禁用 JavaScript 后，读者仍能从首页打开文章，经标签页进入同主题的另一篇文章，再返回首页。
 
 **Slice 6 —— 前端 assets**
 - 在 `frontend/` 下加入 Tailwind v4,通过 `aspect_rules_js`/pnpm 接入 Bazel。
@@ -667,7 +689,8 @@ Stage 0 留下的是有意很薄的 skeleton:
 | 能力 | 必需证据 |
 |---|---|
 | 本地浏览 | `http://localhost:8080` 展示首页和三篇文章。 |
-| 路由 | `/posts/:slug`、`/tags/:tag`、`/rss.xml`、`/metrics`、`/healthz` 正确响应。 |
+| 路由 | `/posts/:slug`、`/tags`、`/tags/:tag`、`/rss.xml`、`/metrics`、`/healthz` 正确响应。 |
+| 标签导航 | `/tags` 的计数与筛选后的列表一致。使用种子文章时，`/tags/rust` 依次列出 `axum-state` 和 `markdown-pipeline`，不包含 `bazel-inputs`。 |
 | 内容正确性 | 非法 frontmatter 让构建失败;重复 slug 以确定方式失败。 |
 | 架构 | `application` 只依赖 ports/domain;具体 adapter 在边缘装配。 |
 | 可观测性 | `/metrics` 返回 Prometheus text format;请求日志走 tracing。 |
@@ -682,7 +705,7 @@ Stage 0 留下的是有意很薄的 skeleton:
 | `rules_oci` 镜像 target 与 registry push | Stage 1b。 |
 | 管理员认证、session、编辑 UI | Stage 2。 |
 | Giscus 评论 | Stage 2。 |
-| Tantivy 搜索 UI | Stage 2。 |
+| Tantivy 索引、模糊匹配与搜索界面 | Stage 2（§4.13）。 |
 | tonic/prost 抽 `search` 服务 | Stage 3。 |
 | `blog new` / `blog publish` CLI | 只有手工内容流程在 Stage 1a 尾部变痛时做;否则 Stage 2。 |
 
