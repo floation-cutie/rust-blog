@@ -20,7 +20,7 @@ for (const [mode, width, javaScriptEnabled] of [
       await expect(page.locator(".brand svg")).toBeVisible();
       await expect(posts.first()).toBeInViewport();
       await expect(page.locator("#theme")).toBeVisible({ visible: javaScriptEnabled });
-      await page.locator('h2 a[href="/posts/axum-state"]').click();
+      await page.getByRole("link", { name: /Read more.*Axum/ }).click();
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Axum");
       await expect(page.locator("article .prose")).toContainText("shared ownership");
       await expect(page.locator("pre code span").first()).toBeVisible();
@@ -28,14 +28,14 @@ for (const [mode, width, javaScriptEnabled] of [
 
       await page.locator('article a[href="/tags/rust"]').click();
       await expect(page).toHaveURL(/\/tags\/rust$/);
-      await expect(page.getByRole("heading", { level: 1 })).toContainText("#rust");
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Posts tagged Rust");
       await expect(page.locator('a[href="/posts/bazel-inputs"]')).toHaveCount(0);
       await page.locator('h2 a[href="/posts/markdown-pipeline"]').click();
       await expect(page.locator("article")).toContainText("content.index.bin");
       await page.getByRole("link", { name: "All posts" }).click();
       await expect(page).toHaveURL("/");
       await page.getByRole("link", { name: "Tags", exact: true }).click();
-      await page.locator('main a[href="/tags/bazel"]').click();
+      await page.getByRole("link", { name: /^Bazel \d+ posts?$/ }).click();
       await page.locator('h2 a[href="/posts/bazel-inputs"]').click();
       await expect(page.locator("article")).toContainText("bazel aquery");
     });
@@ -112,7 +112,7 @@ test("RSS is well-formed and links to the same posts", async ({ page, request })
   const expected = await page.locator(".post-row").evaluateAll(rows => rows.slice(0, 20).map(row => ({
     title: row.querySelector("h2 a").textContent,
     url: row.querySelector("h2 a").href,
-    tags: Array.from(row.querySelectorAll('.meta a'), tag => tag.textContent.slice(1)),
+    tags: Array.from(row.querySelectorAll('.meta a'), tag => tag.pathname.split("/").pop()),
     date: row.querySelector("time").dateTime,
   })));
   expect(feed).toEqual(expected);

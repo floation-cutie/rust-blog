@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{% if let Some(name) = tag %}#{{ name }} · {% endif %}Wesley’s Notes{% endblock %}
+{% block title %}{% if let Some(name) = tag %}{{ name|capitalize }} · {% endif %}Wesley’s Notes{% endblock %}
 {% block home_active %}{% if tag.is_none() %}aria-current="page"{% endif %}{% endblock %}
 {% block tags_active %}{% if tag.is_some() %}aria-current="location"{% endif %}{% endblock %}
 {% block body %}
   {% if let Some(name) = tag %}
     <h1 class="section-title">
-      Posts tagged #{{ name }}
+      <span><span class="sr-only">Posts tagged </span>{{ name|capitalize }}</span>
       <small>{{ posts.len() }} {% if posts.len() == 1 %}post{% else %}posts{% endif %}</small>
     </h1>
   {% else %}
@@ -18,6 +18,7 @@
         <h2><a href="/posts/{{ post.slug() }}">{{ post.title() }}</a></h2>
         {% include "meta.html" %}
         <p>{{ post.summary() }}</p>
+        <a class="more" href="/posts/{{ post.slug() }}">Read more…<span class="sr-only"> {{ post.title() }}</span></a>
       </article>
     </li>
     {% endfor %}

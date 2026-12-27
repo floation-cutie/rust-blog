@@ -64,18 +64,21 @@ header nav a[aria-current] { color: var(--ink); font-weight: 600; }
 /* Posts and tags */
 h1, h2, h3, h4 { color: var(--ink); font-weight: bold; line-height: 1.24; text-wrap: balance; }
 h1 { font-size: var(--title); }
-.section-title { margin-bottom: 1.75rem; }
-.section-title small { margin-inline-start: .5em; font-size: var(--small); font-weight: 400; color: var(--muted); white-space: nowrap; }
+.section-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; margin-bottom: 1em; }
+.section-title small { font-size: var(--small); font-weight: 400; color: var(--muted); }
 .post-row + .post-row { margin-top: clamp(2.25rem, 4vw, 3.75rem); }
 .post-row h2 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.375rem); }
 .post-row h2 a { color: var(--ink); }
 .post-row h2 a:hover { color: var(--link); }
 .post-row p { max-width: 48em; text-wrap: pretty; }
-.meta { margin-block: .75rem 1rem; color: var(--muted); font-size: var(--small); line-height: 1.5; }
-.meta, .meta ul { gap: .25rem .75rem; }
+.more { display: inline-block; margin-top: .5em; font-size: .94em; }
+.meta { gap: .25rem 1.25em; margin-block: .75rem 1rem; color: var(--muted); font-size: var(--small); line-height: 1.5; }
+.meta ul { gap: .25rem .55em; }
+.meta li + li::before { content: "·" / ""; margin-right: .55em; }
+.topics { max-width: 22em; margin-top: 1em; }
 .topics li + li { border-top: 1px solid var(--rule); }
 .topics a { gap: 1rem; padding-block: .8rem; }
-.count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; }
+.count { color: var(--muted); font-size: var(--small); white-space: nowrap; }
 
 /* Long-form writing */
 .reading .meta { margin-block: .75rem 1.25rem; }
@@ -124,7 +127,6 @@ h1 { font-size: var(--title); }
   header.shell { padding-block: 1.25rem .5rem; }
   header nav { width: 100%; gap: 1.25rem; }
   #theme { margin-left: auto; }
-  .meta, .meta ul { column-gap: .5rem; }
 }
 @media (pointer: coarse) {
   header nav a, #theme:not([hidden]) { display: inline-grid; align-items: center; min-height: 44px; min-width: 44px; }
