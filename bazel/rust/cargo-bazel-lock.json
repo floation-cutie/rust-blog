@@ -1,5 +1,5 @@
 {
-  "checksum": "e8032c43720eb13373b8c0c9e9836e4f7af39b275ee6a22af3a3ee621f71134d",
+  "checksum": "d116ff57d13d8393dd2162341aa1662a9c9b3afbd76db6aeed4bc5a43b2989d7",
   "crates": {
     "adler2 2.0.1": {
       "name": "adler2",
@@ -354,6 +354,52 @@
       ],
       "license_file": "LICENSE"
     },
+    "arrayvec 0.7.9": {
+      "name": "arrayvec",
+      "version": "0.7.9",
+      "package_url": "https://github.com/bluss/arrayvec",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/arrayvec/0.7.9/download",
+          "sha256": "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "arrayvec",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "arrayvec",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default",
+            "std"
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "0.7.9"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
     "askama 0.15.6": {
       "name": "askama",
       "version": "0.15.6",
@@ -600,6 +646,73 @@
         },
         "edition": "2024",
         "version": "0.15.6"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
+    "async-compression 0.4.55": {
+      "name": "async-compression",
+      "version": "0.4.55",
+      "package_url": "https://github.com/Nullus157/async-compression",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/async-compression/0.4.55/download",
+          "sha256": "3f5ec8acf5788853e6c93500e39eb1e2b92d86ea059aa070827f37eca6878f84"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "async_compression",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "async_compression",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "gzip",
+            "tokio"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "compression-codecs 0.4.50",
+              "target": "compression_codecs"
+            },
+            {
+              "id": "compression-core 0.4.34",
+              "target": "compression_core"
+            },
+            {
+              "id": "pin-project-lite 0.2.19",
+              "target": "pin_project_lite"
+            },
+            {
+              "id": "tokio 1.55.0",
+              "target": "tokio"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "0.4.55"
       },
       "license": "MIT OR Apache-2.0",
       "license_ids": [
@@ -1816,6 +1929,59 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "block2 0.6.2": {
+      "name": "block2",
+      "version": "0.6.2",
+      "package_url": "https://github.com/madsmtm/objc2",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/block2/0.6.2/download",
+          "sha256": "cdeb9d870516001442e364c5220d3574d2da8dc765554b4a617230d33fa58ef5"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "block2",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "block2",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "alloc"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "objc2 0.6.5",
+              "target": "objc2"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "0.6.2"
+      },
+      "license": "MIT",
+      "license_ids": [
+        "MIT"
+      ],
+      "license_file": null
+    },
     "bollard 0.22.0": {
       "name": "bollard",
       "version": "0.22.0",
@@ -3029,6 +3195,44 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "cfg_aliases 0.2.2": {
+      "name": "cfg_aliases",
+      "version": "0.2.2",
+      "package_url": "https://github.com/katharostech/cfg_aliases",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/cfg_aliases/0.2.2/download",
+          "sha256": "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "cfg_aliases",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "cfg_aliases",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "edition": "2018",
+        "version": "0.2.2"
+      },
+      "license": "MIT",
+      "license_ids": [
+        "MIT"
+      ],
+      "license_file": "LICENSE"
+    },
     "chacha20 0.10.2": {
       "name": "chacha20",
       "version": "0.10.2",
@@ -3196,6 +3400,109 @@
         "version": "0.5.4"
       },
       "license": "Apache-2.0 OR MIT",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
+    "compression-codecs 0.4.50": {
+      "name": "compression-codecs",
+      "version": "0.4.50",
+      "package_url": "https://github.com/Nullus157/async-compression",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/compression-codecs/0.4.50/download",
+          "sha256": "ea223e3b7f359ac9545b6735b8440b0e870a1ce7ea92febf1a3f488c133d0f39"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "compression_codecs",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "compression_codecs",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "flate2",
+            "gzip",
+            "memchr"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "compression-core 0.4.34",
+              "target": "compression_core"
+            },
+            {
+              "id": "flate2 1.1.11",
+              "target": "flate2"
+            },
+            {
+              "id": "memchr 2.8.4",
+              "target": "memchr"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "0.4.50"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
+    "compression-core 0.4.34": {
+      "name": "compression-core",
+      "version": "0.4.34",
+      "package_url": "https://github.com/Nullus157/async-compression",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/compression-core/0.4.34/download",
+          "sha256": "2ebdda89edc534bf8d5dd2857562633b6495557e5846552ade994b99ed13c36a"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "compression_core",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "compression_core",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "edition": "2018",
+        "version": "0.4.34"
+      },
+      "license": "MIT OR Apache-2.0",
       "license_ids": [
         "Apache-2.0",
         "MIT"
@@ -3403,11 +3710,22 @@
         "compile_data_glob": [
           "**"
         ],
+        "crate_features": {
+          "common": [
+            "percent-encode",
+            "percent-encoding"
+          ],
+          "selects": {}
+        },
         "deps": {
           "common": [
             {
               "id": "cookie 0.18.4",
               "target": "build_script_build"
+            },
+            {
+              "id": "percent-encoding 2.3.2",
+              "target": "percent_encoding"
             },
             {
               "id": "time 0.3.55",
@@ -3438,6 +3756,104 @@
           ],
           "selects": {}
         }
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
+    "cookie_store 0.22.1": {
+      "name": "cookie_store",
+      "version": "0.22.1",
+      "package_url": "https://github.com/pfernie/cookie_store",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/cookie_store/0.22.1/download",
+          "sha256": "15b2c103cf610ec6cae3da84a766285b42fd16aad564758459e6ecf128c75206"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "cookie_store",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "cookie_store",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default",
+            "public_suffix",
+            "serde",
+            "serde_json"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "cookie 0.18.4",
+              "target": "cookie"
+            },
+            {
+              "id": "idna 1.1.0",
+              "target": "idna"
+            },
+            {
+              "id": "log 0.4.35",
+              "target": "log"
+            },
+            {
+              "id": "publicsuffix 2.3.0",
+              "target": "publicsuffix"
+            },
+            {
+              "id": "serde 1.0.230",
+              "target": "serde"
+            },
+            {
+              "id": "serde_json 1.0.157",
+              "target": "serde_json"
+            },
+            {
+              "id": "time 0.3.55",
+              "target": "time"
+            },
+            {
+              "id": "url 2.5.9",
+              "target": "url"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "proc_macro_deps": {
+          "common": [
+            {
+              "id": "document-features 0.2.12",
+              "target": "document_features"
+            },
+            {
+              "id": "serde_derive 1.0.230",
+              "target": "serde_derive"
+            }
+          ],
+          "selects": {}
+        },
+        "version": "0.22.1"
       },
       "license": "MIT OR Apache-2.0",
       "license_ids": [
@@ -4167,6 +4583,68 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "ctrlc 3.5.4": {
+      "name": "ctrlc",
+      "version": "3.5.4",
+      "package_url": "https://github.com/Detegr/rust-ctrlc.git",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/ctrlc/3.5.4/download",
+          "sha256": "9e3856ec917bc75acd6f710368fe26b352b5d274c20642d2c0a3ee620e27f818"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "ctrlc",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "ctrlc",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [],
+          "selects": {
+            "cfg(target_vendor = \"apple\")": [
+              {
+                "id": "dispatch2 0.3.1",
+                "target": "dispatch2"
+              }
+            ],
+            "cfg(unix)": [
+              {
+                "id": "nix 0.32.0",
+                "target": "nix"
+              }
+            ],
+            "cfg(windows)": [
+              {
+                "id": "windows-sys 0.61.2",
+                "target": "windows_sys"
+              }
+            ]
+          }
+        },
+        "edition": "2021",
+        "version": "3.5.4"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
     "ctutils 0.4.9": {
       "name": "ctutils",
       "version": "0.4.9",
@@ -4403,6 +4881,52 @@
       ],
       "license_file": "LICENSE"
     },
+    "data-encoding 2.11.1": {
+      "name": "data-encoding",
+      "version": "2.11.1",
+      "package_url": "https://github.com/ia0/data-encoding",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/data-encoding/2.11.1/download",
+          "sha256": "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "data_encoding",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "data_encoding",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "default",
+            "std"
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "2.11.1"
+      },
+      "license": "MIT",
+      "license_ids": [
+        "MIT"
+      ],
+      "license_file": "LICENSE"
+    },
     "deranged 0.5.9": {
       "name": "deranged",
       "version": "0.5.9",
@@ -4585,6 +5109,78 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "dispatch2 0.3.1": {
+      "name": "dispatch2",
+      "version": "0.3.1",
+      "package_url": "https://github.com/madsmtm/objc2",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/dispatch2/0.3.1/download",
+          "sha256": "1e0e367e4e7da84520dedcac1901e4da967309406d1e51017ae1abfb97adbd38"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "dispatch2",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "dispatch2",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "block2",
+            "default",
+            "libc",
+            "objc2",
+            "std"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "bitflags 2.13.2",
+              "target": "bitflags"
+            },
+            {
+              "id": "block2 0.6.2",
+              "target": "block2"
+            },
+            {
+              "id": "libc 0.2.192",
+              "target": "libc"
+            },
+            {
+              "id": "objc2 0.6.5",
+              "target": "objc2"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "0.3.1"
+      },
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT",
+        "Zlib"
+      ],
+      "license_file": null
+    },
     "displaydoc 0.2.7": {
       "name": "displaydoc",
       "version": "0.2.7",
@@ -4697,6 +5293,60 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "document-features 0.2.12": {
+      "name": "document-features",
+      "version": "0.2.12",
+      "package_url": "https://github.com/slint-ui/document-features",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/document-features/0.2.12/download",
+          "sha256": "d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61"
+        }
+      },
+      "targets": [
+        {
+          "ProcMacro": {
+            "crate_name": "document_features",
+            "crate_root": "lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "document_features",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "litrs 1.1.0",
+              "target": "litrs"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "0.2.12"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
     "dotenvy 0.15.7": {
       "name": "dotenvy",
       "version": "0.15.7",
@@ -4734,6 +5384,53 @@
         "MIT"
       ],
       "license_file": "LICENSE"
+    },
+    "downcast-rs 2.0.2": {
+      "name": "downcast-rs",
+      "version": "2.0.2",
+      "package_url": "https://github.com/marcianx/downcast-rs",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/downcast-rs/2.0.2/download",
+          "sha256": "117240f60069e65410b3ae1bb213295bd828f707b5bec6596a1afc8793ce0cbc"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "downcast_rs",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "downcast_rs",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default",
+            "std",
+            "sync"
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "2.0.2"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
     },
     "dyn-clone 1.0.20": {
       "name": "dyn-clone",
@@ -6117,6 +6814,79 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "flume 0.11.1": {
+      "name": "flume",
+      "version": "0.11.1",
+      "package_url": "https://github.com/zesterer/flume",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/flume/0.11.1/download",
+          "sha256": "da0e4dd2a88388a1f4ccc7c9ce104604dab68d9f408dc34cd45823d5a9069095"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "flume",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "flume",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "async",
+            "default",
+            "eventual-fairness",
+            "futures-core",
+            "futures-sink",
+            "nanorand",
+            "select"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "futures-core 0.3.34",
+              "target": "futures_core"
+            },
+            {
+              "id": "futures-sink 0.3.34",
+              "target": "futures_sink"
+            },
+            {
+              "id": "nanorand 0.7.0",
+              "target": "nanorand"
+            },
+            {
+              "id": "spin 0.9.9",
+              "target": "spin",
+              "alias": "spin1"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "0.11.1"
+      },
+      "license": "Apache-2.0/MIT",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
     "flume 0.12.0": {
       "name": "flume",
       "version": "0.12.0",
@@ -6437,6 +7207,10 @@
         "crate_features": {
           "common": [
             "alloc",
+            "async-await",
+            "default",
+            "executor",
+            "futures-executor",
             "std"
           ],
           "selects": {}
@@ -6450,6 +7224,10 @@
             {
               "id": "futures-core 0.3.34",
               "target": "futures_core"
+            },
+            {
+              "id": "futures-executor 0.3.34",
+              "target": "futures_executor"
             },
             {
               "id": "futures-io 0.3.34",
@@ -6618,6 +7396,12 @@
         "compile_data_glob": [
           "**"
         ],
+        "crate_features": {
+          "common": [
+            "std"
+          ],
+          "selects": {}
+        },
         "deps": {
           "common": [
             {
@@ -7127,6 +7911,15 @@
         "compile_data_glob": [
           "**"
         ],
+        "crate_features": {
+          "common": [
+            "js",
+            "js-sys",
+            "rdrand",
+            "wasm-bindgen"
+          ],
+          "selects": {}
+        },
         "deps": {
           "common": [
             {
@@ -7487,6 +8280,156 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "goose 0.18.1": {
+      "name": "goose",
+      "version": "0.18.1",
+      "package_url": "https://github.com/tag1consulting/goose",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/goose/0.18.1/download",
+          "sha256": "8d5e77ce04d5086ca6659396f81b5d63c9c0c4453c05b7fa38fcc83ea1b2b8e7"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "goose",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "goose",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "rustls-tls"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "chrono 0.4.46",
+              "target": "chrono"
+            },
+            {
+              "id": "ctrlc 3.5.4",
+              "target": "ctrlc"
+            },
+            {
+              "id": "downcast-rs 2.0.2",
+              "target": "downcast_rs"
+            },
+            {
+              "id": "flume 0.11.1",
+              "target": "flume"
+            },
+            {
+              "id": "futures 0.3.34",
+              "target": "futures"
+            },
+            {
+              "id": "gumdrop 0.8.1",
+              "target": "gumdrop"
+            },
+            {
+              "id": "http 1.6.0",
+              "target": "http"
+            },
+            {
+              "id": "itertools 0.14.0",
+              "target": "itertools"
+            },
+            {
+              "id": "lazy_static 1.5.1",
+              "target": "lazy_static"
+            },
+            {
+              "id": "log 0.4.35",
+              "target": "log"
+            },
+            {
+              "id": "num-format 0.4.4",
+              "target": "num_format"
+            },
+            {
+              "id": "rand 0.9.5",
+              "target": "rand"
+            },
+            {
+              "id": "regex 1.13.2",
+              "target": "regex"
+            },
+            {
+              "id": "reqwest 0.12.28",
+              "target": "reqwest"
+            },
+            {
+              "id": "serde 1.0.230",
+              "target": "serde"
+            },
+            {
+              "id": "serde_json 1.0.157",
+              "target": "serde_json"
+            },
+            {
+              "id": "simplelog 0.12.2",
+              "target": "simplelog"
+            },
+            {
+              "id": "strum 0.27.2",
+              "target": "strum"
+            },
+            {
+              "id": "tokio 1.55.0",
+              "target": "tokio"
+            },
+            {
+              "id": "tokio-tungstenite 0.27.0",
+              "target": "tokio_tungstenite"
+            },
+            {
+              "id": "tungstenite 0.27.0",
+              "target": "tungstenite"
+            },
+            {
+              "id": "url 2.5.9",
+              "target": "url"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "proc_macro_deps": {
+          "common": [
+            {
+              "id": "async-trait 0.1.95",
+              "target": "async_trait"
+            },
+            {
+              "id": "strum_macros 0.27.2",
+              "target": "strum_macros"
+            }
+          ],
+          "selects": {}
+        },
+        "version": "0.18.1"
+      },
+      "license": "Apache-2.0",
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "license_file": "LICENSE"
+    },
     "gray_matter 0.3.2": {
       "name": "gray_matter",
       "version": "0.3.2",
@@ -7549,6 +8492,122 @@
         "MIT"
       ],
       "license_file": "LICENSE"
+    },
+    "gumdrop 0.8.1": {
+      "name": "gumdrop",
+      "version": "0.8.1",
+      "package_url": "https://github.com/murarth/gumdrop",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/gumdrop/0.8.1/download",
+          "sha256": "5bc700f989d2f6f0248546222d9b4258f5b02a171a431f8285a81c08142629e3"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "gumdrop",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "gumdrop",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default"
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "proc_macro_deps": {
+          "common": [
+            {
+              "id": "gumdrop_derive 0.8.1",
+              "target": "gumdrop_derive"
+            }
+          ],
+          "selects": {}
+        },
+        "version": "0.8.1"
+      },
+      "license": "MIT/Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
+    "gumdrop_derive 0.8.1": {
+      "name": "gumdrop_derive",
+      "version": "0.8.1",
+      "package_url": "https://github.com/murarth/gumdrop",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/gumdrop_derive/0.8.1/download",
+          "sha256": "729f9bd3449d77e7831a18abfb7ba2f99ee813dfd15b8c2167c9a54ba20aa99d"
+        }
+      },
+      "targets": [
+        {
+          "ProcMacro": {
+            "crate_name": "gumdrop_derive",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "gumdrop_derive",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "proc-macro2 1.0.112",
+              "target": "proc_macro2"
+            },
+            {
+              "id": "quote 1.0.47",
+              "target": "quote"
+            },
+            {
+              "id": "syn 1.0.109",
+              "target": "syn"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "0.8.1"
+      },
+      "license": "MIT/Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": null
     },
     "h2 0.4.21": {
       "name": "h2",
@@ -8716,7 +9775,11 @@
         ],
         "crate_features": {
           "common": [
-            "http1"
+            "http1",
+            "ring",
+            "tls12",
+            "webpki-roots",
+            "webpki-tokio"
           ],
           "selects": {}
         },
@@ -8749,6 +9812,10 @@
             {
               "id": "tower-service 0.3.3",
               "target": "tower_service"
+            },
+            {
+              "id": "webpki-roots 1.0.10",
+              "target": "webpki_roots"
             }
           ],
           "selects": {}
@@ -8861,6 +9928,7 @@
           "common": [
             "client",
             "client-legacy",
+            "client-proxy",
             "default",
             "http1",
             "http2",
@@ -8873,6 +9941,10 @@
         },
         "deps": {
           "common": [
+            {
+              "id": "base64 0.23.1",
+              "target": "base64"
+            },
             {
               "id": "bytes 1.12.2",
               "target": "bytes"
@@ -8902,8 +9974,16 @@
               "target": "hyper"
             },
             {
+              "id": "ipnet 2.12.3",
+              "target": "ipnet"
+            },
+            {
               "id": "libc 0.2.192",
               "target": "libc"
+            },
+            {
+              "id": "percent-encoding 2.3.2",
+              "target": "percent_encoding"
             },
             {
               "id": "pin-project-lite 0.2.19",
@@ -9782,6 +10862,7 @@
           "common": [
             "alloc",
             "compiled_data",
+            "default",
             "std"
           ],
           "selects": {}
@@ -10378,6 +11459,62 @@
         },
         "edition": "2018",
         "version": "2.12.3"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
+    "itertools 0.14.0": {
+      "name": "itertools",
+      "version": "0.14.0",
+      "package_url": "https://github.com/rust-itertools/itertools",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/itertools/0.14.0/download",
+          "sha256": "2b192c782037fadd9cfa75548310488aabdbf3d2da73885b31bd0abd03351285"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "itertools",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "itertools",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default",
+            "use_alloc",
+            "use_std"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "either 1.19.0",
+              "target": "either"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "0.14.0"
       },
       "license": "MIT OR Apache-2.0",
       "license_ids": [
@@ -11466,6 +12603,7 @@
         "crate_features": {
           "common": [
             "default",
+            "extra_traits",
             "std"
           ],
           "selects": {}
@@ -11737,6 +12875,45 @@
       ],
       "license_file": "LICENSE"
     },
+    "litrs 1.1.0": {
+      "name": "litrs",
+      "version": "1.1.0",
+      "package_url": "https://github.com/LukasKalbertodt/litrs",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/litrs/1.1.0/download",
+          "sha256": "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "litrs",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "litrs",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "edition": "2021",
+        "version": "1.1.0"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
     "lock_api 0.4.14": {
       "name": "lock_api",
       "version": "0.4.14",
@@ -11835,6 +13012,46 @@
       "license_ids": [
         "Apache-2.0",
         "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
+    "lru-slab 0.1.3": {
+      "name": "lru-slab",
+      "version": "0.1.3",
+      "package_url": "https://github.com/Ralith/lru-slab",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/lru-slab/0.1.3/download",
+          "sha256": "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "lru_slab",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "lru_slab",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "edition": "2021",
+        "version": "0.1.3"
+      },
+      "license": "MIT OR Apache-2.0 OR Zlib",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT",
+        "Zlib"
       ],
       "license_file": "LICENSE-APACHE"
     },
@@ -12287,6 +13504,164 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "nanorand 0.7.0": {
+      "name": "nanorand",
+      "version": "0.7.0",
+      "package_url": "https://github.com/Absolucy/nanorand-rs",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/nanorand/0.7.0/download",
+          "sha256": "6a51313c5820b0b02bd422f4b44776fbf47961755c74ce64afc73bfad10226c3"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "nanorand",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "nanorand",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "chacha",
+            "default",
+            "getrandom",
+            "pcg64",
+            "std",
+            "tls",
+            "wyrand"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "getrandom 0.2.17",
+              "target": "getrandom"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "0.7.0"
+      },
+      "license": "Zlib",
+      "license_ids": [
+        "Zlib"
+      ],
+      "license_file": "LICENSE.md"
+    },
+    "nix 0.32.0": {
+      "name": "nix",
+      "version": "0.32.0",
+      "package_url": "https://github.com/nix-rust/nix",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/nix/0.32.0/download",
+          "sha256": "77730ed34f01f4990cb2ea67fec715ecebc6fab9a6396cf83c5529b13f581bdc"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "nix",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        },
+        {
+          "BuildScript": {
+            "crate_name": "build_script_build",
+            "crate_root": "build.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "nix",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "process",
+            "signal"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "bitflags 2.13.2",
+              "target": "bitflags"
+            },
+            {
+              "id": "cfg-if 1.0.5",
+              "target": "cfg_if"
+            },
+            {
+              "id": "libc 0.2.192",
+              "target": "libc"
+            },
+            {
+              "id": "nix 0.32.0",
+              "target": "build_script_build"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "0.32.0"
+      },
+      "build_script_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "compile_data_glob_excludes": [
+          "**/*.rs"
+        ],
+        "data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "cfg_aliases 0.2.2",
+              "target": "cfg_aliases"
+            }
+          ],
+          "selects": {}
+        }
+      },
+      "license": "MIT",
+      "license_ids": [
+        "MIT"
+      ],
+      "license_file": "LICENSE"
+    },
     "nu-ansi-term 0.50.3": {
       "name": "nu-ansi-term",
       "version": "0.50.3",
@@ -12571,6 +13946,65 @@
       ],
       "license_file": "LICENSE-Apache"
     },
+    "num-format 0.4.4": {
+      "name": "num-format",
+      "version": "0.4.4",
+      "package_url": "https://github.com/bcmyers/num-format",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/num-format/0.4.4/download",
+          "sha256": "a652d9771a63711fd3c3deb670acfbe5c30a4072e664d7a3bf5a9e1056ac72c3"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "num_format",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "num_format",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default",
+            "std"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "arrayvec 0.7.9",
+              "target": "arrayvec"
+            },
+            {
+              "id": "itoa 1.0.19",
+              "target": "itoa"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "0.4.4"
+      },
+      "license": "MIT/Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
     "num-integer 0.1.47": {
       "name": "num-integer",
       "version": "0.1.47",
@@ -12836,6 +14270,137 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "num_threads 0.1.8": {
+      "name": "num_threads",
+      "version": "0.1.8",
+      "package_url": "https://github.com/jhpratt/num_threads",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/num_threads/0.1.8/download",
+          "sha256": "cabcc654086861f9e1bc5115258de62ef92c79b20f4615a1b0cc57c4e82027d4"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "num_threads",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "num_threads",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [],
+          "selects": {
+            "cfg(any(target_os = \"macos\", target_os = \"ios\", target_os = \"freebsd\"))": [
+              {
+                "id": "libc 0.2.192",
+                "target": "libc"
+              }
+            ]
+          }
+        },
+        "edition": "2018",
+        "version": "0.1.8"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-Apache"
+    },
+    "objc2 0.6.5": {
+      "name": "objc2",
+      "version": "0.6.5",
+      "package_url": "https://github.com/madsmtm/objc2",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/objc2/0.6.5/download",
+          "sha256": "08849bbd4767dfae9457696856ae1c84fe4e0281bbe4a7abff2d0e06fb7981f8"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "objc2",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        },
+        {
+          "BuildScript": {
+            "crate_name": "build_script_build",
+            "crate_root": "build.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "objc2",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "std"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "objc2 0.6.5",
+              "target": "build_script_build"
+            },
+            {
+              "id": "objc2-encode 4.1.0",
+              "target": "objc2_encode"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "0.6.5"
+      },
+      "build_script_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "compile_data_glob_excludes": [
+          "**/*.rs"
+        ],
+        "data_glob": [
+          "**"
+        ]
+      },
+      "license": "MIT",
+      "license_ids": [
+        "MIT"
+      ],
+      "license_file": null
+    },
     "objc2-core-foundation 0.3.2": {
       "name": "objc2-core-foundation",
       "version": "0.3.2",
@@ -12893,6 +14458,51 @@
         "Apache-2.0",
         "MIT",
         "Zlib"
+      ],
+      "license_file": null
+    },
+    "objc2-encode 4.1.0": {
+      "name": "objc2-encode",
+      "version": "4.1.0",
+      "package_url": "https://github.com/madsmtm/objc2",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/objc2-encode/4.1.0/download",
+          "sha256": "ef25abbcd74fb2609453eb695bd2f860d389e457f67dc17cafc8b8cbc89d0c33"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "objc2_encode",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "objc2_encode",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "std"
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "4.1.0"
+      },
+      "license": "MIT",
+      "license_ids": [
+        "MIT"
       ],
       "license_file": null
     },
@@ -14745,6 +16355,105 @@
       ],
       "license_file": "LICENSE"
     },
+    "psl-types 2.0.11": {
+      "name": "psl-types",
+      "version": "2.0.11",
+      "package_url": "https://github.com/addr-rs/psl-types",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/psl-types/2.0.11/download",
+          "sha256": "33cb294fe86a74cbcf50d4445b37da762029549ebeea341421c7c70370f86cac"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "psl_types",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "psl_types",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "edition": "2018",
+        "version": "2.0.11"
+      },
+      "license": "MIT/Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE"
+    },
+    "publicsuffix 2.3.0": {
+      "name": "publicsuffix",
+      "version": "2.3.0",
+      "package_url": "https://github.com/rushmorem/publicsuffix",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/publicsuffix/2.3.0/download",
+          "sha256": "6f42ea446cab60335f76979ec15e12619a2165b5ae2c12166bef27d283a9fadf"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "publicsuffix",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "publicsuffix",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default",
+            "idna",
+            "punycode"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "idna 1.1.0",
+              "target": "idna"
+            },
+            {
+              "id": "psl-types 2.0.11",
+              "target": "psl_types"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "2.3.0"
+      },
+      "license": "MIT/Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE"
+    },
     "quick-xml 0.42.0": {
       "name": "quick-xml",
       "version": "0.42.0",
@@ -14791,6 +16500,333 @@
         "MIT"
       ],
       "license_file": "LICENSE-MIT.md"
+    },
+    "quinn 0.11.12": {
+      "name": "quinn",
+      "version": "0.11.12",
+      "package_url": "https://github.com/quinn-rs/quinn",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/quinn/0.11.12/download",
+          "sha256": "4051e23e9185c255a7e33ef59cdbca87a22d359052eecd22fc6b901fb37d9d11"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "quinn",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        },
+        {
+          "BuildScript": {
+            "crate_name": "build_script_build",
+            "crate_root": "build.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "quinn",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "bytes 1.12.2",
+              "target": "bytes"
+            },
+            {
+              "id": "pin-project-lite 0.2.19",
+              "target": "pin_project_lite"
+            },
+            {
+              "id": "quinn 0.11.12",
+              "target": "build_script_build"
+            },
+            {
+              "id": "quinn-proto 0.11.19",
+              "target": "quinn_proto",
+              "alias": "proto"
+            },
+            {
+              "id": "quinn-udp 0.5.16",
+              "target": "quinn_udp",
+              "alias": "udp"
+            },
+            {
+              "id": "rustc-hash 2.1.5",
+              "target": "rustc_hash"
+            },
+            {
+              "id": "thiserror 2.0.24",
+              "target": "thiserror"
+            },
+            {
+              "id": "tokio 1.55.0",
+              "target": "tokio"
+            },
+            {
+              "id": "tracing 0.1.45",
+              "target": "tracing"
+            }
+          ],
+          "selects": {
+            "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))": [
+              {
+                "id": "web-time 1.1.0",
+                "target": "web_time"
+              }
+            ],
+            "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))": [
+              {
+                "id": "socket2 0.6.7",
+                "target": "socket2"
+              }
+            ]
+          }
+        },
+        "edition": "2021",
+        "version": "0.11.12"
+      },
+      "build_script_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "compile_data_glob_excludes": [
+          "**/*.rs"
+        ],
+        "data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "cfg_aliases 0.2.2",
+              "target": "cfg_aliases"
+            }
+          ],
+          "selects": {}
+        }
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
+    "quinn-proto 0.11.19": {
+      "name": "quinn-proto",
+      "version": "0.11.19",
+      "package_url": "https://github.com/quinn-rs/quinn",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/quinn-proto/0.11.19/download",
+          "sha256": "0e750cca55fe4f0439a15d0bb529da9651e79993e8e72c61a899a36d462befbe"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "quinn_proto",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "quinn_proto",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "bytes 1.12.2",
+              "target": "bytes"
+            },
+            {
+              "id": "lru-slab 0.1.3",
+              "target": "lru_slab"
+            },
+            {
+              "id": "rand 0.10.5",
+              "target": "rand"
+            },
+            {
+              "id": "rand_pcg 0.10.2",
+              "target": "rand_pcg"
+            },
+            {
+              "id": "rustc-hash 2.1.5",
+              "target": "rustc_hash"
+            },
+            {
+              "id": "slab 0.4.12",
+              "target": "slab"
+            },
+            {
+              "id": "thiserror 2.0.24",
+              "target": "thiserror"
+            },
+            {
+              "id": "tinyvec 1.13.3",
+              "target": "tinyvec"
+            },
+            {
+              "id": "tracing 0.1.45",
+              "target": "tracing"
+            }
+          ],
+          "selects": {
+            "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))": [
+              {
+                "id": "getrandom 0.4.4",
+                "target": "getrandom"
+              },
+              {
+                "id": "ring 0.17.14",
+                "target": "ring"
+              },
+              {
+                "id": "rustls-pki-types 1.16.0",
+                "target": "rustls_pki_types"
+              },
+              {
+                "id": "web-time 1.1.0",
+                "target": "web_time"
+              }
+            ]
+          }
+        },
+        "edition": "2021",
+        "version": "0.11.19"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
+    "quinn-udp 0.5.16": {
+      "name": "quinn-udp",
+      "version": "0.5.16",
+      "package_url": "https://github.com/quinn-rs/quinn",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/quinn-udp/0.5.16/download",
+          "sha256": "af66907df18639dcf4db56ca65490cabc4b27a97dbadd96f2926cca73298f016"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "quinn_udp",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        },
+        {
+          "BuildScript": {
+            "crate_name": "build_script_build",
+            "crate_root": "build.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "quinn_udp",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "libc 0.2.192",
+              "target": "libc"
+            },
+            {
+              "id": "quinn-udp 0.5.16",
+              "target": "build_script_build"
+            }
+          ],
+          "selects": {
+            "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))": [
+              {
+                "id": "socket2 0.6.7",
+                "target": "socket2"
+              }
+            ],
+            "cfg(windows)": [
+              {
+                "id": "once_cell 1.21.4",
+                "target": "once_cell"
+              },
+              {
+                "id": "windows-sys 0.61.2",
+                "target": "windows_sys"
+              }
+            ]
+          }
+        },
+        "edition": "2021",
+        "version": "0.5.16"
+      },
+      "build_script_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "compile_data_glob_excludes": [
+          "**/*.rs"
+        ],
+        "data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "cfg_aliases 0.2.2",
+              "target": "cfg_aliases"
+            }
+          ],
+          "selects": {}
+        }
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
     },
     "quote 1.0.47": {
       "name": "quote",
@@ -15228,6 +17264,54 @@
         ],
         "edition": "2024",
         "version": "0.10.1"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
+    "rand_pcg 0.10.2": {
+      "name": "rand_pcg",
+      "version": "0.10.2",
+      "package_url": "https://github.com/rust-random/rngs",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/rand_pcg/0.10.2/download",
+          "sha256": "caa0f4137e1c0a72f4c651489402276c8e8e1cf081f3b0ba156d2cbeef09e86a"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rand_pcg",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "rand_pcg",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "rand_core 0.10.1",
+              "target": "rand_core"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2024",
+        "version": "0.10.2"
       },
       "license": "MIT OR Apache-2.0",
       "license_ids": [
@@ -15691,6 +17775,194 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "reqwest 0.12.28": {
+      "name": "reqwest",
+      "version": "0.12.28",
+      "package_url": "https://github.com/seanmonstar/reqwest",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/reqwest/0.12.28/download",
+          "sha256": "eddd3ca559203180a307f12d114c268abf583f59b03cb906fd0b3ff8646c1147"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "reqwest",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "reqwest",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "__rustls",
+            "__rustls-ring",
+            "__tls",
+            "cookies",
+            "gzip",
+            "json",
+            "rustls-tls",
+            "rustls-tls-webpki-roots",
+            "rustls-tls-webpki-roots-no-provider"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "base64 0.22.1",
+              "target": "base64"
+            },
+            {
+              "id": "bytes 1.12.2",
+              "target": "bytes"
+            },
+            {
+              "id": "cookie 0.18.4",
+              "target": "cookie",
+              "alias": "cookie_crate"
+            },
+            {
+              "id": "cookie_store 0.22.1",
+              "target": "cookie_store"
+            },
+            {
+              "id": "futures-core 0.3.34",
+              "target": "futures_core"
+            },
+            {
+              "id": "http 1.6.0",
+              "target": "http"
+            },
+            {
+              "id": "hyper-rustls 0.27.11",
+              "target": "hyper_rustls"
+            },
+            {
+              "id": "rustls 0.23.49",
+              "target": "rustls"
+            },
+            {
+              "id": "rustls-pki-types 1.16.0",
+              "target": "rustls_pki_types"
+            },
+            {
+              "id": "serde 1.0.230",
+              "target": "serde"
+            },
+            {
+              "id": "serde_json 1.0.157",
+              "target": "serde_json"
+            },
+            {
+              "id": "serde_urlencoded 0.7.1",
+              "target": "serde_urlencoded"
+            },
+            {
+              "id": "sync_wrapper 1.0.3",
+              "target": "sync_wrapper"
+            },
+            {
+              "id": "tokio-rustls 0.26.6",
+              "target": "tokio_rustls"
+            },
+            {
+              "id": "url 2.5.9",
+              "target": "url"
+            },
+            {
+              "id": "webpki-roots 1.0.10",
+              "target": "webpki_roots"
+            }
+          ],
+          "selects": {
+            "cfg(not(target_arch = \"wasm32\"))": [
+              {
+                "id": "http-body 1.1.0",
+                "target": "http_body"
+              },
+              {
+                "id": "http-body-util 0.1.5",
+                "target": "http_body_util"
+              },
+              {
+                "id": "hyper 1.13.1",
+                "target": "hyper"
+              },
+              {
+                "id": "hyper-util 0.1.22",
+                "target": "hyper_util"
+              },
+              {
+                "id": "log 0.4.35",
+                "target": "log"
+              },
+              {
+                "id": "percent-encoding 2.3.2",
+                "target": "percent_encoding"
+              },
+              {
+                "id": "pin-project-lite 0.2.19",
+                "target": "pin_project_lite"
+              },
+              {
+                "id": "tokio 1.55.0",
+                "target": "tokio"
+              },
+              {
+                "id": "tower 0.5.3",
+                "target": "tower"
+              },
+              {
+                "id": "tower-http 0.6.11",
+                "target": "tower_http"
+              },
+              {
+                "id": "tower-service 0.3.3",
+                "target": "tower_service"
+              }
+            ],
+            "cfg(target_arch = \"wasm32\")": [
+              {
+                "id": "js-sys 0.3.108",
+                "target": "js_sys"
+              },
+              {
+                "id": "wasm-bindgen 0.2.131",
+                "target": "wasm_bindgen"
+              },
+              {
+                "id": "wasm-bindgen-futures 0.4.81",
+                "target": "wasm_bindgen_futures"
+              },
+              {
+                "id": "web-sys 0.3.108",
+                "target": "web_sys"
+              }
+            ]
+          }
+        },
+        "edition": "2021",
+        "version": "0.12.28"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
     "reserve-port 2.5.0": {
       "name": "reserve-port",
       "version": "2.5.0",
@@ -15779,6 +18051,14 @@
         "compile_data_glob": [
           "**"
         ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "default",
+            "dev_urandom_fallback"
+          ],
+          "selects": {}
+        },
         "deps": {
           "common": [
             {
@@ -16161,6 +18441,23 @@
         "compile_data_glob": [
           "**"
         ],
+        "deps": {
+          "common": [
+            {
+              "id": "anyhow 1.0.105",
+              "target": "anyhow"
+            },
+            {
+              "id": "goose 0.18.1",
+              "target": "goose"
+            },
+            {
+              "id": "tokio 1.55.0",
+              "target": "tokio"
+            }
+          ],
+          "selects": {}
+        },
         "edition": "2024",
         "version": "0.1.0"
       },
@@ -16859,7 +19156,9 @@
         ],
         "crate_features": {
           "common": [
-            "std"
+            "ring",
+            "std",
+            "tls12"
           ],
           "selects": {}
         },
@@ -16868,6 +19167,10 @@
             {
               "id": "once_cell 1.21.4",
               "target": "once_cell"
+            },
+            {
+              "id": "ring 0.17.14",
+              "target": "ring"
             },
             {
               "id": "rustls 0.23.49",
@@ -16905,7 +19208,16 @@
         ],
         "data_glob": [
           "**"
-        ]
+        ],
+        "link_deps": {
+          "common": [
+            {
+              "id": "ring 0.17.14",
+              "target": "ring"
+            }
+          ],
+          "selects": {}
+        }
       },
       "license": "Apache-2.0 OR ISC OR MIT",
       "license_ids": [
@@ -17226,12 +19538,17 @@
         "crate_features": {
           "common": [
             "alloc",
+            "ring",
             "std"
           ],
           "selects": {}
         },
         "deps": {
           "common": [
+            {
+              "id": "ring 0.17.14",
+              "target": "ring"
+            },
             {
               "id": "rustls-pki-types 1.16.0",
               "target": "rustls_pki_types",
@@ -18438,6 +20755,72 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "sha1 0.10.7": {
+      "name": "sha1",
+      "version": "0.10.7",
+      "package_url": "https://github.com/RustCrypto/hashes",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/sha1/0.10.7/download",
+          "sha256": "a978451301f4db1d02937a4ab3ccce137717b81826e79b7d49ffe3244a13c3b8"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "sha1",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "sha1",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default",
+            "std"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "cfg-if 1.0.5",
+              "target": "cfg_if"
+            },
+            {
+              "id": "digest 0.10.7",
+              "target": "digest"
+            }
+          ],
+          "selects": {
+            "cfg(any(target_arch = \"aarch64\", target_arch = \"x86\", target_arch = \"x86_64\"))": [
+              {
+                "id": "cpufeatures 0.2.17",
+                "target": "cpufeatures"
+              }
+            ]
+          }
+        },
+        "edition": "2018",
+        "version": "0.10.7"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
     "sha1 0.11.0": {
       "name": "sha1",
       "version": "0.11.0",
@@ -18907,6 +21290,70 @@
       ],
       "license_file": "LICENSE-Apache"
     },
+    "simplelog 0.12.2": {
+      "name": "simplelog",
+      "version": "0.12.2",
+      "package_url": "https://github.com/drakulix/simplelog.rs",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/simplelog/0.12.2/download",
+          "sha256": "16257adbfaef1ee58b1363bdc0664c9b8e1e30aed86049635fb5f147d065a9c0"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "simplelog",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "simplelog",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default",
+            "local-offset",
+            "termcolor"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "log 0.4.35",
+              "target": "log"
+            },
+            {
+              "id": "termcolor 1.4.1",
+              "target": "termcolor"
+            },
+            {
+              "id": "time 0.3.55",
+              "target": "time"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "0.12.2"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE.APACHE2"
+    },
     "siphasher 1.0.6": {
       "name": "siphasher",
       "version": "1.0.6",
@@ -19145,6 +21592,30 @@
         "compile_data_glob": [
           "**"
         ],
+        "crate_features": {
+          "common": [
+            "barrier",
+            "default",
+            "lazy",
+            "lock_api",
+            "lock_api_crate",
+            "mutex",
+            "once",
+            "rwlock",
+            "spin_mutex"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "lock_api 0.4.14",
+              "target": "lock_api",
+              "alias": "lock_api_crate"
+            }
+          ],
+          "selects": {}
+        },
         "edition": "2015",
         "version": "0.9.9"
       },
@@ -20219,6 +22690,110 @@
       ],
       "license_file": null
     },
+    "strum 0.27.2": {
+      "name": "strum",
+      "version": "0.27.2",
+      "package_url": "https://github.com/Peternator7/strum",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/strum/0.27.2/download",
+          "sha256": "af23d6f6c1a224baef9d3f61e287d2761385a5b88fdab4eb4c6f11aeb54c4bcf"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "strum",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "strum",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default",
+            "std"
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "0.27.2"
+      },
+      "license": "MIT",
+      "license_ids": [
+        "MIT"
+      ],
+      "license_file": "LICENSE"
+    },
+    "strum_macros 0.27.2": {
+      "name": "strum_macros",
+      "version": "0.27.2",
+      "package_url": "https://github.com/Peternator7/strum",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/strum_macros/0.27.2/download",
+          "sha256": "7695ce3845ea4b33927c055a39dc438a45b059f7c1b3d91d38d10355fb8cbca7"
+        }
+      },
+      "targets": [
+        {
+          "ProcMacro": {
+            "crate_name": "strum_macros",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "strum_macros",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "heck 0.5.0",
+              "target": "heck"
+            },
+            {
+              "id": "proc-macro2 1.0.112",
+              "target": "proc_macro2"
+            },
+            {
+              "id": "quote 1.0.47",
+              "target": "quote"
+            },
+            {
+              "id": "syn 2.0.119",
+              "target": "syn"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "0.27.2"
+      },
+      "license": "MIT",
+      "license_ids": [
+        "MIT"
+      ],
+      "license_file": "LICENSE"
+    },
     "subtle 2.6.1": {
       "name": "subtle",
       "version": "2.6.1",
@@ -20256,6 +22831,101 @@
         "BSD-3-Clause"
       ],
       "license_file": "LICENSE"
+    },
+    "syn 1.0.109": {
+      "name": "syn",
+      "version": "1.0.109",
+      "package_url": "https://github.com/dtolnay/syn",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/syn/1.0.109/download",
+          "sha256": "72b64191b275b66ffe2469e8af2c1cfe3bafa67b529ead792a6d0160888b4237"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "syn",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        },
+        {
+          "BuildScript": {
+            "crate_name": "build_script_build",
+            "crate_root": "build.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "syn",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "clone-impls",
+            "default",
+            "derive",
+            "parsing",
+            "printing",
+            "proc-macro",
+            "quote"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "proc-macro2 1.0.112",
+              "target": "proc_macro2"
+            },
+            {
+              "id": "quote 1.0.47",
+              "target": "quote"
+            },
+            {
+              "id": "syn 1.0.109",
+              "target": "build_script_build"
+            },
+            {
+              "id": "unicode-ident 1.0.27",
+              "target": "unicode_ident"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "1.0.109"
+      },
+      "build_script_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "compile_data_glob_excludes": [
+          "**/*.rs"
+        ],
+        "data_glob": [
+          "**"
+        ]
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
     },
     "syn 2.0.119": {
       "name": "syn",
@@ -20429,6 +23099,22 @@
         "compile_data_glob": [
           "**"
         ],
+        "crate_features": {
+          "common": [
+            "futures",
+            "futures-core"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "futures-core 0.3.34",
+              "target": "futures_core"
+            }
+          ],
+          "selects": {}
+        },
         "edition": "2021",
         "version": "1.0.3"
       },
@@ -20659,6 +23345,56 @@
         "MIT"
       ],
       "license_file": "LICENSE-APACHE"
+    },
+    "termcolor 1.4.1": {
+      "name": "termcolor",
+      "version": "1.4.1",
+      "package_url": "https://github.com/BurntSushi/termcolor",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/termcolor/1.4.1/download",
+          "sha256": "06794f8f6c5c898b3275aebefa6b8a1cb24cd2c6c79397ab15774837a0bc5755"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "termcolor",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "termcolor",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [],
+          "selects": {
+            "cfg(windows)": [
+              {
+                "id": "winapi-util 0.1.11",
+                "target": "winapi_util"
+              }
+            ]
+          }
+        },
+        "edition": "2018",
+        "version": "1.4.1"
+      },
+      "license": "Unlicense OR MIT",
+      "license_ids": [
+        "MIT",
+        "Unlicense"
+      ],
+      "license_file": "LICENSE-MIT"
     },
     "testcontainers 0.29.2": {
       "name": "testcontainers",
@@ -21030,6 +23766,7 @@
             "alloc",
             "default",
             "formatting",
+            "local-offset",
             "macros",
             "parsing",
             "serde",
@@ -21045,8 +23782,16 @@
               "target": "deranged"
             },
             {
+              "id": "libc 0.2.192",
+              "target": "libc"
+            },
+            {
               "id": "num-conv 0.2.2",
               "target": "num_conv"
+            },
+            {
+              "id": "num_threads 0.1.8",
+              "target": "num_threads"
             },
             {
               "id": "powerfmt 0.2.1",
@@ -21472,6 +24217,13 @@
         "compile_data_glob": [
           "**"
         ],
+        "crate_features": {
+          "common": [
+            "ring",
+            "tls12"
+          ],
+          "selects": {}
+        },
         "deps": {
           "common": [
             {
@@ -21552,6 +24304,79 @@
         },
         "edition": "2021",
         "version": "0.1.19"
+      },
+      "license": "MIT",
+      "license_ids": [
+        "MIT"
+      ],
+      "license_file": "LICENSE"
+    },
+    "tokio-tungstenite 0.27.0": {
+      "name": "tokio-tungstenite",
+      "version": "0.27.0",
+      "package_url": "https://github.com/snapview/tokio-tungstenite",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/tokio-tungstenite/0.27.0/download",
+          "sha256": "489a59b6730eda1b0171fcfda8b121f4bee2b35cba8645ca35c5f7ba3eb736c1"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "tokio_tungstenite",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "tokio_tungstenite",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "connect",
+            "default",
+            "handshake",
+            "rustls",
+            "stream"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "futures-util 0.3.34",
+              "target": "futures_util"
+            },
+            {
+              "id": "log 0.4.35",
+              "target": "log"
+            },
+            {
+              "id": "rustls 0.23.49",
+              "target": "rustls"
+            },
+            {
+              "id": "tokio 1.55.0",
+              "target": "tokio"
+            },
+            {
+              "id": "tungstenite 0.27.0",
+              "target": "tungstenite"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "0.27.0"
       },
       "license": "MIT",
       "license_ids": [
@@ -21883,8 +24708,10 @@
             "make",
             "pin-project-lite",
             "ready-cache",
+            "retry",
             "slab",
             "sync_wrapper",
+            "timeout",
             "tokio",
             "tokio-util",
             "tracing",
@@ -21981,7 +24808,13 @@
         ],
         "crate_features": {
           "common": [
+            "decompression-gzip",
             "default",
+            "follow-redirect",
+            "futures-core",
+            "futures-util",
+            "tokio-util",
+            "tower",
             "trace",
             "tracing"
           ],
@@ -21990,12 +24823,24 @@
         "deps": {
           "common": [
             {
+              "id": "async-compression 0.4.55",
+              "target": "async_compression"
+            },
+            {
               "id": "bitflags 2.13.2",
               "target": "bitflags"
             },
             {
               "id": "bytes 1.12.2",
               "target": "bytes"
+            },
+            {
+              "id": "futures-core 0.3.34",
+              "target": "futures_core"
+            },
+            {
+              "id": "futures-util 0.3.34",
+              "target": "futures_util"
             },
             {
               "id": "http 1.6.0",
@@ -22006,8 +24851,24 @@
               "target": "http_body"
             },
             {
+              "id": "http-body-util 0.1.5",
+              "target": "http_body_util"
+            },
+            {
               "id": "pin-project-lite 0.2.19",
               "target": "pin_project_lite"
+            },
+            {
+              "id": "tokio 1.55.0",
+              "target": "tokio"
+            },
+            {
+              "id": "tokio-util 0.7.20",
+              "target": "tokio_util"
+            },
+            {
+              "id": "tower 0.5.3",
+              "target": "tower"
             },
             {
               "id": "tower-layer 0.3.3",
@@ -22020,6 +24881,10 @@
             {
               "id": "tracing 0.1.45",
               "target": "tracing"
+            },
+            {
+              "id": "url 2.5.9",
+              "target": "url"
             }
           ],
           "selects": {}
@@ -22532,6 +25397,97 @@
         "MIT"
       ],
       "license_file": "LICENSE"
+    },
+    "tungstenite 0.27.0": {
+      "name": "tungstenite",
+      "version": "0.27.0",
+      "package_url": "https://github.com/snapview/tungstenite-rs",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/tungstenite/0.27.0/download",
+          "sha256": "eadc29d668c91fcc564941132e17b28a7ceb2f3ebf0b9dae3e03fd7a6748eb0d"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "tungstenite",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "tungstenite",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "data-encoding",
+            "default",
+            "handshake",
+            "http",
+            "httparse",
+            "sha1"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "bytes 1.12.2",
+              "target": "bytes"
+            },
+            {
+              "id": "data-encoding 2.11.1",
+              "target": "data_encoding"
+            },
+            {
+              "id": "http 1.6.0",
+              "target": "http"
+            },
+            {
+              "id": "httparse 1.10.1",
+              "target": "httparse"
+            },
+            {
+              "id": "log 0.4.35",
+              "target": "log"
+            },
+            {
+              "id": "rand 0.9.5",
+              "target": "rand"
+            },
+            {
+              "id": "sha1 0.10.7",
+              "target": "sha1"
+            },
+            {
+              "id": "thiserror 2.0.24",
+              "target": "thiserror"
+            },
+            {
+              "id": "utf-8 0.7.6",
+              "target": "utf8"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "0.27.0"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
     },
     "typed-arena 2.0.2": {
       "name": "typed-arena",
@@ -23278,6 +26234,45 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "utf-8 0.7.6": {
+      "name": "utf-8",
+      "version": "0.7.6",
+      "package_url": "https://github.com/SimonSapin/rust-utf8",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/utf-8/0.7.6/download",
+          "sha256": "09cc8ee72d2a9becf2f2febe0205bbed8fc6615b7cb429ad062dc7b7ddd036a9"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "utf8",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "utf8",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "edition": "2015",
+        "version": "0.7.6"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
     "utf8_iter 1.1.0": {
       "name": "utf8_iter",
       "version": "1.1.0",
@@ -23855,6 +26850,58 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "wasm-bindgen-futures 0.4.81": {
+      "name": "wasm-bindgen-futures",
+      "version": "0.4.81",
+      "package_url": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/futures",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/wasm-bindgen-futures/0.4.81/download",
+          "sha256": "251b574f4957d9436b8af2536b4a26570593b4d752187881b07d9e231d5e608c"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "wasm_bindgen_futures",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "wasm_bindgen_futures",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "js-sys 0.3.108",
+              "target": "js_sys"
+            },
+            {
+              "id": "wasm-bindgen 0.2.131",
+              "target": "wasm_bindgen"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "0.4.81"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
+    },
     "wasm-bindgen-macro 0.2.131": {
       "name": "wasm-bindgen-macro",
       "version": "0.2.131",
@@ -24194,6 +27241,54 @@
         },
         "edition": "2021",
         "version": "1.0.12"
+      },
+      "license": "CDLA-Permissive-2.0",
+      "license_ids": [
+        "CDLA-Permissive-2.0"
+      ],
+      "license_file": "LICENSE"
+    },
+    "webpki-roots 1.0.10": {
+      "name": "webpki-roots",
+      "version": "1.0.10",
+      "package_url": "https://github.com/rustls/webpki-roots",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/webpki-roots/1.0.10/download",
+          "sha256": "1c1c8e20c8a38fc7d65abfe74eb7280e4aa667e8eec8bc84996d2874810748d9"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "webpki_roots",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "webpki_roots",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "rustls-pki-types 1.16.0",
+              "target": "rustls_pki_types",
+              "alias": "pki_types"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "1.0.10"
       },
       "license": "CDLA-Permissive-2.0",
       "license_ids": [
@@ -26801,6 +29896,10 @@
     "cfg(any(target_os = \"haiku\", target_os = \"nto\", target_os = \"aix\", target_os = \"qnx\"))": [],
     "cfg(any(target_os = \"haiku\", target_os = \"redox\", target_os = \"nto\", target_os = \"aix\"))": [],
     "cfg(any(target_os = \"ios\", target_os = \"visionos\", target_os = \"watchos\", target_os = \"tvos\"))": [],
+    "cfg(any(target_os = \"macos\", target_os = \"ios\", target_os = \"freebsd\"))": [
+      "aarch64-apple-darwin",
+      "x86_64-apple-darwin"
+    ],
     "cfg(any(target_os = \"macos\", target_os = \"ios\", target_os = \"visionos\", target_os = \"watchos\", target_os = \"tvos\"))": [
       "aarch64-apple-darwin",
       "x86_64-apple-darwin"
@@ -26822,6 +29921,18 @@
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(unix, target_os = \"wasi\"))": [
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu",
+      "x86_64-apple-darwin",
+      "x86_64-unknown-linux-gnu"
+    ],
+    "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))": [
+      "aarch64-apple-darwin",
+      "aarch64-unknown-linux-gnu",
+      "x86_64-apple-darwin",
+      "x86_64-unknown-linux-gnu"
+    ],
+    "cfg(not(target_arch = \"wasm32\"))": [
       "aarch64-apple-darwin",
       "aarch64-unknown-linux-gnu",
       "x86_64-apple-darwin",
@@ -26876,6 +29987,7 @@
     "bincode-next 3.2.1",
     "comrak 1.4.0",
     "figment 0.10.19",
+    "goose 0.18.1",
     "gray_matter 0.3.2",
     "prometheus 0.14.0",
     "serde 1.0.230",

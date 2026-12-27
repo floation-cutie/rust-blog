@@ -18,6 +18,7 @@ help:
 	@printf "  make browser-install Install the Chromium shell for Playwright.\n"
 	@printf "  make e2e            Test the reading flow in Chromium.\n"
 	@printf "  make db-test        Test PostgreSQL migrations with Docker.\n"
+	@printf "  make loadtest       Run the 30-second local Goose smoke test.\n"
 
 fix:
 	$(CARGO) fmt --all
@@ -64,7 +65,7 @@ db-test:
 	$(BAZEL_CMD) test --nocache_test_results --test_output=errors --test_env=DOCKER_HOST --test_arg=--ignored //crates/adapters/postgres:integration_tests
 
 loadtest:
-	$(BAZEL_CMD) run //crates/loadtest:goose_bin -- --report-file=loadtest.html
+	$(BAZEL_CMD) run //crates/loadtest:goose_bin -- "$(CURDIR)/loadtest.html"
 
 image:
 	@echo "Stage 1b target: add rules_oci image targets before running make image."

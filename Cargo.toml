@@ -39,6 +39,9 @@ comrak = { version = "1.4", default-features = false, features = [
   "syntect-fancy",
 ] }
 figment = { version = "0.10", features = ["env"] }
+goose = { version = "0.18.1", default-features = false, features = [
+  "rustls-tls",
+] }
 gray_matter = "0.3"
 prometheus = { version = "0.14", default-features = false }
 serde = { version = "1", features = ["derive"] }
