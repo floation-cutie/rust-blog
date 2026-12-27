@@ -2,7 +2,7 @@
 title: "Why Bazel missed a change to my post"
 slug: bazel-inputs
 date: 2026-05-08
-tags: [bazel, markdown]
+tags: [bazel]
 summary: "A stale title led me to inspect the Markdown inputs to a Bazel action. A draft gave me a way to check the fix in both directions."
 ---
 
