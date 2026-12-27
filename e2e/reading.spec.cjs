@@ -35,8 +35,11 @@ for (const [mode, width, javaScriptEnabled] of [
       await page.getByRole("link", { name: "All posts" }).click();
       await expect(page).toHaveURL("/");
       await page.getByRole("link", { name: "Tags", exact: true }).click();
-      await page.getByRole("link", { name: /^Bazel \d+ posts?$/ }).click();
-      await page.locator('h2 a[href="/posts/bazel-inputs"]').click();
+      await page.getByRole("link", { name: /^Bazel \(\d+\)$/ }).click();
+      await expect(page).toHaveURL(/\/tags#topic-bazel$/);
+      const bazel = page.getByRole("region", { name: "Bazel" });
+      await expect(bazel.getByRole("heading")).toBeInViewport();
+      await bazel.locator('a[href="/posts/bazel-inputs"]').click();
       await expect(page.locator("article")).toContainText("bazel aquery");
     });
 

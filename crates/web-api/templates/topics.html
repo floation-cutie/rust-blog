@@ -1,10 +1,15 @@
-<ul class="topics">
-  {% for topic in topics %}
-  <li>
-    <a href="/tags/{{ topic.label }}" class="flex justify-between items-center">
-      <span>{{ topic.label|capitalize }}</span>
-      <span class="count">{{ topic.posts.len() }} {% if topic.posts.len() == 1 %}post{% else %}posts{% endif %}</span>
-    </a>
-  </li>
-  {% endfor %}
-</ul>
+{% for topic in topics %}
+<section class="topic" aria-labelledby="topic-{{ topic.label }}">
+  <h2 id="topic-{{ topic.label }}">
+    <a href="/tags/{{ topic.label }}">{{ topic.label|capitalize }}</a>
+  </h2>
+  <ul>
+    {% for post in topic.posts %}
+    <li>
+      <time datetime="{{ post.date() }}">{{ post.date().format(crate::TOPIC_DATE)? }}</time>
+      <a href="/posts/{{ post.slug() }}">{{ post.title() }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}

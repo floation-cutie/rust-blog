@@ -84,6 +84,9 @@ struct Tags<'a> {
     topics: Vec<Topic<'a>>,
 }
 
+const TOPIC_DATE: &[time::format_description::BorrowedFormatItem<'static>] =
+    time::macros::format_description!("[month repr:short] [day padding:none], [year]");
+
 #[derive(Template)]
 #[template(path = "about.html")]
 struct About {}
