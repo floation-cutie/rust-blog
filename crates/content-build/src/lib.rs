@@ -93,9 +93,10 @@ pub fn build(output: &Path, sources: Vec<PathBuf>) -> Result<()> {
     for (meta, markdown) in posts {
         let arena = Arena::new();
         let root = parse_document(&arena, &markdown, &options);
-        let mut html = contents(root)?;
-        format_html_with_plugins(root, &options, &mut html, &plugins)?;
-        ensure!(!html.trim().is_empty(), "empty rendered post '{}'", meta.slug);
+        let mut body = String::new();
+        format_html_with_plugins(root, &options, &mut body, &plugins)?;
+        ensure!(!body.trim().is_empty(), "empty rendered post '{}'", meta.slug);
+        let html = format!(r#"{}<div class="prose">{body}</div>"#, contents(root)?);
         fs::write(output.join(format!("{}.html", meta.slug)), html)?;
         index.push(meta);
     }
@@ -167,6 +168,7 @@ mod tests {
         fs::write(&b, format!("{POST}\n```rust\nfn main() {{}}\n```\n\n<script>raw()</script>"))?;
         build(&dir, forward)?;
         let html = fs::read_to_string(dir.join("first.html"))?;
+        assert!(html.starts_with(r#"<div class="prose">"#));
         assert!(html.contains(r#"<span class="syn-"#));
         assert!(!html.contains("style=") && !html.contains("<script>"));
         let index = fs::read(dir.join(CONTENT_INDEX_FILE))?;

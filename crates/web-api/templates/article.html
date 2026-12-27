@@ -5,7 +5,18 @@
   <article class="reading">
     <h1>{{ post.title() }}</h1>
     {% include "meta.html" %}
-    <div class="prose">{{ post.html()|safe }}</div>
+    <div class="post-body">{{ post.html()|safe }}</div>
     <a class="back" href="/"><span aria-hidden="true">←</span> All posts</a>
   </article>
+  <script>
+    const contents = document.querySelector(".post-body .toc details");
+    if (contents) {
+      const wide = matchMedia("(min-width: 64rem)");
+      function placeContents() {
+        contents.open = wide.matches;
+      }
+      placeContents();
+      wide.addEventListener("change", placeContents);
+    }
+  </script>
 {% endblock %}

@@ -44,8 +44,8 @@ for (const [mode, width, javaScriptEnabled] of [
       await page.goto("/posts/axum-state");
       const contents = page.getByRole("navigation", { name: "Contents" });
       const section = page.locator("#section-sharing-the-catalog");
-      await expect(contents.locator("details")).toHaveJSProperty("open", false);
-      await contents.locator("summary").click();
+      await expect(contents.locator("details")).toHaveJSProperty("open", mode === "desktop");
+      if (mode !== "desktop") await contents.locator("summary").click();
       await contents.getByRole("link", { name: "Sharing the catalog" }).click();
       await expect(page).toHaveURL(/#section-sharing-the-catalog$/);
       await expect(section).toBeInViewport();
@@ -55,6 +55,23 @@ for (const [mode, width, javaScriptEnabled] of [
     });
   });
 }
+
+test("contents stays beside the article and folds away on small screens", async ({ page }) => {
+  await page.goto("/posts/axum-state");
+  const toc = page.getByRole("navigation", { name: "Contents" });
+  const prose = page.locator(".prose");
+  for (const width of [1024, 1440, 1840]) {
+    await page.setViewportSize({ width, height: 800 });
+    const column = await prose.boundingBox();
+    expect((await toc.boundingBox()).x).toBeGreaterThan(column.x + column.width);
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect(toc.getByRole("link").last()).toBeInViewport();
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(toc.locator("details")).toHaveJSProperty("open", false);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(toc.locator("details")).toHaveJSProperty("open", true);
+});
 
 test("the centered reading column grows from phone to wide desktop", async ({ page }) => {
   await page.goto("/");

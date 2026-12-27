@@ -127,20 +127,38 @@ h1 { font-size: var(--title); }
 .prose .anchor { text-decoration: none; color: var(--link); }
 .anchor::after { content: "#"; margin-left: .3em; font-size: .7em; opacity: 0; }
 :is(:hover, :target) > .anchor::after, .anchor:focus::after { opacity: 1; }
-.toc { font-size: .9em; margin-top: 1.5rem; }
-.toc summary { width: fit-content; color: var(--link); cursor: pointer; }
-.toc ol { margin-top: .7rem; padding-left: 0; list-style: none; scroll-target-group: auto; }
-.toc li + li { margin-top: 0; }
+.toc { font-size: var(--small); line-height: 1.5; }
+.toc summary { color: var(--ink); cursor: pointer; font-weight: bold; }
+.toc summary::marker { font-size: .8em; color: var(--muted); }
+.toc ol { margin-top: .75rem; scroll-target-group: auto; }
 .toc a {
   display: block;
-  text-decoration: none;
-  padding: .42rem .8rem;
+  padding: .55em 1em;
   border-left: 2px solid var(--rule);
+  color: var(--muted);
 }
-.toc [data-level="3"] a { padding-inline-start: 1.8rem; }
+.toc [data-level="3"] a { padding-inline-start: 2em; }
 .toc :focus-visible { outline-offset: -2px; }
-.toc a:hover, .toc a:focus { border-color: currentColor; }
-.toc a:target-current { font-weight: 600; border-color: currentColor; }
+.toc a:hover, .toc a:focus { color: var(--link); }
+.toc a:target-current { color: var(--link); font-weight: bold; border-color: currentColor; }
+
+@media (min-width: 64rem) {
+  .post-body:has(> .toc) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(15rem, 19vw, 17rem);
+    column-gap: clamp(2rem, 4vw, 4rem);
+    align-items: start;
+  }
+  .post-body .prose > :first-child { margin-top: 0; }
+  .toc {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 2rem;
+    padding-top: .25rem;
+  }
+  .toc ol { max-height: calc(100dvh - 7rem); overflow-y: auto; }
+}
 
 @media (max-width: 38rem) {
   header.shell { padding-block: 1.25rem .5rem; }
