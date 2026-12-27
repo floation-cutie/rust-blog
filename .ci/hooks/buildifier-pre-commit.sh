@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 source "$(dirname "${BASH_SOURCE[0]}")/hook_runtime.sh"
 
-mapfile -t files < <(starlark_files)
+files=()
+while IFS= read -r file; do files+=("$file"); done < <(starlark_files)
 if ((${#files[@]} == 0)); then
   exit 0
 fi
