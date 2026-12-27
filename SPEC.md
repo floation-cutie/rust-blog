@@ -1,9 +1,9 @@
 # Rust Blog — Product Requirements & Technical Spec
 
-**Status:** Draft **v0.6 (Stage 0 complete + Stage 1a execution plan)** · 2026-05-22 · ready for Stage 1a implementation
+**Current status** · Stage 1a passes local reading tests. [Run and test locally](README.md) · [CI results](https://github.com/floation-cutie/rust-blog/actions/workflows/ci.yml)
 **Owner:** floation-cutie (sole maintainer)
 **Working directory:** `/home/cutie/Agent-Helper/rust-blog`
-**Target audience:** mainland China developers (CN-first design)
+**Target audience:** programmers worldwide, especially Rust developers
 
 **v0.5 → v0.6 changes:**
 - Stage 0 marked **complete**: Bazel/Cargo workspace, Make targets, validation hooks, GitHub Actions, crate skeletons, and content/frontend/e2e/ops shells now exist.
@@ -34,12 +34,12 @@
 
 ## 1. Vision
 
-A personal technical blog written for mainland Chinese developer readers, used as a **deliberate learning vehicle** for axum, rules_rust, Rust web frameworks, and microservice patterns. Built as a Bazel monorepo with production-quality CI/CD, E2E, load tests, and observability. Localhost-first; goes live on 国内云 with a 备案过的域名 once Stage 1a stabilizes.
+A personal blog about Rust and programming, written primarily in English for readers around the world. The project is a **deliberate learning vehicle** for axum, rules_rust, Rust web frameworks, and microservice patterns. Built as a Bazel monorepo with production-quality CI/CD, E2E, load tests, and observability. Localhost-first; goes live on 国内云 with a 备案过的域名 once Stage 1a stabilizes.
 
 ## 2. Goals & Non-Goals
 
 ### Goals
-- **G1.** Read posts, list posts, RSS/Atom, tags, full-text search, dark mode, code-syntax highlight.
+- **G1.** Read technical posts with highlighted code and dark mode, browse by date and tag (Stage 1a), subscribe via RSS/Atom, and search the full text with typo tolerance (Stage 2).
 - **G2.** Bazel monorepo with hermetic, cacheable, incremental builds.
 - **G3.** Hexagonal layering (domain / application / adapter) — high cohesion, low coupling.
 - **G4.** Modern E2E (Playwright) + load test (Goose) as first-class CI targets.
@@ -220,10 +220,11 @@ Install via `make hooks-install`. Bypass with `--no-verify` allowed for WIP comm
 | `make build` | 0 | `bazel build //...` + `bazel test //...` (`--config=ci`) |
 | `make build-local` | 0 | Same with `--config=dev` |
 | `make fbuild` | 0 | `fix` → `check` → `build` |
-| `make repin` | 0 | `CARGO_BAZEL_REPIN=1 bazel sync --only=blog_crates` |
+| `make repin` | 0 | `CARGO_BAZEL_REPIN=1 bazel mod show_repo @blog_crates` |
 | `make hooks-install` | 0 | install pre-commit + pre-push |
-| `make e2e` | 1a | start server in wrapper, `bazel test //e2e:playwright` |
-| `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- --report-file=loadtest.html` |
+| `make e2e` | 1a | Run `//e2e:playwright` with a server managed by Playwright |
+| `make db-test` | 1a | Test migrations and view counters in a temporary PostgreSQL 17 container |
+| `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- "$PWD/loadtest.html"` |
 | `make image` | **1b** | `bazel run //crates/web-server:image_push` (`rules_oci`) |
 | `make deploy` | **1b** | push image + remote-trigger deploy on 国内云 |
 
@@ -233,19 +234,17 @@ No `cytoderm-governance` Python module. No env-threading harness — solo dev ed
 
 **Stage 0 / 1a** — validation only, no deploy. Single `ci.yml`.
 
-Current Stage 0 jobs:
-1. `check` — `make check`, Linux x86_64.
-2. `build-test` — `make build` with Bazel disk/repository cache.
-
-Stage 1a adds:
-3. `e2e` — runner starts `bazel run //crates/web-server:bin` in background → Playwright against `localhost`.
-4. `loadtest-smoke` — Goose 30s smoke against `localhost`.
+Stage 1a runs four jobs on pull requests to `master` and pushes to `master`.
+1. `check` runs `make check` on Linux x86_64.
+2. `build-test` runs `make build` followed by `make db-test`.
+3. `e2e` installs Chromium and runs `make e2e`. Playwright starts the server on `127.0.0.1:18765`.
+4. `loadtest-smoke` runs `make loadtest` for 30 seconds on a temporary local port and uploads the Goose report.
 
 Also `nightly.yml` from Stage 0:
 - `cargo audit`
 - `cargo deny check advisories`
 
-Caches: `actions/cache` keyed on `Cargo.lock` for `~/.cargo/registry` + `target/`; Bazel `--disk_cache` (RUNNER_TEMP) + `--remote_cache` to BuildBuddy free tier.
+`rust-cache` caches Rust dependencies. `actions/cache` stores the pinned Cargo tools. Bazel jobs cache Bazelisk, the disk cache and downloaded repositories.
 
 Concurrency: `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`.
 
@@ -285,6 +284,25 @@ YaeBlog (`github.com/jackfiled/YaeBlog`, rrricardo.top) is the live reference fo
 - Secrets in 国内云 secret manager (or env vars set via cloud console). Never committed.
 - `cargo-deny` blocks GPL/AGPL transitive deps before going public.
 - 备案 obligations: ICP filing keeps the site lawful; **the homepage and footer must show the 备案号 once approved**.
+
+### 4.13 Reading, tag navigation and search
+
+#### Stage 1a — Browse by topic
+
+- Follow Ralf Jung’s approach to technical articles. Keep prose in one readable column, use clear headings and let wide code blocks scroll independently on mobile. Show the date and linked tags near the title.
+- On `/`, list the newest posts first with a title, date, summary and linked tags. Link to **Tags** from the main navigation.
+- On `/tags`, show each published article once, newest first, with its date, linked title and all its tags. **All** counts distinct articles. Each tag counts every article that carries it.
+- On `/tags/:tag`, keep the same compact list and filter links, mark the selected tag and show only exact matches. Counts always cover the full catalog. **All** clears the filter. Unknown tags return 404.
+- Readers can follow a tag from an article to another post on the same topic using ordinary links, even with JavaScript disabled. A year/month archive and direct links to related posts are optional extensions.
+- Derive counts and lists from the same published content index. If filtering becomes costly, precompute an ordered list of post IDs per tag when loading the index and use its length as the count.
+
+#### Stage 2 — Search across posts or within a tag
+
+- Provide a visible search form that submits a GET request such as `/search?q=axum&tag=rust`. Omit `tag` for site-wide search. On a tag page, preserve the selected tag and let readers clear it. Keep the filter exact even when correcting a query typo. Show a clear empty state when nothing matches.
+- Support form submission without JavaScript. Enhance it with HTMX live results after 250–300 ms of idle time, wait for IME composition to finish, and let `Ctrl+K` / `⌘K` focus the field.
+- Build a separate Tantivy index from published Markdown in the Bazel content pipeline. Ship it with the matching content index, keyed by slug. Open it once in the server process. Keep ordinary page requests independent of search queries.
+- Index titles, tags, summaries and plain-text bodies. Start with relative weights of 10, 8, 4 and 1 respectively. Use the same Chinese and English tokenization at build and query time. Evaluate `tantivy-jieba` with mixed-language examples.
+- Try exact terms first and prefix matches while typing. If those yield no hits, use `FuzzyTermQuery` on title and tag terms for Latin words of at least four letters. Allow one edit, including a swap of adjacent letters. Limit concurrent searches and return the top 10 results. Tune these defaults against relevance and latency tests.
 
 ## 5. Architecture
 
@@ -413,39 +431,39 @@ Stage 1a turns the scaffold into a usable local blog. The supporting architectur
 Implementation order:
 
 1. **Baseline and boundary guardrails**
-   - [ ] Re-run the Stage 0 validation baseline before feature work: `make check`, `make build-local`, and `bazel test //...`.
-   - [ ] Keep dependency direction explicit: `domain` and `ports` stay free of HTTP, SQL, config, async runtime, and Bazel-specific concerns.
-   - [ ] Add a small dependency-boundary check only if clippy/build metadata alone fails to catch an actual regression.
+   - [x] Re-run the Stage 0 validation baseline before feature work: `make check`, `make build-local`, and `bazel test //...`.
+   - [x] Keep dependency direction explicit: `domain` and `ports` stay free of HTTP, SQL, config, async runtime, and Bazel-specific concerns.
+   - Add a small dependency-boundary check only if clippy/build metadata alone fails to catch an actual regression.
 
 2. **Content and domain vertical slice**
-   - [ ] Expand `Post` from the Stage 0 slug/title stub to the Stage 1a read model: `slug`, `title`, `date`, `tags`, `summary`, rendered HTML path/body reference, and canonical URL data needed by RSS.
-   - [ ] Define the application-facing post catalog/repository port for `list_posts`, `get_post_by_slug`, and `list_posts_by_tag`.
-   - [ ] Implement `content-build`: parse `content/posts/*.md` frontmatter, reject invalid or duplicate slugs, render Markdown with `comrak`, highlight code with `syntect`, and emit a deterministic index plus per-post HTML fragments.
-   - [ ] Add three real seed posts under `content/posts/`; keep `content/drafts/` for unpublished work.
+   - [x] Expand `Post` from the Stage 0 slug/title stub to the Stage 1a read model: `slug`, `title`, `date`, `tags`, `summary`, rendered HTML path/body reference, and canonical URL data needed by RSS.
+   - [x] Define the application-facing post catalog/repository port for `list_posts`, `get_post_by_slug`, and `list_posts_by_tag`.
+   - [x] Implement `content-build`: parse `content/posts/*.md` frontmatter, reject invalid or duplicate slugs, render Markdown with `comrak`, highlight code with `syntect`, and emit a deterministic index plus per-post HTML fragments.
+   - [x] Add three real seed posts under `content/posts/`; keep `content/drafts/` for unpublished work.
 
 3. **Application layer and runtime content adapter**
-   - [ ] Add use cases in `application` for home page listing, post detail, tag filtering, RSS feed data, health, and metrics surface data.
-   - [ ] Wire a runtime content-index repository through `web-server` as the composition root. The Stage 1a article read path is Git Markdown → build artifact → in-memory/runtime repository; it is not a database-backed CMS.
-   - [ ] Keep `content-build` as build-time tooling. Runtime crates consume its generated artifacts, not the builder internals.
+   - [x] Add use cases in `application` for home page listing, post detail, tag filtering, RSS feed data, health, and metrics surface data.
+   - [x] Wire a runtime content-index repository through `web-server` as the composition root. The Stage 1a article read path is Git Markdown → build artifact → in-memory/runtime repository; it is not a database-backed CMS.
+   - [x] Keep `content-build` as build-time tooling. Runtime crates consume its generated artifacts, not the builder internals.
 
 4. **HTTP, templates, and local server**
-   - [ ] Replace the Stage 0 HTTP shell with an axum router in `web-api`.
-   - [ ] Implement `GET /`, `GET /posts/:slug`, `GET /tags/:tag`, `GET /rss.xml`, `GET /metrics`, and `GET /healthz`.
-   - [ ] Add askama templates for layout, index, post detail, tag pages, RSS, and error responses.
-   - [ ] Add Tailwind v4 and minimal HTMX wiring through `aspect_rules_js`; no React/Vue/Svelte/Yew.
-   - [ ] Make `bazel run //crates/web-server:bin` listen on `127.0.0.1:8080`, load config, initialize tracing, mount static assets, and shut down cleanly.
+   - [x] Replace the Stage 0 HTTP shell with an axum router in `web-api`.
+   - [x] Implement `GET /`, `GET /posts/:slug`, `GET /tags`, `GET /tags/:tag`, `GET /rss.xml`, `GET /metrics`, and `GET /healthz`.
+   - [x] Add askama templates for layout, index, post detail, tag pages, RSS, and error responses.
+   - [x] Build Tailwind v4 through `aspect_rules_js`. Ordinary links cover all navigation, so HTMX remains optional under §14.3.
+   - [x] Make `bazel run //crates/web-server:bin` listen on `127.0.0.1:8080`, load config, initialize tracing, mount static assets, and shut down cleanly.
 
 5. **Database adapters without making content DB-first**
-   - [ ] Add `ops/dev-compose.yaml` for local Postgres 17.
-   - [ ] Add the first `sqlx` migration in `adapters/postgres` for future runtime state (admin/session/audit or lightweight metrics), plus an integration test path.
-   - [ ] Keep SQLite as a feature-gated dev/CI smoke adapter; it must not drive production schema decisions.
-   - [ ] Do not move article bodies into Postgres in Stage 1a. Markdown remains the source of truth for public posts.
+   - [x] Add `ops/dev-compose.yaml` for local Postgres 17.
+   - [x] Add the first `sqlx` migration in `adapters/postgres` for future runtime state (admin/session/audit or lightweight metrics), plus an integration test path.
+   - [x] Keep SQLite as a feature-gated dev/CI smoke adapter; it must not drive production schema decisions.
+   - [x] Do not move article bodies into Postgres in Stage 1a. Markdown remains the source of truth for public posts.
 
 6. **Verification and CI**
-   - [ ] Add Playwright with a happy path: open `/`, click a post, verify rendered content, verify tag navigation, and validate RSS shape.
-   - [ ] Add Goose 30s smoke against localhost.
-   - [ ] Extend `ci.yml` with `e2e` and `loadtest-smoke` jobs after the local commands are reliable.
-   - [ ] Keep `crates/tooling/blog` optional. Implement `blog new` / `blog publish` only if manual seed-post workflow becomes friction during Stage 1a.
+   - [x] Cover the home → post → tag → related post path, the tag directory and RSS in Playwright. Repeat the reading path on mobile with JavaScript disabled (§4.13).
+   - [x] Add Goose 30s smoke against localhost.
+   - [x] Extend `ci.yml` with `e2e` and `loadtest-smoke` jobs after the local commands are reliable.
+   - Keep `crates/tooling/blog` optional. Implement `blog new` / `blog publish` only if manual seed-post workflow becomes friction during Stage 1a.
 
 **Exit:** open `http://localhost:8080` in a browser, see the three seed posts, navigate by tag, read a post, fetch valid RSS, and get Prometheus-format `/metrics`. `make check`, `make build`, Playwright, Goose smoke, and GitHub Actions are green.
 
@@ -465,9 +483,10 @@ Implementation order:
 ### Stage 2 — Hardening (~3 weeks)
 - [ ] Admin auth (axum-login + argon2).
 - [ ] **Giscus integration**: drop the `<script>` tag in the post template, theme-match (dark/light), add `loading="lazy"` on the container, footer fallback text for 大陆 readers when GitHub is unreachable.
-- [ ] Search (`tantivy`, in-process).
+- [ ] Implement in-process Tantivy search and the site-wide and tag-scoped forms in §4.13.
+- [ ] Test exact, prefix, Chinese and fuzzy queries. With the seed posts, `axmu` should find `axum-state` under `tag=rust` but never under `tag=bazel`. Verify that clearing the filter restores site-wide results.
 - [ ] Full Playwright suite (nav, post render, RSS, dark-mode toggle; **skip Giscus iframe in tests** since it depends on GitHub network).
-- [ ] Goose 100 RPS × 10min → p95 < 200ms.
+- [ ] Run Goose at 100 RPS for 10 minutes with a p95 target below 200 ms. Compare browsing alone with a mix of browsing, exact searches and typo queries. Report p95 by route and peak memory for both runs.
 - [ ] Sentry + observability stack (Grafana Cloud OR self-hosted on the cloud box).
 - [ ] CSP, HSTS, rate-limit middleware. **CSP allow-list must include `giscus.app` and `github.com`.**
 - [ ] First upstream issue/PR filed against any tool that gave us real friction.
@@ -500,7 +519,7 @@ Resolved earlier (no longer questions):
 - Crate fetcher → `crate_universe` (flipped from `rules_rs`).
 - Container build → `rules_oci`, Stage 1b only.
 - Repo host → GitHub.
-- Audience → mainland China.
+- Audience → programmers worldwide. Most posts are in English.
 - Multi-arch CI matrix, bilingual PR descriptions, `idl/` directory → no.
 
 ## 9. Risks
@@ -567,6 +586,9 @@ Net spend estimate for Stage 1b: ¥30–60/month (国内云轻量小规格 + 域
 
 ## 13. References
 
+- [Ralf Jung’s blog](https://www.ralfj.de/blog/) and [example Rust article](https://www.ralfj.de/blog/2024/08/14/places.html) inform the reading layout, excerpts and code examples.
+- Simon Willison’s [tag directory](https://simonwillison.net/tags/) and [Rust tag page](https://simonwillison.net/tags/rust/) inform tag counts, chronological browsing and search within a tag.
+- [Tantivy fuzzy queries](https://docs.rs/tantivy/latest/tantivy/query/struct.FuzzyTermQuery.html) and [HTMX active search](https://htmx.org/examples/active-search/) guide the Stage 2 search implementation.
 - `specs/architecture/stage-1a-hexagonal-monolith.md` — detailed Stage 1a modular-monolith boundary map.
 - `specs/learning/database-selection.md` — why Stage 1a keeps Markdown as article source and prepares Postgres without making content DB-first.
 - `~/Agent-Helper/cytoderm-intern/cytoderm-foundation` — north-star Bazel/Rust/Make/pre-commit conventions; we borrow selectively.
@@ -584,7 +606,7 @@ Net spend estimate for Stage 1b: ¥30–60/month (国内云轻量小规格 + 域
 
 Stage 1a is the first product slice: one localhost process, real content, real HTTP pages, and enough tests to keep the architecture honest. It is intentionally **not** deployment, not microservices, not an admin CMS, and not a comment/search hardening pass.
 
-### 14.1 Current baseline
+### 14.1 Baseline at the start of implementation
 
 Stage 0 left a deliberately thin skeleton:
 
@@ -639,10 +661,10 @@ This is a good baseline: the dependency graph is already shaped correctly, but a
 - Acceptance: application use cases can return the three seed posts through the same port shape used by future adapters.
 
 **Slice 5 — HTTP pages and templates**
-- Add axum routes in `web-api` for `/`, `/posts/:slug`, `/tags/:tag`, `/rss.xml`, `/metrics`, and `/healthz`.
+- Add axum routes in `web-api` for `/`, `/posts/:slug`, `/tags`, `/tags/:tag`, `/rss.xml`, `/metrics`, and `/healthz`.
 - Add askama templates and error mapping for 404 and 500 cases.
 - Make `web-server` bind `127.0.0.1:8080`, initialize tracing, and serve static assets.
-- Acceptance: a browser can navigate from the index to a post and back through a tag page.
+- A reader can open a post from the home page, follow a tag to another post and return home without JavaScript.
 
 **Slice 6 — Frontend assets**
 - Add Tailwind v4 under `frontend/` with `aspect_rules_js`/pnpm wiring.
@@ -667,7 +689,8 @@ This is a good baseline: the dependency graph is already shaped correctly, but a
 | Capability | Required proof |
 |---|---|
 | Local browse | `http://localhost:8080` shows the index and three posts. |
-| Routing | `/posts/:slug`, `/tags/:tag`, `/rss.xml`, `/metrics`, `/healthz` respond correctly. |
+| Routing | `/posts/:slug`, `/tags`, `/tags/:tag`, `/rss.xml`, `/metrics`, `/healthz` respond correctly. |
+| Tag navigation | Counts on `/tags` match the filtered lists. With the seed posts, `/tags/rust` lists `axum-state` and `markdown-pipeline` in that order and excludes `bazel-inputs`. |
 | Content correctness | Invalid frontmatter fails the build; duplicate slugs fail deterministically. |
 | Architecture | `application` depends on ports/domain only; concrete adapters are wired at the edge. |
 | Observability | `/metrics` returns Prometheus text format; request logs go through tracing. |
@@ -682,7 +705,7 @@ This is a good baseline: the dependency graph is already shaped correctly, but a
 | `rules_oci` image targets and registry push | Stage 1b. |
 | Admin auth, sessions, and editing UI | Stage 2. |
 | Giscus comments | Stage 2. |
-| Tantivy search UI | Stage 2. |
+| Tantivy index, fuzzy matching and search UI | Stage 2 (§4.13). |
 | Extracted `search` service with tonic/prost | Stage 3. |
 | `blog new` / `blog publish` CLI | Stage 1a tail only if manual content workflow hurts; otherwise Stage 2. |
 

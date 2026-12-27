@@ -1,0 +1,10 @@
+{
+  "name": "rust-blog",
+  "private": true,
+  "packageManager": "pnpm@10.24.0",
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

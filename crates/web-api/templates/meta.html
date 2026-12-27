@@ -1,0 +1,8 @@
+<div class="meta flex flex-wrap items-center">
+  <time datetime="{{ post.date() }}">{{ post.date().month() }} {{ post.date().day() }}, {{ post.date().year() }}</time>
+  <ul class="flex flex-wrap" aria-label="Tags">
+    {% for label in post.tags() %}
+    <li><a href="/tags/{{ label }}">{{ label|capitalize }}</a></li>
+    {% endfor %}
+  </ul>
+</div>

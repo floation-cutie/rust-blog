@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Wesley’s Notes{% endblock %}</title>
+  <link rel="alternate" type="application/rss+xml" title="Wesley’s Notes" href="/rss.xml">
+  <script>
+    try {
+      if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark";
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="/static/blog.css">
+</head>
+<body id="top">
+  <a class="skip sr-only focus:not-sr-only" href="#main">Skip to content</a>
+  <header class="shell flex flex-wrap justify-between items-center">
+    <a class="brand inline-flex items-center" href="/">
+      <svg aria-hidden="true" width="32" height="28" viewBox="0 0 18 16" shape-rendering="crispEdges">
+        <path fill="#ff9463" d="M1 1h2v1h2v1h1v1h6V3h1V2h2V1h2v12h-2v1h-3v1H6v-1H3v-1H1z"/>
+        <path fill="#ffe0ad" d="M2 3h1v1h1v1H2zm14 0h-1v1h-1v1h2zM4 11h2v-1h6v1h2v2h-2v1H6v-1H4z"/>
+        <path fill="#352633" d="M4 7h2v2H4zm8 0h2v2h-2zm-4 3h2v1H8zm-1 1h1v1H7zm3 0h1v1h-1z"/>
+        <path fill="#dc6346" d="M7 4h1v2H7zm3 0h1v2h-1zM0 10h3v1H0zm15 0h3v1h-3z"/>
+      </svg>
+      Wesley’s Notes
+    </a>
+    <nav class="flex items-center" aria-label="Main">
+      <a href="/" {% block home_active %}{% endblock %}>Posts</a>
+      <a href="/tags" {% block tags_active %}{% endblock %}>Tags</a>
+      <a href="/about" {% block about_active %}{% endblock %}>About</a>
+      <button type="button" id="theme" aria-label="Switch to dark mode" hidden>
+        <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 14.4a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>
+      </button>
+    </nav>
+  </header>
+  <main id="main" class="shell">{% block body %}{% endblock %}</main>
+  <footer class="shell flex flex-wrap items-center">
+    <span>© Wesley</span>
+    <a href="/rss.xml" aria-label="RSS feed">RSS</a>
+    <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+  </footer>
+  <script>
+    const root = document.documentElement;
+    const button = document.getElementById("theme");
+    function updateLabel() {
+      button.setAttribute("aria-label", root.dataset.theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+    }
+    button.hidden = false;
+    updateLabel();
+    button.addEventListener("click", () => {
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      updateLabel();
+      try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+    });
+  </script>
+</body>
+</html>

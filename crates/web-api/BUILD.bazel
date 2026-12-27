@@ -1,15 +1,54 @@
+load("@bazel_lib//lib:copy_to_bin.bzl", "copy_to_bin")
 load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+
+filegroup(
+    name = "templates",
+    srcs = glob(["templates/**"]),
+)
+
+copy_to_bin(
+    name = "template_sources",
+    srcs = [":templates"],
+    visibility = ["//frontend:__pkg__"],
+)
 
 rust_library(
     name = "web_api",
     srcs = ["src/lib.rs"],
+    compile_data = [":templates"],
     crate_name = "rust_blog_web_api",
     edition = "2024",
     visibility = ["//visibility:public"],
-    deps = ["//crates/application"],
+    deps = [
+        "//crates/application",
+        "//crates/domain",
+        "@blog_crates//:askama",
+        "@blog_crates//:axum",
+        "@blog_crates//:prometheus",
+        "@blog_crates//:time",
+        "@blog_crates//:tower-http",
+        "@blog_crates//:tracing",
+    ],
 )
 
 rust_test(
     name = "tests",
     crate = ":web_api",
+    deps = ["@blog_crates//:tokio"],
+)
+
+rust_test(
+    name = "integration_tests",
+    srcs = ["tests/http.rs"],
+    edition = "2024",
+    deps = [
+        ":web_api",
+        "//crates/application",
+        "//crates/domain",
+        "//crates/ports",
+        "//crates/testkit",
+        "@blog_crates//:axum",
+        "@blog_crates//:axum-test",
+        "@blog_crates//:tokio",
+    ],
 )

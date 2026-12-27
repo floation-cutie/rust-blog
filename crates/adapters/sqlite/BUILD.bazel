@@ -15,4 +15,5 @@ rust_library(
 rust_test(
     name = "tests",
     crate = ":sqlite",
+    crate_features = ["smoke"],
 )

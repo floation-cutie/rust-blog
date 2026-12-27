@@ -9,3 +9,6 @@ authors.workspace = true
 [dependencies]
 rust-blog-domain.workspace = true
 rust-blog-ports.workspace = true
+
+[dev-dependencies]
+rust-blog-testkit.workspace = true

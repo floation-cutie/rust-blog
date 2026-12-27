@@ -1,5 +1,5 @@
 target/
-bazel-*
+/bazel-*
 .bazelrc.user
 .cache/
 .agents/
@@ -11,3 +11,5 @@ node_modules/
 
 *.log
 loadtest.html
+playwright-report/
+test-results/

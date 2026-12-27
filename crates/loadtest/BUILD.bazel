@@ -6,14 +6,28 @@ rust_library(
     crate_name = "rust_blog_loadtest",
     edition = "2024",
     visibility = ["//visibility:public"],
+    deps = [
+        "@blog_crates//:anyhow",
+        "@blog_crates//:goose",
+    ],
 )
 
 rust_binary(
     name = "goose_bin",
     srcs = ["src/main.rs"],
     crate_name = "rust_blog_loadtest_bin",
+    data = [
+        "//content:published",
+        "//frontend:style",
+    ],
     edition = "2024",
-    deps = [":loadtest_lib"],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":loadtest_lib",
+        "//crates/web-server:web_server_lib",
+        "@blog_crates//:anyhow",
+        "@blog_crates//:tokio",
+    ],
 )
 
 rust_test(

@@ -3,16 +3,26 @@ load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
 rust_library(
     name = "postgres",
     srcs = ["src/lib.rs"],
+    compile_data = glob(["migrations/*.sql"]),
     crate_name = "rust_blog_adapters_postgres",
     edition = "2024",
     visibility = ["//visibility:public"],
-    deps = [
-        "//crates/domain",
-        "//crates/ports",
-    ],
+    deps = ["@blog_crates//:sqlx"],
 )
 
 rust_test(
-    name = "tests",
-    crate = ":postgres",
+    name = "integration_tests",
+    srcs = ["tests/postgres.rs"],
+    edition = "2024",
+    tags = [
+        "integration",
+        "local",
+        "manual",
+    ],
+    deps = [
+        ":postgres",
+        "@blog_crates//:sqlx",
+        "@blog_crates//:testcontainers",
+        "@blog_crates//:tokio",
+    ],
 )

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{% if let Some(name) = tag %}{{ name|capitalize }} · {% endif %}Tags · Wesley’s Notes{% endblock %}
+{% block tags_active %}aria-current="{% if tag.is_some() %}location{% else %}page{% endif %}"{% endblock %}
+{% block body %}
+  <h1>Tags{% if let Some(name) = tag %}<span class="sr-only"> · Posts tagged {{ name|capitalize }}</span>{% endif %}</h1>
+  {% if posts.is_empty() %}
+    <p class="mt-6">No posts published yet.</p>
+  {% else %}
+    <nav aria-label="Filter by tag">
+      <ul class="topic-links">
+        <li><a href="/tags" {% if tag.is_none() %}aria-current="page"{% endif %}>All <span>({{ total }})</span></a></li>
+        {% for topic in topics %}
+        <li>
+          <a href="/tags/{{ topic.label }}" {% if tag == Some(topic.label) %}aria-current="page"{% endif %}>
+            {{ topic.label|capitalize }} <span>({{ topic.count }})</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </nav>
+    <ul class="archive" aria-label="Posts">
+      {% for post in posts %}
+      <li>
+        <time datetime="{{ post.date() }}">{{ post.date().format(crate::TOPIC_DATE)? }}</time>
+        <a href="/posts/{{ post.slug() }}">{{ post.title() }}</a>
+        <span class="archive-tags">
+          {% for label in post.tags() %}
+          <span {% if tag == Some(label.as_str()) %}class="selected"{% endif %}>{{ label|capitalize }}</span>
+          {% endfor %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

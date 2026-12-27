@@ -7,7 +7,7 @@ test --reuse_sandbox_directories
 build:dev --spawn_strategy=local
 build:dev --strategy=Genrule=local
 build:dev --strategy=SymlinkTree=local
-test:dev --test_strategy=local
+test:dev --test_strategy=standalone
 run:dev --spawn_strategy=local
 
 build:release --compilation_mode=opt

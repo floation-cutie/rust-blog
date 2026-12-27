@@ -74,3 +74,37 @@ jobs:
           repository-cache: true
       - name: Build and test
         run: make build
+      - name: Check migrations in PostgreSQL 17
+        run: make db-test
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bazel-contrib/setup-bazel@0.15.0
+        with:
+          bazelisk-cache: true
+          disk-cache: true
+          repository-cache: true
+      - name: Install Chromium and system libraries
+        run: bazel run //e2e:cli -- install --with-deps --only-shell chromium
+      - name: Test reading and RSS
+        run: make e2e
+
+  loadtest-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bazel-contrib/setup-bazel@0.15.0
+        with:
+          bazelisk-cache: true
+          disk-cache: true
+          repository-cache: true
+      - name: Run the local 30-second smoke test
+        run: make loadtest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: goose-report
+          path: loadtest.html
+          if-no-files-found: warn

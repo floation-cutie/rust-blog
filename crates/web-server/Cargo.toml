@@ -7,4 +7,15 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+anyhow.workspace = true
+axum.workspace = true
+bincode-next.workspace = true
+figment.workspace = true
+rust-blog-application.workspace = true
+rust-blog-domain.workspace = true
+rust-blog-ports.workspace = true
+serde.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
 rust-blog-web-api.workspace = true

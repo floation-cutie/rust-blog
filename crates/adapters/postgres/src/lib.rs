@@ -1,23 +1,15 @@
-use rust_blog_domain::Post;
-use rust_blog_ports::PostRepository;
+use sqlx::{PgPool, migrate::Migrator};
 
-#[derive(Debug, Default, Clone, Copy)]
-pub struct PostgresPostRepository;
+pub static MIGRATIONS: Migrator = sqlx::migrate!();
 
-impl PostRepository for PostgresPostRepository {
-    fn list_posts(&self) -> Vec<Post> {
-        Vec::new()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use rust_blog_ports::PostRepository;
-
-    use super::PostgresPostRepository;
-
-    #[test]
-    fn postgres_adapter_starts_empty() {
-        assert!(PostgresPostRepository.list_posts().is_empty());
-    }
+/// Optional runtime counters. Article text and publication metadata stay in Git.
+pub async fn record_view(pool: &PgPool, slug: &str) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar(
+        "INSERT INTO post_views (slug, views) VALUES ($1, 1)
+         ON CONFLICT (slug) DO UPDATE SET views = post_views.views + 1
+         RETURNING views",
+    )
+    .bind(slug)
+    .fetch_one(pool)
+    .await
 }

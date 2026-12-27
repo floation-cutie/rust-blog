@@ -7,3 +7,7 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+anyhow.workspace = true
+goose.workspace = true
+rust-blog-web-server = { path = "../web-server" }
+tokio.workspace = true

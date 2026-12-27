@@ -1,0 +1,19 @@
+load("@npm//:@tailwindcss/cli/package_json.bzl", "bin")
+
+bin.tailwindcss(
+    name = "style",
+    srcs = [
+        "site.css",
+        "//:node_modules/tailwindcss",
+        "//crates/web-api:template_sources",
+    ],
+    outs = ["blog.css"],
+    args = [
+        "--input",
+        "frontend/site.css",
+        "--output",
+        "frontend/blog.css",
+        "--minify",
+    ],
+    visibility = ["//visibility:public"],
+)

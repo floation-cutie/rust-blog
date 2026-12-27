@@ -6,6 +6,9 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 
+[features]
+smoke = []
+
 [dependencies]
 rust-blog-domain.workspace = true
 rust-blog-ports.workspace = true

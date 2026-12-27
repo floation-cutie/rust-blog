@@ -5,6 +5,7 @@ BRIN = "BRIN"
 extend-exclude = [
   "CHANGELOG.md",
   ".vscode/settings.json",
+  "bazel/rust/cargo-bazel-lock.json",
   "target",
   "bazel-*",
   ".cache",

@@ -70,6 +70,10 @@ db-path = ".cache/advisory-dbs"
 # A list of advisory IDs to ignore. Note that ignored advisories will still
 # output a note when they are encountered.
 ignore = [
+  { id = "RUSTSEC-2025-0141", reason = "Syntect 5 reads its bundled syntax data with bincode 1 at build time. Our own index uses bincode-next." },
+  { id = "RUSTSEC-2026-0214", reason = "Goose 0.18 uses gumdrop to parse the local smoke test command line." },
+  { id = "RUSTSEC-2026-0543", reason = "Goose and axum-test depend on chrono. The site uses time for dates." },
+  { id = "RUSTSEC-2024-0320", reason = "Syntect enables yaml-rust only on iOS and WebAssembly, outside our macOS/Linux targets." },
   #"RUSTSEC-0000-0000",
   #{ id = "RUSTSEC-0000-0000", reason = "you can specify a reason the advisory is ignored" },
   #"a-crate-that-is-yanked@0.1.1", # you can also ignore yanked crate versions if you wish
@@ -102,6 +106,17 @@ confidence-threshold = 0.8
 # Allow 1 or more licenses on a per-crate basis, so that particular licenses
 # aren't accepted for every possible crate as with the normal allow list
 exceptions = [
+  { crate = "comrak", allow = ["BSD-2-Clause"] },
+  { crate = "encoding_rs", allow = ["BSD-3-Clause"] },
+  { crate = "finl_unicode", allow = ["Unicode-DFS-2016"] },
+  { crate = "foldhash", allow = ["Zlib"] },
+  { crate = "matchit", allow = ["BSD-3-Clause"] },
+  { crate = "nanorand", allow = ["Zlib"] },
+  { crate = "ring", allow = ["ISC"] },
+  { crate = "rustls-webpki", allow = ["ISC"] },
+  { crate = "subtle", allow = ["BSD-3-Clause"] },
+  { crate = "untrusted", allow = ["ISC"] },
+  { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
   # Each entry is the crate and version constraint, and its specific allow
   # list
   #{ allow = ["Zlib"], crate = "adler32" },

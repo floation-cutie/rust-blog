@@ -1,3 +1,5 @@
+#![cfg(feature = "smoke")]
+
 use rust_blog_domain::Post;
 use rust_blog_ports::PostRepository;
 
@@ -5,16 +7,14 @@ use rust_blog_ports::PostRepository;
 pub struct SqlitePostRepository;
 
 impl PostRepository for SqlitePostRepository {
-    fn list_posts(&self) -> Vec<Post> {
-        Vec::new()
+    fn list_posts(&self) -> &[Post] {
+        &[]
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use rust_blog_ports::PostRepository;
-
-    use super::SqlitePostRepository;
+    use super::*;
 
     #[test]
     fn sqlite_adapter_starts_empty() {

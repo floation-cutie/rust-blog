@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}About · Wesley’s Notes{% endblock %}
+{% block about_active %}aria-current="page"{% endblock %}
+{% block body %}
+  <article class="reading">
+    <h1>About</h1>
+    <div class="prose">
+      <p>Hi, I’m Wesley. I write mostly about <a href="/tags/rust">Rust</a> and the questions that come up while I’m programming.</p>
+      <p>I like to start with a small example I can run. When a handler takes ownership of some data, what gets copied? When a build finishes in a second, what work did it skip? These notes are where I work through the answers.</p>
+      <h2>How this blog works</h2>
+      <p>I write each post in Markdown. At build time, <a href="/posts/bazel-inputs">Bazel tracks the source files</a> and a <a href="/posts/markdown-pipeline">Rust program turns them into HTML</a>. The server loads the articles into memory once and <a href="/posts/axum-state">shares them across requests</a>.</p>
+      <p>Axum handles the routes and Askama renders the pages. You can read every post with JavaScript turned off.</p>
+      <p>You can follow new posts via <a href="/rss.xml">RSS</a>.</p>
+    </div>
+    <a class="back" href="/"><span aria-hidden="true">←</span> All posts</a>
+  </article>
+{% endblock %}

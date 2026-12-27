@@ -4,8 +4,10 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${repo_root}"
 
-BAZEL_OUTPUT_USER_ROOT="${BAZEL_OUTPUT_USER_ROOT:-${repo_root}/.cache/bazel-out}"
-BAZEL="${BAZEL:-bazel}"
+BAZEL_CMD=("${BAZEL:-bazel}")
+if [[ -n "${BAZEL_OUTPUT_USER_ROOT:-}" ]]; then
+  BAZEL_CMD+=("--output_user_root=${BAZEL_OUTPUT_USER_ROOT}")
+fi
 
 starlark_files() {
   find "${repo_root}" \
