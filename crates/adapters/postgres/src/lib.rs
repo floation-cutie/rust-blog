@@ -5,8 +5,8 @@ use rust_blog_ports::PostRepository;
 pub struct PostgresPostRepository;
 
 impl PostRepository for PostgresPostRepository {
-    fn list_posts(&self) -> Vec<Post> {
-        Vec::new()
+    fn list_posts(&self) -> &[Post] {
+        &[]
     }
 }
 

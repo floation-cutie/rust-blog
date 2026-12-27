@@ -6,6 +6,10 @@ rust_library(
     crate_name = "rust_blog_domain",
     edition = "2024",
     visibility = ["//visibility:public"],
+    deps = [
+        "@blog_crates//:serde",
+        "@blog_crates//:time",
+    ],
 )
 
 rust_test(

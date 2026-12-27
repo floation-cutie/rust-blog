@@ -24,9 +24,12 @@ license = "MIT"
 authors = ["floation-cutie"]
 
 [workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+time = { version = "0.3", features = ["formatting", "macros", "parsing"] }
 rust-blog-application = { path = "crates/application" }
 rust-blog-domain = { path = "crates/domain" }
 rust-blog-ports = { path = "crates/ports" }
+rust-blog-testkit = { path = "crates/testkit" }
 rust-blog-web-api = { path = "crates/web-api" }
 
 [profile.dev]
