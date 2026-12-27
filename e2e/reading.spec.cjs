@@ -41,6 +41,24 @@ for (const [mode, width, javaScriptEnabled] of [
       await expect(page.locator("article")).toContainText("bazel aquery");
     });
 
+    test("a bookmarked tag survives switching filters, Back and reload", async ({ page }) => {
+      await page.goto("/tags/rust");
+      const filters = page.getByRole("navigation", { name: "Filter by tag" });
+      const current = filters.locator('[aria-current="page"]');
+      await expect(current).toHaveAttribute("href", "/tags/rust");
+      await filters.locator('a[href="/tags/axum"]').click();
+      await expect(current).toHaveAttribute("href", "/tags/axum");
+      await expect(page.locator('.archive a[href="/posts/axum-state"]')).toBeVisible();
+      await filters.locator('a[href="/tags"]').click();
+      await expect(current).toHaveAttribute("href", "/tags");
+      await expect(page.locator(".archive-tags .selected")).toHaveCount(0);
+      await page.goBack();
+      await expect(page).toHaveURL("/tags/axum");
+      await page.reload();
+      await expect(current).toHaveAttribute("href", "/tags/axum");
+      await expect(page.locator(".archive-tags .selected").first()).toHaveText("Axum");
+    });
+
     test("section links open the intended heading and survive a reload", async ({ page }) => {
       await page.goto("/posts/axum-state");
       const contents = page.getByRole("navigation", { name: "Contents" });
