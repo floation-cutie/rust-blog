@@ -38,6 +38,9 @@ summary: "Tracing an unexpected cache hit in a Rust build."
 I changed a source file and ran the same build twice.
 ```
 
+Use `##` for sections and `###` for subsections. With two or more such headings,
+the build adds a linked table of contents that works without JavaScript.
+
 Use unique slugs and at least one tag. Both accept lowercase ASCII letters,
 digits and single hyphens between words. Dates use `YYYY-MM-DD`. A duplicate
 slug, invalid header or empty body fails the build. Run the server again to

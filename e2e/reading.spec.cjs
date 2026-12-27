@@ -39,6 +39,19 @@ for (const [mode, width, javaScriptEnabled] of [
       await page.locator('h2 a[href="/posts/bazel-inputs"]').click();
       await expect(page.locator("article")).toContainText("bazel aquery");
     });
+
+    test("section links open the intended heading and survive a reload", async ({ page }) => {
+      await page.goto("/posts/axum-state");
+      const contents = page.getByRole("navigation", { name: "Contents" });
+      const section = page.locator("#section-sharing-the-catalog");
+      await contents.getByRole("link", { name: "Sharing the catalog" }).click();
+      await expect(page).toHaveURL(/#section-sharing-the-catalog$/);
+      await expect(section).toBeInViewport();
+      await page.reload();
+      await expect(section).toBeInViewport();
+      if (width >= 1200) await expect(contents).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
   });
 }
 

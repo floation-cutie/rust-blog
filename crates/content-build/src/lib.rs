@@ -1,12 +1,14 @@
 use std::{
     collections::BTreeMap,
+    fmt::Write,
     fs,
     path::{Path, PathBuf},
 };
 
 use anyhow::{Context, Result, anyhow, ensure};
 use comrak::{
-    Options, markdown_to_html_with_plugins, options::Plugins, plugins::syntect::SyntectAdapter,
+    Anchorizer, Arena, Node, Options, format_html_with_plugins, html, nodes::NodeValue,
+    options::Plugins, parse_document, plugins::syntect::SyntectAdapter,
 };
 use gray_matter::{Matter, engine::YAML};
 use rust_blog_domain::{CONTENT_INDEX_FILE, PostMetadata};
@@ -42,9 +44,41 @@ fn collect(mut sources: Vec<PathBuf>) -> Result<Vec<(PostMetadata, String)>> {
     Ok(posts)
 }
 
+const SECTION_PREFIX: &str = "section-";
+
+fn contents(root: Node<'_>) -> Result<String> {
+    let mut ids = Anchorizer::new();
+    let mut links = String::new();
+    let mut count = 0;
+    for node in root.descendants() {
+        let NodeValue::Heading(heading) = &node.data().value else { continue };
+        let title = node.collect_text();
+        // Every heading consumes an ID in Comrak, including levels omitted from the list.
+        let id = ids.anchorize(&title);
+        if !(2..=3).contains(&heading.level) || title.trim().is_empty() {
+            continue;
+        }
+        write!(links, r##"<li data-level="{}"><a href="#{SECTION_PREFIX}{id}">"##, heading.level)?;
+        html::escape(&mut links, &title)?;
+        links.push_str("</a></li>\n");
+        count += 1;
+    }
+    if count < 2 {
+        return Ok(String::new());
+    }
+    Ok(format!(
+        r#"<nav aria-label="Contents" class="toc"><details open>
+<summary>Contents</summary><ol>{links}</ol>
+</details></nav>
+"#
+    ))
+}
+
 pub fn build(output: &Path, sources: Vec<PathBuf>) -> Result<()> {
     let posts = collect(sources)?;
     let mut options = Options::default();
+    options.extension.header_id_prefix = Some(SECTION_PREFIX.into());
+    options.extension.header_id_prefix_in_href = true;
     options.extension.table = true;
     options.extension.strikethrough = true;
     options.extension.autolink = true;
@@ -55,7 +89,10 @@ pub fn build(output: &Path, sources: Vec<PathBuf>) -> Result<()> {
     fs::create_dir_all(output)?;
     let mut index = Vec::with_capacity(posts.len());
     for (meta, markdown) in posts {
-        let html = markdown_to_html_with_plugins(&markdown, &options, &plugins);
+        let arena = Arena::new();
+        let root = parse_document(&arena, &markdown, &options);
+        let mut html = contents(root)?;
+        format_html_with_plugins(root, &options, &mut html, &plugins)?;
         ensure!(!html.trim().is_empty(), "empty rendered post '{}'", meta.slug);
         fs::write(output.join(format!("{}.html", meta.slug)), html)?;
         index.push(meta);
@@ -84,6 +121,28 @@ mod tests {
         ] {
             assert!(parse(&bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn contents_escapes_text_and_links_to_unique_section_ids() -> Result<()> {
+        let mut options = Options::default();
+        options.extension.header_id_prefix = Some(SECTION_PREFIX.into());
+        let arena = Arena::new();
+        let root = parse_document(&arena, "## One", &options);
+        assert!(contents(root)?.is_empty());
+
+        let root =
+            parse_document(&arena, "## A & `<B>`\n#### Repeat\n### Repeat\n## Repeat", &options);
+        let nav = contents(root)?;
+        let mut body = String::new();
+        comrak::format_html(root, &options, &mut body)?;
+        assert!(nav.contains("A &amp; &lt;B&gt;"));
+        assert_eq!(nav.matches("<li ").count(), 3);
+        for id in ["section-a--b", "section-repeat-1", "section-repeat-2"] {
+            assert!(nav.contains(&format!(r##"href="#{id}""##)));
+            assert!(body.contains(&format!(r#"id="{id}""#)));
+        }
+        Ok(())
     }
 
     #[test]

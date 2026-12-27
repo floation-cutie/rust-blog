@@ -140,6 +140,39 @@ h1, h2, h3, h4 { color: var(--ink); font-weight: bold; line-height: 1.2; text-wr
 .prose pre { overflow-x: auto; padding: 1.2em; border-radius: 4px; background: #2b303b; color: #e1e5eb; }
 .prose pre, .prose pre code { font: .96rem/1.65 var(--mono); }
 
+/* Section links are part of the compiled article, even with JavaScript disabled. */
+.prose [id] { scroll-margin-top: 1.5rem; }
+.prose .anchor { text-decoration: none; color: var(--accent); }
+.anchor::after { content: "#"; margin-left: .3em; font-size: .7em; opacity: 0; }
+:is(:hover, :target) > .anchor::after, .anchor:focus::after { opacity: 1; }
+.toc { font: .95rem/1.45 var(--sans); margin-top: 1.5rem; }
+.toc summary { color: var(--ink); cursor: pointer; font-weight: 600; }
+.toc ol { margin-top: .7rem; padding-left: 0; list-style: none; scroll-target-group: auto; }
+.toc li + li { margin-top: 0; }
+.toc a {
+  display: block;
+  text-decoration: none;
+  padding: .42rem .8rem;
+  border-left: 2px solid var(--rule);
+}
+.toc [data-level="3"] a { padding-inline-start: 1.8rem; }
+.toc :focus-visible { outline-offset: -2px; }
+.toc a:hover, .toc a:focus { color: var(--accent); border-color: currentColor; }
+.toc a:target-current { color: var(--accent); border-color: currentColor; }
+@media (min-width: 75rem) {
+  /* Reserve the outer margin for the outline without stretching the reading column. */
+  .reading:has(.toc) { margin-right: max(18rem, (100% - 46rem) / 2); }
+  .toc {
+    position: sticky;
+    top: 2rem;
+    float: right;
+    width: 14rem;
+    margin: 0 -18rem 0 0;
+    max-height: calc(100vh - 4rem);
+    overflow: auto;
+  }
+}
+
 @media (max-width: 60rem) {
   .shell { width: 90%; }
   .masthead::before { width: 52%; }
