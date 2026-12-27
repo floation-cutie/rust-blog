@@ -97,8 +97,16 @@ h1 { font-size: var(--title); }
 .prose :is(th, td) { padding: .45em .65em; border: 1px solid var(--rule); }
 .prose code { font: .84em/1.5 var(--mono); }
 .prose :not(pre) > code { background: var(--wash); padding: .1em .24em; border-radius: 3px; }
-.prose pre { overflow-x: auto; padding: 1.2em; border-radius: 4px; background: #2b303b; color: #e1e5eb; }
+.prose pre { overflow-x: auto; padding: 1.2em; border-radius: 4px; background: var(--wash); color: var(--ink); }
 .prose pre, .prose pre code { font: .96rem/1.65 var(--mono); }
+
+/* Syntect emits scope names at build time. Both palettes use the same markup. */
+.syn-keyword, .syn-storage { color: light-dark(#7336a0, #d6aeff); }
+.syn-entity, .syn-support { color: light-dark(#14559b, #95c5ff); }
+.syn-variable { color: light-dark(#942b42, #ffa0ab); }
+.syn-string { color: light-dark(#196340, #b0d390); }
+.syn-constant { color: light-dark(#904000, #f4c683); }
+.syn-comment { color: var(--muted); }
 
 /* Section links are part of the compiled article, even with JavaScript disabled. */
 .prose [id] { scroll-margin-top: 1rem; }

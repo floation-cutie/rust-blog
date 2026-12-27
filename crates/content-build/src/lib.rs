@@ -8,7 +8,7 @@ use std::{
 use anyhow::{Context, Result, anyhow, ensure};
 use comrak::{
     Anchorizer, Arena, Node, Options, format_html_with_plugins, html, nodes::NodeValue,
-    options::Plugins, parse_document, plugins::syntect::SyntectAdapter,
+    options::Plugins, parse_document, plugins::syntect::SyntectAdapterBuilder,
 };
 use gray_matter::{Matter, engine::YAML};
 use rust_blog_domain::{CONTENT_INDEX_FILE, PostMetadata};
@@ -82,7 +82,9 @@ pub fn build(output: &Path, sources: Vec<PathBuf>) -> Result<()> {
     options.extension.table = true;
     options.extension.strikethrough = true;
     options.extension.autolink = true;
-    let highlighter = SyntectAdapter::new(Some("base16-ocean.dark"));
+    // Keep syntax scopes separate from page classes (e.g. "meta") and let CSS
+    // choose readable colors for the reader's current theme.
+    let highlighter = SyntectAdapterBuilder::new().css_with_class_prefix("syn-").build();
     let mut plugins = Plugins::default();
     plugins.render.codefence_syntax_highlighter = Some(&highlighter);
 
@@ -165,7 +167,8 @@ mod tests {
         fs::write(&b, format!("{POST}\n```rust\nfn main() {{}}\n```\n\n<script>raw()</script>"))?;
         build(&dir, forward)?;
         let html = fs::read_to_string(dir.join("first.html"))?;
-        assert!(html.contains("<span") && !html.contains("<script>"));
+        assert!(html.contains(r#"<span class="syn-"#));
+        assert!(!html.contains("style=") && !html.contains("<script>"));
         let index = fs::read(dir.join(CONTENT_INDEX_FILE))?;
         build(&dir, reverse)?;
         assert_eq!(index, fs::read(dir.join(CONTENT_INDEX_FILE))?);
