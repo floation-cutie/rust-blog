@@ -1,6 +1,6 @@
 # Rust Blog —— 产品需求与技术规格说明书
 
-**当前进度** · Stage 1a 本地阅读流程已通过验收，远端 GitHub Actions 待验证。[运行与测试说明](README.md)
+**当前进度** · Stage 1a 本地阅读流程已通过验收。[运行与测试说明](README.md) · [CI 结果](https://github.com/floation-cutie/rust-blog/actions/workflows/ci.yml)
 **负责人:** floation-cutie(唯一维护者)
 **工作目录:** `/home/cutie/Agent-Helper/rust-blog`
 **目标读者:** 全球程序员，尤其是 Rust 开发者
@@ -220,10 +220,11 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 | `make build` | 0 | `bazel build //...` + `bazel test //...`(`--config=ci`) |
 | `make build-local` | 0 | 同上,`--config=dev` |
 | `make fbuild` | 0 | `fix` → `check` → `build` |
-| `make repin` | 0 | `CARGO_BAZEL_REPIN=1 bazel sync --only=blog_crates` |
+| `make repin` | 0 | `CARGO_BAZEL_REPIN=1 bazel mod show_repo @blog_crates` |
 | `make hooks-install` | 0 | 装 pre-commit + pre-push |
-| `make e2e` | 1a | wrapper 起 server,`bazel test //e2e:playwright` |
-| `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- --report-file=loadtest.html` |
+| `make e2e` | 1a | 运行 `//e2e:playwright`，由 Playwright 管理本地服务 |
+| `make db-test` | 1a | 在临时 PostgreSQL 17 容器中测试迁移和文章阅读计数 |
+| `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- "$PWD/loadtest.html"` |
 | `make image` | **1b** | `bazel run //crates/web-server:image_push`(`rules_oci`) |
 | `make deploy` | **1b** | 推镜像 + 远程触发国内云上的 deploy |
 
@@ -233,19 +234,17 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 
 **Stage 0 / 1a** —— 校验,不部署。单一 `ci.yml`。
 
-当前 Stage 0 jobs:
-1. `check` —— `make check`,Linux x86_64。
-2. `build-test` —— `make build`,使用 Bazel disk/repository cache。
-
-Stage 1a 增加:
-3. `e2e` —— runner 后台起 `bazel run //crates/web-server:bin` → Playwright 打 `localhost`。
-4. `loadtest-smoke` —— Goose 30s 冒烟 against localhost。
+Stage 1a 在面向 `master` 的 PR 和推送到 `master` 时运行四项检查。
+1. `check` 在 Linux x86_64 上运行 `make check`。
+2. `build-test` 依次运行 `make build` 和 `make db-test`。
+3. `e2e` 安装 Chromium 并运行 `make e2e`。Playwright 在 `127.0.0.1:18765` 启动服务。
+4. `loadtest-smoke` 在临时本地端口运行 30 秒的 `make loadtest`，并上传 Goose 报告。
 
 Stage 0 起还有 `nightly.yml`:
 - `cargo audit`
 - `cargo deny check advisories`
 
-缓存:`actions/cache` 按 `Cargo.lock` 缓 `~/.cargo/registry` + `target/`;Bazel `--disk_cache`(RUNNER_TEMP)+ `--remote_cache` 到 BuildBuddy 免费档。
+`rust-cache` 缓存 Rust 依赖，`actions/cache` 保存固定版本的 Cargo 工具。Bazel 任务缓存 Bazelisk、磁盘构建结果和下载的外部仓库。
 
 并发:`concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`。
 

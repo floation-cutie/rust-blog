@@ -1,6 +1,6 @@
 # Rust Blog — Product Requirements & Technical Spec
 
-**Current status** · Stage 1a passes local reading tests. Remote GitHub Actions verification is pending. [Run and test locally](README.md)
+**Current status** · Stage 1a passes local reading tests. [Run and test locally](README.md) · [CI results](https://github.com/floation-cutie/rust-blog/actions/workflows/ci.yml)
 **Owner:** floation-cutie (sole maintainer)
 **Working directory:** `/home/cutie/Agent-Helper/rust-blog`
 **Target audience:** programmers worldwide, especially Rust developers
@@ -220,10 +220,11 @@ Install via `make hooks-install`. Bypass with `--no-verify` allowed for WIP comm
 | `make build` | 0 | `bazel build //...` + `bazel test //...` (`--config=ci`) |
 | `make build-local` | 0 | Same with `--config=dev` |
 | `make fbuild` | 0 | `fix` → `check` → `build` |
-| `make repin` | 0 | `CARGO_BAZEL_REPIN=1 bazel sync --only=blog_crates` |
+| `make repin` | 0 | `CARGO_BAZEL_REPIN=1 bazel mod show_repo @blog_crates` |
 | `make hooks-install` | 0 | install pre-commit + pre-push |
-| `make e2e` | 1a | start server in wrapper, `bazel test //e2e:playwright` |
-| `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- --report-file=loadtest.html` |
+| `make e2e` | 1a | Run `//e2e:playwright` with a server managed by Playwright |
+| `make db-test` | 1a | Test migrations and view counters in a temporary PostgreSQL 17 container |
+| `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- "$PWD/loadtest.html"` |
 | `make image` | **1b** | `bazel run //crates/web-server:image_push` (`rules_oci`) |
 | `make deploy` | **1b** | push image + remote-trigger deploy on 国内云 |
 
@@ -233,19 +234,17 @@ No `cytoderm-governance` Python module. No env-threading harness — solo dev ed
 
 **Stage 0 / 1a** — validation only, no deploy. Single `ci.yml`.
 
-Current Stage 0 jobs:
-1. `check` — `make check`, Linux x86_64.
-2. `build-test` — `make build` with Bazel disk/repository cache.
-
-Stage 1a adds:
-3. `e2e` — runner starts `bazel run //crates/web-server:bin` in background → Playwright against `localhost`.
-4. `loadtest-smoke` — Goose 30s smoke against `localhost`.
+Stage 1a runs four jobs on pull requests to `master` and pushes to `master`.
+1. `check` runs `make check` on Linux x86_64.
+2. `build-test` runs `make build` followed by `make db-test`.
+3. `e2e` installs Chromium and runs `make e2e`. Playwright starts the server on `127.0.0.1:18765`.
+4. `loadtest-smoke` runs `make loadtest` for 30 seconds on a temporary local port and uploads the Goose report.
 
 Also `nightly.yml` from Stage 0:
 - `cargo audit`
 - `cargo deny check advisories`
 
-Caches: `actions/cache` keyed on `Cargo.lock` for `~/.cargo/registry` + `target/`; Bazel `--disk_cache` (RUNNER_TEMP) + `--remote_cache` to BuildBuddy free tier.
+`rust-cache` caches Rust dependencies. `actions/cache` stores the pinned Cargo tools. Bazel jobs cache Bazelisk, the disk cache and downloaded repositories.
 
 Concurrency: `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`.
 
