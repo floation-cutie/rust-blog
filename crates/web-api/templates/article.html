@@ -53,6 +53,22 @@
       updatePosition();
       wide.addEventListener("change", placeContents);
       contents.addEventListener("toggle", revealCurrent);
+      document.addEventListener("click", event => {
+        if (!wide.matches && (event.target.closest("a") || !contents.contains(event.target))) {
+          contents.open = false;
+        }
+      });
+      contents.addEventListener("focusout", event => {
+        if (!wide.matches && event.relatedTarget && !contents.contains(event.relatedTarget)) {
+          contents.open = false;
+        }
+      });
+      contents.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !wide.matches) {
+          contents.open = false;
+          contents.querySelector("summary").focus();
+        }
+      });
       window.addEventListener("scroll", updatePosition, { passive: true });
       window.addEventListener("resize", updatePosition);
       new ResizeObserver(updatePosition).observe(article);

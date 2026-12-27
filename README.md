@@ -40,6 +40,9 @@ I changed a source file and ran the same build twice.
 
 Use `##` for sections and `###` for subsections. With two or more such headings,
 the build adds a linked table of contents that works without JavaScript.
+On wide screens it sits to the right of the article. With JavaScript enabled,
+it highlights the current section and estimates reading progress from the
+scroll position. On narrow screens, tap **Contents** to open the section list.
 
 Use unique slugs and at least one tag. Both accept lowercase ASCII letters,
 digits and single hyphens between words. Dates use `YYYY-MM-DD`. A duplicate

@@ -162,6 +162,31 @@ h1 { font-size: var(--title); }
   .toc ol { max-height: calc(100dvh - 7rem); overflow-y: auto; }
 }
 
+/* Without scripting the disclosure stays in flow so links never obscure the text. */
+@media (width < 64rem) {
+  .toc:has(.reading-progress) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc:has(.reading-progress) summary { padding-block: .7rem; }
+  .toc a { min-height: 44px; }
+  .toc:has(.reading-progress) ol {
+    position: absolute;
+    inset: 100% 0 auto;
+    margin: 0;
+    padding-block: .5rem;
+    max-height: 50dvh;
+    overflow-y: auto;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    box-shadow: 0 .5rem .75rem -.6rem rgb(0 0 0 / 20%);
+  }
+  .toc:has(.reading-progress) + .prose [id] { scroll-margin-top: 4rem; }
+}
+
 @media (max-width: 38rem) {
   header.shell { padding-block: 1.25rem .5rem; }
   header nav { width: 100%; gap: 1.25rem; }

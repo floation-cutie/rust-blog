@@ -91,6 +91,26 @@ test("contents tracks scrolling, short final sections and reverse scrolling", as
   await expect(progress).toHaveText("0% read");
 });
 
+test("phone contents follows the reader and clears the destination heading", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/posts/axum-state");
+  const summary = page.locator(".toc summary");
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect(summary).toBeInViewport();
+  await summary.click();
+  await page.getByRole("link", { name: "Sharing the catalog", exact: true }).click();
+  await expect(page.locator(".toc details")).toHaveJSProperty("open", false);
+  const heading = page.locator("#section-sharing-the-catalog");
+  await expect(heading).toBeInViewport();
+  const bar = await summary.boundingBox();
+  expect((await heading.boundingBox()).y).toBeGreaterThan(bar.y + bar.height);
+  await summary.click();
+  await expect(page.locator(".toc [aria-current]")).toHaveText("Sharing the catalog");
+  await page.keyboard.press("Escape");
+  await expect(summary).toBeFocused();
+  await expect(page.locator(".toc details")).toHaveJSProperty("open", false);
+});
+
 test("the centered reading column grows from phone to wide desktop", async ({ page }) => {
   await page.goto("/");
   let previousWidth = 0;
