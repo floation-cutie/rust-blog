@@ -64,8 +64,6 @@ header nav a[aria-current] { color: var(--ink); font-weight: 600; }
 /* Posts and tags */
 h1, h2, h3, h4 { color: var(--ink); font-weight: bold; line-height: 1.24; text-wrap: balance; }
 h1 { font-size: var(--title); }
-.section-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; margin-bottom: 1em; }
-.section-title small { font-size: var(--small); font-weight: 400; color: var(--muted); }
 .post-row + .post-row { margin-top: clamp(2.25rem, 4vw, 3.75rem); }
 .post-row h2 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.375rem); }
 .post-row h2 a { color: var(--ink); }
@@ -102,7 +100,8 @@ h1 { font-size: var(--title); }
 .archive li + li { margin-top: 1.25em; }
 .archive a { justify-self: start; text-wrap: balance; }
 .archive-tags { grid-column: 2; }
-.archive-tags span + span::before { content: "·" / ""; margin-inline: .35em .6em; }
+.archive-tags .selected { color: var(--ink); font-weight: bold; }
+.archive-tags span + span::before { content: "·" / ""; margin-inline: .35em .6em; color: var(--muted); font-weight: normal; }
 @media (max-width: 40rem) {
   .archive li { grid-template-columns: max-content 1fr; row-gap: .15em; }
   .archive a { grid-column: 1 / -1; grid-row: 2; }

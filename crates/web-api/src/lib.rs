@@ -51,7 +51,7 @@ pub fn router(
         .route("/", get(home))
         .route("/posts/{slug}", get(article))
         .route("/tags", get(tags))
-        .route("/tags/{tag}", get(tagged))
+        .route("/tags/{tag}", get(tags))
         .route("/about", get(async || page(About {})))
         .route("/rss.xml", get(feed))
         .route("/healthz", get(move || async move { status.health }))
@@ -68,8 +68,7 @@ pub fn router(
 #[derive(Template)]
 #[template(path = "index.html")]
 struct Index<'a> {
-    posts: Vec<&'a Post>,
-    tag: Option<&'a str>,
+    posts: &'a [Post],
 }
 
 #[derive(Template)]
@@ -81,8 +80,10 @@ struct Article<'a> {
 #[derive(Template)]
 #[template(path = "tags.html")]
 struct Tags<'a> {
-    posts: &'a [Post],
+    posts: Vec<&'a Post>,
     topics: Vec<Topic<'a>>,
+    total: usize,
+    tag: Option<&'a str>,
 }
 
 const TOPIC_DATE: &[time::format_description::BorrowedFormatItem<'static>] =
@@ -130,7 +131,7 @@ fn error_page(status: StatusCode) -> Response {
 }
 
 async fn home(State(site): State<Site>) -> Response {
-    page(Index { posts: site.app.list_posts().iter().collect(), tag: None })
+    page(Index { posts: site.app.list_posts() })
 }
 
 async fn article(State(site): State<Site>, Path(slug): Path<String>) -> Response {
@@ -140,16 +141,17 @@ async fn article(State(site): State<Site>, Path(slug): Path<String>) -> Response
     }
 }
 
-async fn tags(State(site): State<Site>) -> Response {
-    page(Tags { posts: site.app.list_posts(), topics: site.app.topics() })
-}
-
-async fn tagged(State(site): State<Site>, Path(tag): Path<String>) -> Response {
-    let posts = site.app.list_posts_by_tag(&tag);
-    if posts.is_empty() {
+async fn tags(State(site): State<Site>, tag: Option<Path<String>>) -> Response {
+    let tag = tag.as_ref().map(|Path(name)| name.as_str());
+    let catalog = site.app.list_posts();
+    let posts = match tag {
+        Some(name) => site.app.list_posts_by_tag(name),
+        None => catalog.iter().collect(),
+    };
+    if tag.is_some() && posts.is_empty() {
         return error_page(StatusCode::NOT_FOUND);
     }
-    page(Index { posts, tag: Some(&tag) })
+    page(Tags { posts, topics: site.app.topics(), total: catalog.len(), tag })
 }
 
 async fn metrics_text(State(site): State<Site>) -> Response {

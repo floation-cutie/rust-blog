@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Tags · Wesley’s Notes{% endblock %}
-{% block tags_active %}aria-current="page"{% endblock %}
+{% block title %}{% if let Some(name) = tag %}{{ name|capitalize }} · {% endif %}Tags · Wesley’s Notes{% endblock %}
+{% block tags_active %}aria-current="{% if tag.is_some() %}location{% else %}page{% endif %}"{% endblock %}
 {% block body %}
-  <h1>Tags</h1>
+  <h1>Tags{% if let Some(name) = tag %}<span class="sr-only"> · Posts tagged {{ name|capitalize }}</span>{% endif %}</h1>
   {% if posts.is_empty() %}
     <p class="mt-6">No posts published yet.</p>
   {% else %}
     <nav aria-label="Filter by tag">
       <ul class="topic-links">
-        <li><a href="/tags" aria-current="page">All <span>({{ posts.len() }})</span></a></li>
+        <li><a href="/tags" {% if tag.is_none() %}aria-current="page"{% endif %}>All <span>({{ total }})</span></a></li>
         {% for topic in topics %}
         <li>
-          <a href="/tags/{{ topic.label }}">
+          <a href="/tags/{{ topic.label }}" {% if tag == Some(topic.label) %}aria-current="page"{% endif %}>
             {{ topic.label|capitalize }} <span>({{ topic.count }})</span>
           </a>
         </li>
@@ -25,7 +25,7 @@
         <a href="/posts/{{ post.slug() }}">{{ post.title() }}</a>
         <span class="archive-tags">
           {% for label in post.tags() %}
-          <span>{{ label|capitalize }}</span>
+          <span {% if tag == Some(label.as_str()) %}class="selected"{% endif %}>{{ label|capitalize }}</span>
           {% endfor %}
         </span>
       </li>

@@ -30,14 +30,14 @@ for (const [mode, width, javaScriptEnabled] of [
       await expect(page).toHaveURL(/\/tags\/rust$/);
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Posts tagged Rust");
       await expect(page.locator('a[href="/posts/bazel-inputs"]')).toHaveCount(0);
-      await page.locator('h2 a[href="/posts/markdown-pipeline"]').click();
+      await page.locator('.archive a[href="/posts/markdown-pipeline"]').click();
       await expect(page.locator("article")).toContainText("content.index.bin");
       await page.getByRole("link", { name: "All posts" }).click();
       await expect(page).toHaveURL("/");
       await page.getByRole("link", { name: "Tags", exact: true }).click();
       await page.getByRole("link", { name: /^Bazel \(\d+\)$/ }).click();
       await expect(page).toHaveURL(/\/tags\/bazel$/);
-      await page.locator('h2 a[href="/posts/bazel-inputs"]').click();
+      await page.locator('.archive a[href="/posts/bazel-inputs"]').click();
       await expect(page.locator("article")).toContainText("bazel aquery");
     });
 
@@ -67,25 +67,33 @@ test("All lists every post once and filters preserve catalog order", async ({ pa
     };
   }));
   await page.goto("/tags");
-  const archive = await page.locator(".archive li").evaluateAll(rows => rows.map(row => {
+  const readArchive = () => page.locator(".archive li").evaluateAll(rows => rows.map(row => {
     const title = row.querySelector("a");
     return {
       date: row.querySelector("time").dateTime, path: title.pathname, title: title.textContent,
       tags: Array.from(row.querySelectorAll(".archive-tags span"), tag => tag.textContent),
     };
   }));
-  expect(archive).toEqual(catalog);
+  expect(await readArchive()).toEqual(catalog);
   const filters = page.getByRole("navigation", { name: "Filter by tag" });
-  await expect(filters.locator("[aria-current]")).toHaveText(`All (${catalog.length})`);
-  for (const tag of new Set(catalog.flatMap(post => post.tags))) {
+  const current = filters.locator('[aria-current="page"]');
+  const labels = new Set(catalog.flatMap(post => post.tags));
+  await expect(filters.getByRole("link")).toHaveCount(labels.size + 1);
+  await expect(current).toHaveText(`All (${catalog.length})`);
+  for (const tag of labels) {
     const matches = catalog.filter(post => post.tags.includes(tag));
     const path = "/tags/" + tag.toLowerCase();
-    await expect(filters.locator(`a[href="${path}"]`)).toHaveText(`${tag} (${matches.length})`);
-    await page.goto(path);
-    const paths = await page.locator(".post-row h2 a").evaluateAll(links => links.map(a => a.pathname));
-    expect(paths, tag).toEqual(matches.map(post => post.path));
-    await page.goto("/tags");
+    const link = filters.locator(`a[href="${path}"]`);
+    await expect(link).toHaveText(`${tag} (${matches.length})`);
+    await link.click();
+    await expect(page).toHaveURL(path);
+    await expect(current).toHaveAttribute("href", path);
+    await expect(filters.locator('a[href="/tags"]')).toHaveText(`All (${catalog.length})`);
+    expect(await readArchive(), tag).toEqual(matches);
   }
+  await filters.locator('a[href="/tags"]').click();
+  await expect(page).toHaveURL("/tags");
+  expect(await readArchive()).toEqual(catalog);
 });
 
 test("contents stays beside the article and folds away on small screens", async ({ page }) => {

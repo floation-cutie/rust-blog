@@ -1,16 +1,7 @@
 {% extends "base.html" %}
-{% block title %}{% if let Some(name) = tag %}{{ name|capitalize }} · {% endif %}Wesley’s Notes{% endblock %}
-{% block home_active %}{% if tag.is_none() %}aria-current="page"{% endif %}{% endblock %}
-{% block tags_active %}{% if tag.is_some() %}aria-current="location"{% endif %}{% endblock %}
+{% block home_active %}aria-current="page"{% endblock %}
 {% block body %}
-  {% if let Some(name) = tag %}
-    <h1 class="section-title">
-      <span><span class="sr-only">Posts tagged </span>{{ name|capitalize }}</span>
-      <small>{{ posts.len() }} {% if posts.len() == 1 %}post{% else %}posts{% endif %}</small>
-    </h1>
-  {% else %}
-    <h1 class="sr-only">Latest posts</h1>
-  {% endif %}
+  <h1 class="sr-only">Latest posts</h1>
   <ul class="posts">
     {% for post in posts %}
     <li class="post-row">
@@ -23,7 +14,4 @@
     </li>
     {% endfor %}
   </ul>
-  {% if tag.is_some() %}
-    <a class="back" href="/tags"><span aria-hidden="true">←</span> All tags</a>
-  {% endif %}
 {% endblock %}
