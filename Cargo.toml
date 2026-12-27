@@ -24,6 +24,15 @@ license = "MIT"
 authors = ["floation-cutie"]
 
 [workspace.dependencies]
+anyhow = "1"
+bincode-next = { version = "3.2", default-features = false, features = [
+  "std",
+  "serde",
+] }
+comrak = { version = "1.4", default-features = false, features = [
+  "syntect-fancy",
+] }
+gray_matter = "0.3"
 serde = { version = "1", features = ["derive"] }
 time = { version = "0.3", features = ["formatting", "macros", "parsing"] }
 rust-blog-application = { path = "crates/application" }

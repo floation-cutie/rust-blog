@@ -6,6 +6,13 @@ rust_library(
     crate_name = "rust_blog_content_build",
     edition = "2024",
     visibility = ["//visibility:public"],
+    deps = [
+        "//crates/domain",
+        "@blog_crates//:anyhow",
+        "@blog_crates//:bincode-next",
+        "@blog_crates//:comrak",
+        "@blog_crates//:gray_matter",
+    ],
 )
 
 rust_binary(
@@ -13,7 +20,11 @@ rust_binary(
     srcs = ["src/main.rs"],
     crate_name = "rust_blog_content_build_bin",
     edition = "2024",
-    deps = [":content_build_lib"],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":content_build_lib",
+        "@blog_crates//:anyhow",
+    ],
 )
 
 rust_test(

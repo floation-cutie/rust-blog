@@ -7,3 +7,8 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+anyhow.workspace = true
+bincode-next.workspace = true
+comrak.workspace = true
+gray_matter.workspace = true
+rust-blog-domain.workspace = true
