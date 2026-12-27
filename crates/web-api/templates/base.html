@@ -13,7 +13,7 @@
   </script>
   <link rel="stylesheet" href="/static/blog.css">
 </head>
-<body class="min-h-screen flex flex-col" id="top">
+<body id="top">
   <a class="skip sr-only focus:not-sr-only" href="#main">Skip to content</a>
   <header class="shell flex flex-wrap justify-between items-center">
     <a class="brand inline-flex items-center" href="/">
@@ -35,7 +35,7 @@
       </button>
     </nav>
   </header>
-  <main id="main" class="shell flex-1">{% block body %}{% endblock %}</main>
+  <main id="main" class="shell">{% block body %}{% endblock %}</main>
   <footer class="shell flex flex-wrap items-center">
     <span>© Wesley</span>
     <a href="/rss.xml" aria-label="RSS feed">RSS</a>

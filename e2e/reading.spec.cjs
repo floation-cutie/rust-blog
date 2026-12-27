@@ -56,17 +56,24 @@ for (const [mode, width, javaScriptEnabled] of [
   });
 }
 
-test("posts and the cat header share one centered column", async ({ page }) => {
+test("the centered reading column grows from phone to wide desktop", async ({ page }) => {
   await page.goto("/");
-  for (const width of [320, 390, 768, 1440, 1920]) {
+  let previousWidth = 0;
+  for (const width of [320, 390, 768, 1024, 1440, 1840]) {
     await page.setViewportSize({ width, height: 900 });
     const posts = await page.locator(".posts").boundingBox();
     const cat = await page.locator(".brand svg").boundingBox();
+    const footer = await page.locator("footer").boundingBox();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     expect(Math.abs(posts.x * 2 + posts.width - width)).toBeLessThan(1);
-    expect(posts.width).toBeLessThanOrEqual(800);
+    expect(posts.width).toBeGreaterThan(previousWidth);
+    expect(posts.width / width).toBeGreaterThan(0.65);
+    expect(posts.x).toBeGreaterThanOrEqual(16);
+    previousWidth = posts.width;
     expect(cat.x).toBeCloseTo(posts.x, 0);
     expect(cat.width).toBeLessThanOrEqual(36);
+    expect(footer.x).toBeCloseTo(posts.x, 0);
+    expect(footer.y - (posts.y + posts.height)).toBeLessThan(100);
   }
   await page.locator('.posts a[href="/tags/rust"]').first().click();
   await expect(page).toHaveURL(/\/tags\/rust$/);
