@@ -38,6 +38,7 @@ bincode-next = { version = "3.2", default-features = false, features = [
 comrak = { version = "1.4", default-features = false, features = [
   "syntect-fancy",
 ] }
+figment = { version = "0.10", features = ["env"] }
 gray_matter = "0.3"
 prometheus = { version = "0.14", default-features = false }
 serde = { version = "1", features = ["derive"] }
@@ -50,6 +51,7 @@ tokio = { version = "1", features = [
 ] }
 tower-http = { version = "0.6", features = ["trace"] }
 tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json"] }
 rust-blog-application = { path = "crates/application" }
 rust-blog-domain = { path = "crates/domain" }
 rust-blog-ports = { path = "crates/ports" }

@@ -6,15 +6,37 @@ rust_library(
     crate_name = "rust_blog_web_server",
     edition = "2024",
     visibility = ["//visibility:public"],
-    deps = ["//crates/web-api:web_api"],
+    deps = [
+        "//crates/application",
+        "//crates/domain",
+        "//crates/ports",
+        "//crates/web-api:web_api",
+        "@blog_crates//:anyhow",
+        "@blog_crates//:axum",
+        "@blog_crates//:bincode-next",
+        "@blog_crates//:figment",
+        "@blog_crates//:serde",
+        "@blog_crates//:tokio",
+        "@blog_crates//:tracing",
+    ],
 )
 
 rust_binary(
     name = "bin",
     srcs = ["src/main.rs"],
     crate_name = "rust_blog_web_server_bin",
+    data = [
+        "//content:published",
+        "//frontend:style",
+    ],
     edition = "2024",
-    deps = [":web_server_lib"],
+    visibility = ["//visibility:public"],
+    deps = [
+        ":web_server_lib",
+        "@blog_crates//:anyhow",
+        "@blog_crates//:tokio",
+        "@blog_crates//:tracing-subscriber",
+    ],
 )
 
 rust_test(

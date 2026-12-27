@@ -10,22 +10,10 @@ use axum::{
     routing::get,
 };
 use prometheus::{IntCounterVec, IntGauge, Opts, Registry, TextEncoder};
-use rust_blog_application::{APP_NAME, BlogApplication};
+use rust_blog_application::BlogApplication;
 use rust_blog_domain::Post;
 use time::format_description::well_known::Rfc2822;
 use tower_http::trace::TraceLayer;
-
-pub const HEALTH_PATH: &str = "/healthz";
-
-#[must_use]
-pub fn healthz() -> &'static str {
-    "ok"
-}
-
-#[must_use]
-pub fn service_name() -> &'static str {
-    APP_NAME
-}
 
 #[derive(Clone)]
 struct Site {
