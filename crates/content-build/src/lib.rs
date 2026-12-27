@@ -67,7 +67,7 @@ fn contents(root: Node<'_>) -> Result<String> {
         return Ok(String::new());
     }
     Ok(format!(
-        r#"<nav aria-label="Contents" class="toc"><details open>
+        r#"<nav aria-label="Contents" class="toc"><details>
 <summary>Contents</summary><ol>{links}</ol>
 </details></nav>
 "#

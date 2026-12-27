@@ -34,7 +34,6 @@ async fn pages_escape_metadata_and_render_compiled_html() {
     server.get("/tags/rust").await.assert_text_contains("/posts/sample");
     server.get("/tags").await.assert_text_contains("/tags/rust");
     server.get("/static/blog.css").await.assert_text("body{}");
-    server.get("/static/ridge.webp").await.assert_header(CONTENT_TYPE, "image/webp");
     for path in ["/posts/missing", "/tags/missing", "/missing"] {
         server.get(path).await.assert_status_not_found();
     }

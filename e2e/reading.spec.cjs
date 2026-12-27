@@ -17,8 +17,8 @@ for (const [mode, width, javaScriptEnabled] of [
       const dates = await page.locator(".posts time").evaluateAll(nodes => nodes.map(node => node.dateTime));
       expect(dates).toEqual([...dates].sort().reverse());
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
-      await expect(page.locator(".masthead")).toHaveCSS("width", width + "px");
-      await expect(page.locator('aside a[href="/tags/rust"]')).toContainText("#rust");
+      await expect(page.locator(".brand svg")).toBeVisible();
+      await expect(posts.first()).toBeInViewport();
       await expect(page.locator("#theme")).toBeVisible({ visible: javaScriptEnabled });
       await page.locator('h2 a[href="/posts/axum-state"]').click();
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Axum");
@@ -44,35 +44,34 @@ for (const [mode, width, javaScriptEnabled] of [
       await page.goto("/posts/axum-state");
       const contents = page.getByRole("navigation", { name: "Contents" });
       const section = page.locator("#section-sharing-the-catalog");
+      await expect(contents.locator("details")).toHaveJSProperty("open", false);
+      await contents.locator("summary").click();
       await contents.getByRole("link", { name: "Sharing the catalog" }).click();
       await expect(page).toHaveURL(/#section-sharing-the-catalog$/);
       await expect(section).toBeInViewport();
       await page.reload();
       await expect(section).toBeInViewport();
-      if (width >= 1200) await expect(contents).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     });
   });
 }
 
-test("the archive uses wide windows and stacks below the posts on phones", async ({ page }) => {
+test("posts and the cat header share one centered column", async ({ page }) => {
   await page.goto("/");
-  for (const width of [320, 768, 1440, 1920]) {
+  for (const width of [320, 390, 768, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const posts = await page.locator(".posts").boundingBox();
-    const sidebar = await page.locator("aside").boundingBox();
-    const main = await page.locator("main").boundingBox();
+    const cat = await page.locator(".brand svg").boundingBox();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    expect(Math.abs(main.x * 2 + main.width - width)).toBeLessThan(1);
-    if (width === 320) {
-      expect(sidebar.y).toBeGreaterThanOrEqual(posts.y + posts.height);
-    } else {
-      expect(sidebar.x).toBeGreaterThan(posts.x + posts.width);
-      if (width >= 1440) expect(main.width).toBeGreaterThan(1100);
-    }
+    expect(Math.abs(posts.x * 2 + posts.width - width)).toBeLessThan(1);
+    expect(posts.width).toBeLessThanOrEqual(800);
+    expect(cat.x).toBeCloseTo(posts.x, 0);
+    expect(cat.width).toBeLessThanOrEqual(36);
   }
-  await page.locator('aside a[href="/tags/rust"]').click();
+  await page.locator('.posts a[href="/tags/rust"]').first().click();
   await expect(page).toHaveURL(/\/tags\/rust$/);
+  await page.getByRole("link", { name: "Wesley’s Notes" }).click();
+  await expect(page).toHaveURL("/");
 });
 
 test("theme persists across navigation and 404 pages link home", async ({ page }) => {
@@ -99,12 +98,14 @@ test("RSS is well-formed and links to the same posts", async ({ page, request })
     return Array.from(doc.querySelectorAll('rss[version="2.0"] > channel > item'), item => ({
       title: item.querySelector("title").textContent,
       url: item.querySelector("link").textContent,
+      tags: Array.from(item.querySelectorAll("category"), tag => tag.textContent),
       date: new Date(item.querySelector("pubDate").textContent).toISOString().slice(0, 10),
     }));
   }, await response.text());
   const expected = await page.locator(".post-row").evaluateAll(rows => rows.slice(0, 20).map(row => ({
     title: row.querySelector("h2 a").textContent,
     url: row.querySelector("h2 a").href,
+    tags: Array.from(row.querySelectorAll('.meta a'), tag => tag.textContent.slice(1)),
     date: row.querySelector("time").dateTime,
   })));
   expect(feed).toEqual(expected);
