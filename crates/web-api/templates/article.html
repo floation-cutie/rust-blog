@@ -52,7 +52,8 @@
       placeContents();
       updatePosition();
       wide.addEventListener("change", placeContents);
-      contents.addEventListener("toggle", revealCurrent);
+      // Opening the list or shrinking the window can hide an unchanged selection.
+      new ResizeObserver(revealCurrent).observe(list);
       document.addEventListener("click", event => {
         if (!wide.matches && (event.target.closest("a") || !contents.contains(event.target))) {
           contents.open = false;

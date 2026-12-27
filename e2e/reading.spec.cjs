@@ -86,6 +86,9 @@ test("contents tracks scrolling, short final sections and reverse scrolling", as
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(active).toHaveText("Publishing a new version");
   await expect(progress).toHaveText("100% read");
+  await page.setViewportSize({ width: 1024, height: 205 });
+  await page.locator("#section-publishing-a-new-version").evaluate(el => el.scrollIntoView());
+  await expect(active).toBeInViewport({ ratio: 0.99 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(active).toHaveText("The cost of a clone");
   await expect(progress).toHaveText("0% read");
