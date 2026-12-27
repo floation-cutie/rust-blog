@@ -20,7 +20,9 @@ for (const [mode, width, javaScriptEnabled] of [
       await expect(page.locator(".brand svg")).toBeVisible();
       await expect(posts.first()).toBeInViewport();
       await expect(page.locator("#theme")).toBeVisible({ visible: javaScriptEnabled });
-      await page.getByRole("link", { name: /Read more.*Axum/ }).click();
+      const readAxum = page.locator('.more[href="/posts/axum-state"]');
+      await expect(readAxum).toHaveAccessibleName(/Read more.*Axum/);
+      await readAxum.click();
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Axum");
       await expect(page.locator("article .prose")).toContainText("shared ownership");
       await expect(page.locator("pre code span").first()).toBeVisible();
