@@ -12,7 +12,7 @@
         {% for topic in topics %}
         <li>
           <a href="/tags/{{ topic.label }}">
-            {{ topic.label|capitalize }} <span>({{ topic.posts.len() }})</span>
+            {{ topic.label|capitalize }} <span>({{ topic.count }})</span>
           </a>
         </li>
         {% endfor %}

@@ -12,7 +12,7 @@ pub struct BlogStatus {
 
 pub struct Topic<'a> {
     pub label: &'a str,
-    pub posts: Vec<&'a Post>,
+    pub count: usize,
 }
 
 #[derive(Clone)]
@@ -42,18 +42,18 @@ impl BlogApplication {
         self.posts.list_posts_by_tag(tag)
     }
 
-    /// List the most common topics first, retaining catalog order within each topic.
+    /// Count each published post once per tag, most common topics first.
     pub fn topics(&self) -> Vec<Topic<'_>> {
-        let mut groups = BTreeMap::<&str, Vec<&Post>>::new();
+        let mut counts = BTreeMap::<&str, usize>::new();
         for post in self.list_posts() {
             for tag in post.tags() {
-                groups.entry(tag).or_default().push(post);
+                *counts.entry(tag).or_default() += 1;
             }
         }
         let mut topics: Vec<_> =
-            groups.into_iter().map(|(label, posts)| Topic { label, posts }).collect();
-        // Stable sorting preserves alphabetical order for equally sized groups.
-        topics.sort_by_key(|topic| Reverse(topic.posts.len()));
+            counts.into_iter().map(|(label, count)| Topic { label, count }).collect();
+        // Stable sorting preserves alphabetical order for ties.
+        topics.sort_by_key(|topic| Reverse(topic.count));
         topics
     }
 
@@ -93,7 +93,7 @@ mod tests {
     }
 
     #[test]
-    fn topics_share_posts_and_preserve_publication_order() {
+    fn topic_counts_include_shared_posts_and_break_ties_alphabetically() {
         let newer = Post::new(
             rust_blog_domain::PostMetadata {
                 slug: "state".into(),
@@ -106,14 +106,10 @@ mod tests {
         )
         .unwrap();
         let app = BlogApplication::new(Catalog(vec![newer, rust_blog_testkit::sample_post()]));
-        let groups: Vec<_> = app
-            .topics()
-            .into_iter()
-            .map(|topic| (topic.label, topic.posts.into_iter().map(Post::slug).collect::<Vec<_>>()))
-            .collect();
-        assert_eq!(
-            groups,
-            [("rust", vec!["state", "sample"]), ("axum", vec!["state"]), ("web", vec!["sample"])]
-        );
+        let counts: Vec<_> =
+            app.topics().into_iter().map(|topic| (topic.label, topic.count)).collect();
+        assert_eq!(counts, [("rust", 2), ("axum", 1), ("web", 1)]);
+        let rust: Vec<_> = app.list_posts_by_tag("rust").into_iter().map(Post::slug).collect();
+        assert_eq!(rust, ["state", "sample"]);
     }
 }
