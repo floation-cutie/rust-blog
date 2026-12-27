@@ -81,6 +81,41 @@ test("the centered reading column grows from phone to wide desktop", async ({ pa
   await expect(page).toHaveURL("/");
 });
 
+test("every reading route reflows and preserves readable type", async ({ page }) => {
+  await page.goto("/");
+  const routes = await page.locator('.posts h2 a, .meta a').evaluateAll(
+    links => links.map(link => link.pathname),
+  );
+  for (const path of new Set(["/", "/tags", "/about", "/missing", ...routes])) {
+    const response = await page.goto(path);
+    expect(response.status(), path).toBe(path === "/missing" ? 404 : 200);
+    for (const width of [320, 390, 768, 1024, 1440, 1840]) {
+      await page.setViewportSize({ width, height: 900 });
+      const label = `${path} at ${width}px`;
+      const layout = await page.evaluate(() => {
+        const size = el => parseFloat(getComputedStyle(el).fontSize);
+        const sizes = selector => Array.from(document.querySelectorAll(selector), size);
+        const brand = document.querySelector(".brand");
+        const heading = document.querySelector("main h1:not(.sr-only), main h2");
+        const paragraph = document.querySelector(".prose p");
+        return {
+          width: document.documentElement.scrollWidth,
+          offset: heading.getBoundingClientRect().left - brand.getBoundingClientRect().left,
+          bodySizes: sizes(".post-row p, .prose p"),
+          codeSizes: sizes(".prose pre code"),
+          lineEm: paragraph && paragraph.getBoundingClientRect().width / size(paragraph),
+        };
+      });
+      expect(layout.width, label).toBe(width);
+      expect(Math.abs(layout.offset), label).toBeLessThan(1);
+      const minText = width >= 1440 ? 21 : 18;
+      for (const size of layout.bodySizes) expect(size, label).toBeGreaterThanOrEqual(minText);
+      for (const size of layout.codeSizes) expect(size, label).toBeGreaterThanOrEqual(16);
+      if (layout.lineEm) expect(layout.lineEm, label).toBeLessThanOrEqual(40);
+    }
+  }
+});
+
 test("theme persists across navigation and 404 pages link home", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
