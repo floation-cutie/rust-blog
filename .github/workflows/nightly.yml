@@ -4,19 +4,39 @@ on:
   schedule:
     - cron: "17 20 * * *"
   workflow_dispatch:
+  pull_request:
+    branches: [master]
+    paths:
+      - .github/workflows/nightly.yml
+
+permissions:
+  contents: read
 
 jobs:
-  security:
+  audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.96.0
       - uses: Swatinem/rust-cache@v2
-      - name: Install security tools
-        run: cargo install cargo-audit cargo-deny --locked
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --version 0.23.0 --locked
       - name: Cargo audit
         run: cargo audit
+
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Cargo deny advisories
-        run: cargo deny check advisories
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          rust-version: "1.96.0"
+          arguments: "" # The Action defaults to --all-features. Keep the project defaults.
+          command: check advisories
