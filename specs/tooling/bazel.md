@@ -356,7 +356,7 @@ bazel_dep(name = "aspect_rules_lint", version = "2.5.2")
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
 rust.toolchain(
     edition = "2024",
-    versions = ["1.94.1"],
+    versions = ["1.96.0"],
 )
 use_repo(rust, "rust_toolchains")
 

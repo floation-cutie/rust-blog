@@ -77,7 +77,7 @@
 | Bazel | **8.6.0** | `.bazelversion` |
 | `rules_rust` | **0.69.0** | 与 cytoderm-foundation 一致;有空再升 0.70+ |
 | Crate 拉取 | **`@rules_rust//crate_universe`** | 见 §4.1.1 |
-| Rust toolchain | edition **2024**、version **1.94.1** | `MODULE.bazel` 与 `Cargo.toml` 同时固定 |
+| Rust toolchain | edition **2024**、version **1.96.0** | `MODULE.bazel` 与 `Cargo.toml` 同时固定 |
 | BUILD 文件名 | **`BUILD.bazel`** | foundation 约定 |
 | `aspect_rules_js` + pnpm | Tailwind CLI + Playwright | Stage 1a 起 |
 | `rules_lint` | clippy + buildifier | Stage 0 起 |
@@ -105,7 +105,7 @@ v0.3 选了 `rules_rs`。v0.4 改回 `@rules_rust//crate_universe`。实证数�
 ```starlark
 bazel_dep(name = "rules_rust", version = "0.69.0")
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
-rust.toolchain(edition = "2024", versions = ["1.94.1"])
+rust.toolchain(edition = "2024", versions = ["1.96.0"])
 use_repo(rust, "rust_toolchains")
 register_toolchains("@rust_toolchains//:all")
 
@@ -127,7 +127,7 @@ use_repo(crate, "blog_crates")
 
 #### 4.1.2 Cargo workspace
 - `resolver = "2"`。
-- `[workspace.package]`:`edition = "2024"`、`rust-version = "1.94.1"`、`license = "MIT"`。
+- `[workspace.package]`:`edition = "2024"`、`rust-version = "1.96.0"`、`license = "MIT"`。
 - `[workspace.dependencies]` 集中版本;成员用 `dep.workspace = true`。
 - `[profile.dev] debug = "line-tables-only"`(保留 file:line backtrace,`target/` 减 50–70%)。
 - `[profile.release]` 默认 + `lto = "thin"`、`codegen-units = 1`、`strip = "symbols"`。
@@ -393,7 +393,7 @@ rust-blog/
 
 scaffold 阶段已经完成。Stage 0 交付了 Stage 1a 可以继续往上搭的 monorepo 外壳:
 
-- [x] Bazel/Cargo workspace:edition 2024、Rust 1.94.1、`rules_rust 0.69.0`、`crate_universe`、`aspect_rules_js`、`aspect_rules_lint`、`buildifier_prebuilt`、`bazel_lib`。
+- [x] Bazel/Cargo workspace:edition 2024、Rust 1.96.0、`rules_rust 0.69.0`、`crate_universe`、`aspect_rules_js`、`aspect_rules_lint`、`buildifier_prebuilt`、`bazel_lib`。
 - [x] 根 `BUILD.bazel`、各 crate 的 `BUILD.bazel`、`bazel/rust/cargo-bazel-lock.json`。
 - [x] crate 骨架:`domain`、`ports`、`application`、`web-api`、`web-server`、`worker`、`content-build`、`loadtest`、`testkit`、`tooling/blog`、`adapters/{postgres,sqlite,redis,object-store}`。
 - [x] Cargo 与 Bazel 中已经体现六边形依赖方向:内圈 crate 不依赖 HTTP、SQL 或运行态 adapter。
@@ -542,7 +542,7 @@ Stage 1b 净支出估算:¥30–60/月(国内云轻量小规格 + 域名年费�
 ## 12. 从 `cytoderm-foundation` 借了什么(没借什么)
 
 **借了:**
-- Bazel 8.6.0、rules_rust 0.69.0、Rust 1.94.1 edition 2024、`BUILD.bazel` 命名。
+- Bazel 8.6.0、rules_rust 0.69.0、Rust 1.96.0 edition 2024、`BUILD.bazel` 命名。
 - `@rules_rust//crate_universe` + 提交 `cargo-bazel-lock.json`。
 - Makefile 入口(`fix` / `check` / `build` / `fbuild`)。
 - pre-commit + pre-push 两阶段策略,本地 hook 放 `.ci/hooks/`。
