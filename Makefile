@@ -1,4 +1,4 @@
-.PHONY: help fix check build build-local fbuild repin hooks-install browser-install e2e loadtest image deploy
+.PHONY: help fix check build build-local fbuild repin hooks-install browser-install e2e db-test loadtest image deploy
 
 BAZEL ?= bazel
 CARGO ?= cargo
@@ -17,6 +17,7 @@ help:
 	@printf "  make hooks-install  Install pre-commit and pre-push hooks.\n"
 	@printf "  make browser-install Install the Chromium shell for Playwright.\n"
 	@printf "  make e2e            Test the reading flow in Chromium.\n"
+	@printf "  make db-test        Test PostgreSQL migrations with Docker.\n"
 
 fix:
 	$(CARGO) fmt --all
@@ -57,6 +58,10 @@ browser-install:
 
 e2e:
 	$(BAZEL_CMD) test --nocache_test_results --test_output=errors --test_env=HOME --test_env=PLAYWRIGHT_BROWSERS_PATH //e2e:playwright
+
+db-test:
+	DOCKER_HOST="$${DOCKER_HOST:-$$(docker context inspect --format '{{.Endpoints.docker.Host}}')}" \
+	$(BAZEL_CMD) test --nocache_test_results --test_output=errors --test_env=DOCKER_HOST --test_arg=--ignored //crates/adapters/postgres:integration_tests
 
 loadtest:
 	$(BAZEL_CMD) run //crates/loadtest:goose_bin -- --report-file=loadtest.html
