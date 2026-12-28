@@ -1,6 +1,6 @@
 # Rust Blog — Product Requirements & Technical Spec
 
-**Current status** · Stage 1b steps 4–5 pass local checks. SWR publishing, host pull and private delivery still need verification on Flexus L. [Private release guide](ops/deploy/README.md) · [Run locally](README.md)
+**Current status** · Stage 1b step 4 verified on Flexus L. Step 5 still needs an automatic update from a new master commit. [Private release guide](ops/deploy/README.md) · [Run locally](README.md)
 **Owner:** floation-cutie (sole maintainer)
 **Working directory:** `/home/cutie/Agent-Helper/rust-blog`
 **Target audience:** programmers worldwide, especially Rust developers
@@ -254,12 +254,12 @@ Also `nightly.yml` from Stage 0:
 
 Concurrency: `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`.
 
-**Stage 1b** uses `image-and-deploy.yml` after `ci.yml` completes. Publishing requires `SWR_PUBLISH_ENABLED=true`. Private deployment also requires `PRIVATE_DEPLOY_ENABLED=true` and a digest from the successful publishing job. Both switches default to off.
+**Stage 1b** uses `image-and-deploy.yml` after `ci.yml` completes. Publishing requires `SWR_PUBLISH_ENABLED=true`. For the private preview enable the host's `rust-blog-poll.timer` after a verified manual release. Leave `PRIVATE_DEPLOY_ENABLED` unset. That switch enables the alternative SSH receiver. Choose only one deployment method.
 
 1. **Select the commit.** Require a successful [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) for a push to this repository’s `master`. All four jobs above must pass. Check out that run’s `head_sha`. PRs and manual CI runs cannot publish images or deploy.
 2. **Package and test.** Run `make image-test` for Linux/amd64. The image includes the binary, runtime libraries, `content/published_posts/` (index and HTML) and `frontend/blog.css`. The checks in §4.10 run as a non-root user with a read-only filesystem, no mounts and no database.
 3. **Publish once.** Push the tested image with `//crates/web-server:image_push` to [private SWR](https://support.huaweicloud.com/usermanual-swr/swr_01_0011.html). Record the commit SHA and immutable image digest. Give CI push access and the host pull-only access.
-4. **Deploy and recover.** Serialize deployments separately from CI. Check the current tip of `master` before SSH and on the host. The host fast-forwards to the requested commit. `make deploy` pulls the recorded digest, rechecks the tip and applies the release on loopback with `docker compose up -d`. Verify the running image and repeat the HTTPS smoke tests. On failure restore the previous digest and filing number and verify them again. If the first release fails, keep the site offline. Public access requires the checks in §7.
+4. **Deploy and recover.** Serialize deployments separately from CI. The host checks the public Actions run and SWR push step for the current `master` commit, resolves the commit tag in the verified private repository and pulls by digest. Recheck the tip before switching images. Keep the host scripts and loopback Compose configuration fixed. Verify the running image and repeat the HTTPS smoke tests. On failure restore the previous digest and filing number and verify them again. If the first release fails, keep the site offline. Public access requires the checks in §7.
 
 **Stage 2+** adds `release.yml` on tag push if/when we cut versioned releases.
 
@@ -490,7 +490,7 @@ Allow about two weeks of engineering time. Start domain and filing work in paral
 - [x] **1. Specification.** Select Flexus L and SWR (Q1), defer production Postgres (Q2) and define the release checks in both specs.
 - [x] **2. Runtime.** Configure the bind address and public origin. Test local defaults and production RSS links (§4.10).
 - [x] **3. Container.** Add the Bazel OCI targets and prove the Linux image passes the standalone smoke tests without PostgreSQL.
-- [ ] **4. Infrastructure.** Verify CI push and host pull against private SWR. The opt-in publishing job and private Compose deployment are implemented. `make deploy-test` checks first-release failure and recovery to the previous digest over HTTPS.
+- [x] **4. Infrastructure.** Verified the [CI publication](https://github.com/floation-cutie/rust-blog/actions/runs/52280170522) of `e8f89ab`, private SWR pull by digest and loopback HTTPS on Flexus L. `make deploy-test` checks first-release failure and recovery to the previous digest over HTTPS.
 - [ ] **5. Delivery.** The private deployment job and configurable ICP footer are implemented. Local tests reject failed CI, PRs and stale commits. Verify a successful automatic delivery on the private host after step 4. Keep public delivery disabled until the pre-launch checks pass.
 
 **Before public access**
@@ -758,4 +758,4 @@ From commit 1 onward, each commit should include its own focused tests or verifi
 
 ---
 
-**Next** · Confirm the Flexus L CPU architecture, verify a private SWR push and host pull by digest, then test automatic delivery over SSH (§7, steps 4–5). Continue checking the domain and filing prerequisites.
+**Next** · Verify automatic delivery on Flexus L after a new master publication (§7, step 5). Keep public access off pending pre-launch checks.

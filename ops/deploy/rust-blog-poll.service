@@ -1,0 +1,24 @@
+[Unit]
+Description=Check for a published rust-blog image and verify private HTTPS
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/rust-blog-preview
+Environment=XDG_STATE_HOME=/root/.local/state
+LoadCredentialEncrypted=config.json:/etc/credstore.encrypted/rust-blog-swr
+RuntimeDirectory=rust-blog-poll
+RuntimeDirectoryMode=0700
+Environment=DOCKER_CONFIG=/run/rust-blog-poll
+ExecStartPre=/usr/bin/install -m 0600 %d/config.json /run/rust-blog-poll/config.json
+ExecStart=/usr/bin/python3 -B -m ops.deploy.poll
+TimeoutStartSec=10min
+TimeoutStopSec=2min
+KillMode=mixed
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/root/.local/state/rust-blog-private
