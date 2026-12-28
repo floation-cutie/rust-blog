@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-from ops.deploy.receive import require_current
+from ops.deploy.receive import normalize_filing, require_current
 from ops.smoke import check_server
 
 
@@ -84,9 +84,7 @@ class Site:
     def replace(self, image, icp_number, *, before_start=None):
         if not re.fullmatch(r"[a-z0-9.-]+(:[0-9]+)?/[a-z0-9_./-]+@sha256:[0-9a-f]{64}", image):
             raise ValueError("Set BLOG_IMAGE to registry/organization/image@sha256:<64 hex digits>")
-        if not icp_number.isprintable() and icp_number:
-            raise ValueError("BLOG_ICP_NUMBER must be a single line of text")
-        icp_number = icp_number.strip()
+        icp_number = normalize_filing(icp_number)
         record = self.state / "releases"
         history = record.read_text().splitlines() if record.exists() else []
         # A legacy digest-only record has no filing number.

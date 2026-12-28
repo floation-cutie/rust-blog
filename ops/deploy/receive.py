@@ -18,6 +18,20 @@ def require_current(revision):
         raise RuntimeError("Deployment superseded while pulling the image")
 
 
+def normalize_filing(value):
+    value = value.strip()
+    if value and not value.isprintable():
+        raise ValueError("BLOG_ICP_NUMBER must be a single line of text")
+    return value
+
+
+def read_filing(config):
+    try:
+        return normalize_filing((config / "icp-number").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return ""
+
+
 def receive(revision, image, config):
     repo = (config / "repository").read_text().strip()
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
@@ -36,9 +50,8 @@ def receive(revision, image, config):
         if git("rev-parse", "HEAD") != revision:
             raise RuntimeError("Host checkout differs from the published commit")
 
-        filing = config / "icp-number"
         env = dict(os.environ, BLOG_RELEASE_SHA=revision, BLOG_IMAGE=image,
-                   BLOG_ICP_NUMBER=filing.read_text().strip() if filing.exists() else "")
+                   BLOG_ICP_NUMBER=read_filing(config))
         # Start the release command from the newly verified checkout.
         subprocess.run(["make", "deploy"], env=env, check=True)
 
