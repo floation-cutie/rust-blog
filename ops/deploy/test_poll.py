@@ -28,6 +28,10 @@ class PollTests(unittest.TestCase):
         self.record = state / "releases"
         self.record.write_text(f"{OLD}\t{FILING}\n")
         self.stamp = state / "poll-result"
+        self.mock("ops.deploy.poll.Path.home", return_value=state)
+        self.filing = state / ".config/rust-blog/icp-number"
+        self.filing.parent.mkdir(parents=True)
+        self.filing.write_text(FILING + "\n")
         self.tip = self.mock("ops.deploy.poll.master", return_value=SHA)
         self.published = self.mock("ops.deploy.poll.published", return_value=True)
         self.pull = self.mock("ops.deploy.poll.docker", return_value="Digest: " + NEW.split("@")[1])
@@ -58,6 +62,17 @@ class PollTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 resolve(REPO, SHA)
 
+    def test_filing_changes_while_pulling(self):
+        def remove_filing(*args, **kwargs):
+            self.filing.unlink()
+            return self.pull.return_value
+
+        self.pull.side_effect = remove_filing
+        with self.assertRaisesRegex(RuntimeError, "Filing changed"):
+            poll(self.site)
+        self.start.assert_not_called()
+        self.assertFalse(self.stamp.exists())
+
     def test_master_advances_after_pull(self):
         self.tip.side_effect = [SHA, "d" * 40]
         with self.assertRaisesRegex(RuntimeError, "superseded"):
@@ -86,6 +101,38 @@ class PollTests(unittest.TestCase):
         self.start.assert_not_called()
         self.assertEqual(self.stamp.read_text().strip(), f"verified {SHA} {OLD}")
 
+    def test_filing_change_on_verified_commit_with_same_image(self):
+        self.stamp.write_text(f"verified {SHA} {OLD}\n")
+        self.pull.return_value = "Digest: " + OLD.split("@")[1]
+        self.filing.unlink()
+        poll(self.site)
+        self.start.assert_called_once_with(OLD, "")
+        self.assertEqual(self.record.read_text(), f"{OLD}\n{OLD}\t{FILING}\n")
+        self.filing.write_text("  " + FILING + "\n")
+        poll(self.site)
+        self.assertEqual(self.start.call_args_list[-1], call(OLD, FILING))
+        self.assertEqual(self.record.read_text(), f"{OLD}\t{FILING}\n{OLD}\n")
+
+    def test_rejected_number_restores_previous_and_allows_correction(self):
+        self.filing.write_text("bad")
+        self.start.side_effect = [RuntimeError("footer mismatch"), None, None]
+        with self.assertRaises(ReleaseRejected):
+            poll(self.site)
+        with self.assertRaisesRegex(RuntimeError, "Refusing to retry"):
+            poll(self.site)
+        self.assertEqual(self.start.call_args_list, [call(NEW, "bad"), call(OLD, FILING)])
+        self.assertEqual(self.record.read_text(), f"{OLD}\t{FILING}\n")
+        self.filing.write_text(FILING)
+        poll(self.site)
+        self.assertEqual(self.start.call_args_list[-1], call(NEW, FILING))
+
+    def test_invalid_filing_stops_before_network_or_container_changes(self):
+        self.filing.write_text("abc\ndef")
+        with self.assertRaisesRegex(ValueError, "single line"):
+            poll(self.site)
+        self.tip.assert_not_called()
+        self.start.assert_not_called()
+
     def test_rollback_suppresses_repeated_disruption_until_next_commit(self):
         self.start.side_effect = [RuntimeError("unhealthy"), None, None]
         with self.assertRaises(ReleaseRejected):
@@ -97,6 +144,12 @@ class PollTests(unittest.TestCase):
         self.tip.return_value = "d" * 40
         poll(self.site)
         self.assertEqual(self.start.call_count, 3)
+
+    def test_legacy_rejection_still_suppresses_retries(self):
+        self.stamp.write_text(f"rejected {SHA} {OLD}\n")
+        with self.assertRaisesRegex(RuntimeError, "Refusing to retry"):
+            poll(self.site)
+        self.pull.assert_not_called()
 
     def test_transient_failure_does_not_block_retry(self):
         self.pull.side_effect = [TimeoutError(), self.pull.return_value]
