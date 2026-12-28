@@ -68,10 +68,20 @@ no mounts or database.
 Run `make deploy-test` to exercise a private registry, Caddy HTTPS and
 automatic rollback on loopback. See the [private release guide](ops/deploy/README.md)
 for the separate switches for SWR publishing and private host deployment.
+For local tooling changes, include `[skip swr]` in the final merge commit
+message. All CI jobs still run. Publication skips this revision and the host
+keeps its current image until the next successful unmarked release.
 
 ## Write an article
 
-Keep drafts in `content/drafts/`. Move a finished Markdown file to
+Keep private drafts **outside Git** in `~/.local/share/rust-blog/drafts/`.
+Run `make drafts-install` once per clone to install native commit and push
+guards (also included in `make hooks-install`). The old `content/drafts/`
+directory is ignored. The guards reject its files even if force-added or
+deleted in a later commit. CI can block a merge only after upload. Never
+bypass the guards or copy unpublished text into a tracked file.
+
+Move a finished Markdown file to
 `content/posts/` with a YAML header like this one.
 
 ```markdown

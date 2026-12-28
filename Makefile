@@ -1,4 +1,4 @@
-.PHONY: help fix check build build-local fbuild repin hooks-install browser-install e2e db-test loadtest image image-test deploy deploy-test
+.PHONY: help fix check build build-local fbuild repin drafts-install hooks-install browser-install e2e db-test loadtest image image-test deploy deploy-test
 
 BAZEL ?= bazel
 CARGO ?= cargo
@@ -14,6 +14,7 @@ help:
 	@printf "  make build-local    Run Bazel build and tests with --config=dev.\n"
 	@printf "  make fbuild         Run fix, check, then build.\n"
 	@printf "  make repin          Update crate_universe lockfile.\n"
+	@printf "  make drafts-install Protect commits and pushes from accidental draft uploads.\n"
 	@printf "  make hooks-install  Install pre-commit and pre-push hooks.\n"
 	@printf "  make browser-install Install the Chromium shell for Playwright.\n"
 	@printf "  make e2e            Test the reading flow in Chromium.\n"
@@ -31,6 +32,8 @@ fix:
 	$(TYPOS) --write-changes
 
 check:
+	python3 -B .ci/hooks/drafts.py
+	python3 -B -m unittest discover -s .ci/hooks
 	python3 -B -m unittest discover -s ops/deploy
 	$(CARGO) fmt --all --check
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
@@ -55,7 +58,10 @@ fbuild:
 repin:
 	CARGO_BAZEL_REPIN=1 $(BAZEL_CMD) mod show_repo @blog_crates > /dev/null
 
-hooks-install:
+drafts-install:
+	python3 -B .ci/hooks/drafts.py install
+
+hooks-install: drafts-install
 	pre-commit install -c .pre-commit-config.yaml --hook-type pre-commit
 	pre-commit install -c .pre-push-config.yaml --hook-type pre-push
 
