@@ -247,26 +247,48 @@ test("theme persists across navigation and 404 pages link home", async ({ page }
   }
 });
 
-test("RSS is well-formed and links to the same posts", async ({ page, request }) => {
-  await page.goto("/");
-  const response = await request.get(await page.getByRole("link", { name: "RSS feed" }).getAttribute("href"));
+async function readFeed(page, response) {
   expect(response.ok()).toBeTruthy();
   expect(response.headers()["content-type"]).toContain("application/rss+xml");
-  const feed = await page.evaluate(xml => {
+  return page.evaluate(xml => {
     const doc = new DOMParser().parseFromString(xml, "application/xml");
     if (doc.querySelector("parsererror")) throw new Error("Malformed feed");
-    return Array.from(doc.querySelectorAll('rss[version="2.0"] > channel > item'), item => ({
-      title: item.querySelector("title").textContent,
-      url: item.querySelector("link").textContent,
-      tags: Array.from(item.querySelectorAll("category"), tag => tag.textContent),
-      date: new Date(item.querySelector("pubDate").textContent).toISOString().slice(0, 10),
-    }));
+    const channel = doc.querySelector('rss[version="2.0"] > channel');
+    return {
+      home: channel.querySelector(":scope > link").textContent,
+      self: channel.querySelector('link[rel="self"]').getAttribute("href"),
+      items: Array.from(channel.querySelectorAll("item"), item => ({
+        title: item.querySelector("title").textContent,
+        url: item.querySelector("link").textContent,
+        guid: item.querySelector("guid").textContent,
+        tags: Array.from(item.querySelectorAll("category"), tag => tag.textContent),
+        date: new Date(item.querySelector("pubDate").textContent).toISOString().slice(0, 10),
+      })),
+    };
   }, await response.text());
-  const expected = await page.locator(".post-row").evaluateAll(rows => rows.slice(0, 20).map(row => ({
-    title: row.querySelector("h2 a").textContent,
-    url: row.querySelector("h2 a").href,
-    tags: Array.from(row.querySelectorAll('.meta a'), tag => tag.pathname.split("/").pop()),
-    date: row.querySelector("time").dateTime,
-  })));
-  expect(feed).toEqual(expected);
-});
+}
+
+for (const mode of ["local", "public"]) {
+  test(`RSS links and GUIDs match published posts with a ${mode} origin`, async ({ page, request, baseURL }, info) => {
+    const server = mode === "local" ? baseURL : info.config.metadata.feedServer;
+    const origin = mode === "local" ? baseURL : "https://notes.example.org";
+    await page.goto(server);
+    const href = await page.getByRole("link", { name: "RSS feed" }).getAttribute("href");
+    const response = await request.get(new URL(href, server).href, {
+      headers: { "X-Forwarded-Host": "other.example.org" },
+    });
+    const feed = await readFeed(page, response);
+    const items = await page.locator(".post-row").evaluateAll((rows, origin) => rows.slice(0, 20).map(row => {
+      const link = row.querySelector("h2 a");
+      const url = origin + link.pathname;
+      return {
+        title: link.textContent,
+        url,
+        guid: url,
+        tags: Array.from(row.querySelectorAll(".meta a"), tag => tag.pathname.split("/").pop()),
+        date: row.querySelector("time").dateTime,
+      };
+    }), origin);
+    expect(feed).toEqual({ home: origin + "/", self: origin + "/rss.xml", items });
+  });
+}
