@@ -284,7 +284,7 @@ Build on CI to leave memory for serving requests. Measure latency and bandwidth 
 
 - `BLOG_BIND_ADDR` and `BLOG_PORT` default to `127.0.0.1` and `8080`. In Compose, bind to `0.0.0.0:8080` on the private network and set the public origin. Caddy handles HTTPS and must block public access to `/metrics`.
 - Set `BLOG_PUBLIC_ORIGIN` to `https://<domain>` in production. Verify the RSS channel, self link, item URLs and GUIDs use that origin. Preserve the bound address and ephemeral port fallback for local tests.
-- Leave `BLOG_ICP_NUMBER` blank until approval. When configured, verify the centered homepage footer link to MIIT. The SSH receiver reads `~/.config/rust-blog/icp-number`. The timer currently reuses the last verified number. Align these sources before launch.
+- Leave `BLOG_ICP_NUMBER` blank until approval. When configured, verify the centered homepage footer link to MIIT. The timer and SSH receiver read `~/.config/rust-blog/icp-number`. The timer applies changes even on the same image. Recovery restores the number recorded with the previous digest.
 - Check `/healthz`, `/`, a published article, `/static/blog.css`, `/rss.xml` and internal metrics on the standalone image. Once Caddy is running, repeat the reader checks over HTTPS and confirm the proxy blocks `/metrics`.
 
 ### 4.11 Observability

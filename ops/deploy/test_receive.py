@@ -51,6 +51,12 @@ class ReceiverTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "superseded"):
             require_current(self.current)
 
+    def test_multiline_number_never_reaches_make(self):
+        (self.config / "icp-number").write_text("first\nsecond\n")
+        with self.assertRaisesRegex(ValueError, "single line"):
+            receive(self.current, IMAGE, self.config)
+        self.assertFalse(self.receipt.exists())
+
     def test_rejects_stale_wrong_repository_and_tags_before_apply(self):
         with self.assertRaisesRegex(RuntimeError, "superseded"):
             receive(self.old, IMAGE, self.config)
