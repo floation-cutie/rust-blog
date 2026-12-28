@@ -3,6 +3,7 @@ load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_library", "rust_test")
 rust_library(
     name = "blog_lib",
     srcs = [
+        "src/author.rs",
         "src/lib.rs",
         "src/watch.rs",
     ],

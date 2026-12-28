@@ -166,7 +166,7 @@ axum 0.8 + tokio + tower / tower-http + sqlx (Postgres 17) + tracing + tracing-o
 - Frontmatter: `title`, `slug`, `date`, `tags`, `summary` (no `draft` field needed since location implies state).
 - Build-time Rust binary `crates/content-build` parses, renders (comrak + syntect), and emits a content index (`content.index.bin` via bincode) + per-post HTML fragments. Bazel `run_binary` wraps it for caching.
 - `web-server` loads the published index once at startup. A separate loopback binary in `crates/tooling/blog` uses `notify` and the shared renderer for live preview. Only an explicit `make preview SLUG=...` reads a single draft. The draft is available at a random local URL and excluded from the catalog and feeds.
-- A `crates/tooling/blog` CLI (Stage 1a tail, or Stage 2 — not blocking MVP) provides `blog new <title>` (creates a private template outside Git) and `blog publish <slug>` (moves draft → posts, sets date). Lifted from YaeBlog's `dotnet run -- new/publish` pattern, ported via `clap`.
+- The local Rust CLI creates private templates with `make new SLUG=...`. Only `make publish SLUG=...` promotes a validated, dated copy to `content/posts/`. It preserves the draft, refuses overwrites and leaves Git and deployment to the author.
 
 ### 4.5 Database & storage
 - **Postgres 17** stays in development and CI for migration tests. The Stage 1b reader serves the compiled catalog from memory. Revisit production storage when a feature needs durable writes (Q2).
@@ -477,7 +477,7 @@ Implementation order:
    - [x] Cover the home → post → tag → related post path, the tag directory and RSS in Playwright. Repeat the reading path on mobile with JavaScript disabled (§4.13).
    - [x] Add Goose 30s smoke against localhost.
    - [x] Extend `ci.yml` with `e2e` and `loadtest-smoke` jobs after the local commands are reliable.
-   - Keep `crates/tooling/blog` optional. Implement `blog new` / `blog publish` only if manual seed-post workflow becomes friction during Stage 1a.
+   - [x] Create, preview and promote individual drafts locally without automatic Git operations.
 
 **Exit:** open `http://localhost:8080` in a browser, see the three seed posts, navigate by tag, read a post, fetch valid RSS, and get Prometheus-format `/metrics`. `make check`, `make build`, Playwright, Goose smoke, and GitHub Actions are green.
 
@@ -734,7 +734,7 @@ This is a good baseline: the dependency graph is already shaped correctly, but a
 | Giscus comments | Stage 2. |
 | Tantivy index, fuzzy matching and search UI | Stage 2 (§4.13). |
 | Extracted `search` service with tonic/prost | Stage 3. |
-| `blog new` / `blog publish` CLI | Stage 1a tail only if manual content workflow hurts; otherwise Stage 2. |
+| Local authoring CLI | Implemented separately from production delivery (§4.4). |
 
 ### 14.6 Recommended commit sequence
 
