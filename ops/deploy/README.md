@@ -63,7 +63,56 @@ checks that the homepage footer links that text to MIIT or omits the link
 when the number is blank. Record the result with the commit and digest.
 Keep public access disabled until the pre-launch checks in both specs pass.
 
-## Enable automatic delivery to the private host
+## Pull updates on the private host without inbound SSH
+
+Use this mode for the Flexus preview. Keep `PRIVATE_DEPLOY_ENABLED` unset.
+The host polls the public GitHub API and pulls from the private SWR repository
+in its verified release record. Only the image changes automatically. Review
+and install any changes to the host scripts, Compose or Caddy separately.
+
+1. Start with a successful manual release as root on Ubuntu 24.04. Use
+   `/opt/rust-blog-preview` as the project root and keep the existing
+   `/root/.local/state/rust-blog-private/releases` file. The project must be
+   root-owned with no untrusted writers. Install the reviewed `ops/smoke.py`,
+   `ops/deploy/{receive,release,publication,poll}.py`, `swr-login.sh` and both
+   unit files from a fixed revision. Retain the verified loopback Compose
+   file and Caddyfile. The service has Docker access and runs as root.
+2. From the project root use `bash ops/deploy/swr-login.sh` in an interactive
+   root console. Enter only the host's SWR pull username and login password,
+   separated by one space at the hidden prompt. The helper uses a temporary
+   Docker config under `/run` and encrypts it with the systemd host key.
+   Root can decrypt it. Never paste the login at a shell prompt. Repeat
+   this step to rotate the pull login.
+3. Test the service once before enabling the timer.
+
+   ```sh
+   install -m 0644 ops/deploy/rust-blog-poll.{service,timer} /etc/systemd/system/
+   systemd-analyze verify /etc/systemd/system/rust-blog-poll.{service,timer}
+   systemctl daemon-reload
+   systemctl start rust-blog-poll.service
+   journalctl -u rust-blog-poll.service -n 20 --no-pager
+   ```
+
+   Require a verified SHA and digest matching the Actions summary. A waiting
+   message means no release was applied. Check that the only published port
+   is `127.0.0.1:8443`. Then run `systemctl enable --now rust-blog-poll.timer`
+   and check `systemctl list-timers rust-blog-poll.timer`.
+
+The timer checks five minutes after each run. It requires a successful
+`publish` job and SWR push step for the current master commit. It trusts the
+SWR writer to bind the full commit tag to the tested image. Restrict write
+access to CI. The host resolves that tag to a digest and checks master again
+before replacing the service. Keep the push step name in sync with
+`publication.py`. After an API or registry outage the next tick retries.
+
+Stop automatic updates with `systemctl disable --now rust-blog-poll.timer`
+before manual recovery. Wait for any active service run to finish. After
+verified rollback, `poll-result` beside `releases` prevents repeated attempts
+at that same commit. A new commit resumes updates. To retry the same commit
+after investigating, move `poll-result` aside and start the service once.
+Disabling the timer leaves the site running.
+
+## Alternative delivery over SSH
 
 1. Give the deployment user a clean checkout of `master` at `~/rust-blog`
    that already includes `ops/deploy/receive.py`. Verify noninteractive
