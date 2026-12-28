@@ -1,6 +1,6 @@
 # Rust Blog — Product Requirements & Technical Spec
 
-**Current status** · [Stage 1a merged](https://github.com/floation-cutie/rust-blog/pull/6). Stage 1b runtime configuration and RSS tests are complete (§7, step 2). [Run locally](README.md)
+**Current status** · [Stage 1a merged](https://github.com/floation-cutie/rust-blog/pull/6). The Stage 1b Linux image passes standalone tests (§7, step 3). [Run locally](README.md)
 **Owner:** floation-cutie (sole maintainer)
 **Working directory:** `/home/cutie/Agent-Helper/rust-blog`
 **Target audience:** programmers worldwide, especially Rust developers
@@ -85,7 +85,7 @@ A personal blog about Rust and programming, written primarily in English for rea
 | `aspect_rules_js` + pnpm | Tailwind CLI + Playwright | from Stage 1a |
 | `rules_lint` | clippy + buildifier | from Stage 0 |
 | `bazel_lib` (aspect-bazel-lib) | 3.2.2 | as needed |
-| `rules_oci` | **deferred to Stage 1b** | not in Stage 0/1a |
+| `rules_oci` | **2.3.5** | Linux/amd64 image and Docker archive (Stage 1b) |
 | `rules_proto`, `rules_rust_prost` | **deferred to Stage 3** | only when tonic enters |
 
 #### 4.1.1 `crate_universe` decision (flipped from v0.3)
@@ -141,6 +141,7 @@ use_repo(crate, "blog_crates")
 - `build --reuse_sandbox_directories`, `test --reuse_sandbox_directories`
 - `--config=dev`: local spawn/test/run strategies
 - `--config=release`: opt + strip + function-sections + gc-sections (Stage 1b)
+- `--config=image` uses the release profile and Zig to link the Linux/amd64 binary. Tailwind runs on the build host.
 - `--config=ci`: remote cache + disk cache + BES json
 - `try-import %workspace%/.bazelrc.user` (gitignored)
 
@@ -228,18 +229,19 @@ Install via `make hooks-install`. Bypass with `--no-verify` allowed for WIP comm
 | `make e2e` | 1a | Run `//e2e:playwright` with a server managed by Playwright |
 | `make db-test` | 1a | Test migrations and view counters in a temporary PostgreSQL 17 container |
 | `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- "$PWD/loadtest.html"` |
-| `make image` | **1b** | Build `//crates/web-server:image` locally with `--config=release`. Publishing is a separate CI step. |
+| `make image` | **1b** | Build `//crates/web-server:image`, its digest and a Docker archive with `--config=image`. |
+| `make image-test` | **1b** | Build the image, load it into Docker and run the standalone checks (§4.10). |
 | `make deploy` | **1b** | Deploy an existing SWR image by digest, verify the running version and roll back on failure (§4.9). |
 
 No `cytoderm-governance` Python module. No env-threading harness — solo dev edits the Makefile or `.bazelrc.user` directly.
 
 ### 4.9 CI/CD (GitHub Actions)
 
-**Stage 0 / 1a** — validation only, no deploy. Single `ci.yml`.
+**Validation** runs in `ci.yml` without publishing or deploying.
 
-Stage 1a runs four jobs on pull requests to `master` and pushes to `master`.
+Pull requests to `master` and pushes to `master` run four jobs.
 1. `check` runs `make check` on Linux x86_64.
-2. `build-test` runs `make build` followed by `make db-test`.
+2. `build-test` runs `make build`, `make db-test` and `make image-test`.
 3. `e2e` installs Chromium and runs `make e2e`. Playwright checks local and public RSS origins on loopback ports `18765` and `18766`.
 4. `loadtest-smoke` runs `make loadtest` for 30 seconds on a temporary local port and uploads the Goose report.
 
@@ -251,10 +253,10 @@ Also `nightly.yml` from Stage 0:
 
 Concurrency: `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`.
 
-**Stage 1b** adds `image-and-deploy.yml` after `ci.yml` completes. Both Make targets below are currently placeholders.
+**Stage 1b** steps 4 and 5 will add `image-and-deploy.yml` after `ci.yml` completes. `make deploy` is still a placeholder.
 
 1. **Select the commit.** Require a successful [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) for a push to this repository’s `master`. All four jobs above must pass. Check out that run’s `head_sha`. PRs and manual CI runs cannot publish images or deploy.
-2. **Package and test.** Add `rules_oci` to `MODULE.bazel`. Run `make image` for the host’s Linux architecture. Include the binary, runtime libraries, `content/published_posts/` (index and HTML) and `frontend/blog.css`. Start the image without a source checkout or mounted build outputs and run the checks in §4.10.
+2. **Package and test.** Run `make image-test` for Linux/amd64. The image includes the binary, runtime libraries, `content/published_posts/` (index and HTML) and `frontend/blog.css`. The checks in §4.10 run as a non-root user with a read-only filesystem, no mounts and no database.
 3. **Publish once.** Push the tested image with `//crates/web-server:image_push` to [private SWR](https://support.huaweicloud.com/usermanual-swr/swr_01_0011.html). Record the commit SHA and immutable image digest. Give CI push access and the host pull-only access.
 4. **Deploy and recover.** Enable public delivery only after the filing checks in §7. Serialize releases separately from CI and skip stale commits. Have `make deploy` pull the recorded digest and apply it with `docker compose up -d`. Check the running digest and repeat the smoke tests. On failure restore the last working digest and verify it again. If the first release fails, keep the site offline.
 
@@ -485,7 +487,7 @@ Allow about two weeks of engineering time. Start domain and filing work in paral
 
 - [x] **1. Specification.** Select Flexus L and SWR (Q1), defer production Postgres (Q2) and define the release checks in both specs.
 - [x] **2. Runtime.** Configure the bind address and public origin. Test local defaults and production RSS links (§4.10).
-- [ ] **3. Container.** Add the Bazel OCI targets and prove the Linux image passes the standalone smoke tests without PostgreSQL.
+- [x] **3. Container.** Add the Bazel OCI targets and prove the Linux image passes the standalone smoke tests without PostgreSQL.
 - [ ] **4. Infrastructure.** Add the image publishing job in `image-and-deploy.yml` (§4.9). Verify CI push and host pull against private SWR. Add Compose, Caddy and deployment scripts under `ops/deploy/`. Rehearse a failed release on a private network and verify that the previous digest serves the blog again.
 - [ ] **5. Delivery.** Add the deployment job and configurable ICP footer. Verify that failed CI, PRs and stale commits cannot deploy. Keep public delivery disabled until the pre-launch checks pass.
 
@@ -754,4 +756,4 @@ From commit 1 onward, each commit should include its own focused tests or verifi
 
 ---
 
-**Next** · Package and test the standalone Linux image (§7, step 3). In parallel, confirm the domain and filing prerequisites.
+**Next** · Confirm the Flexus L CPU architecture, then set up private SWR publishing and rehearse deployment and rollback (§7, step 4). Continue checking the domain and filing prerequisites.

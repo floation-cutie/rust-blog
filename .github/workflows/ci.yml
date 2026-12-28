@@ -76,6 +76,8 @@ jobs:
         run: make build
       - name: Check migrations in PostgreSQL 17
         run: make db-test
+      - name: Test the standalone Linux image
+        run: make image-test
 
   e2e:
     runs-on: ubuntu-latest
