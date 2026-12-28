@@ -1,4 +1,5 @@
 <div class="meta flex flex-wrap items-center">
+  {% if show_author %}<a rel="author" href="/about">Wesley</a>{% endif %}
   <time datetime="{{ post.date() }}">{{ post.date().month() }} {{ post.date().day() }}, {{ post.date().year() }}</time>
   <ul class="flex flex-wrap" aria-label="Tags">
     {% for label in post.tags() %}

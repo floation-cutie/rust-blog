@@ -24,6 +24,9 @@ for (const [mode, width, javaScriptEnabled] of [
       await expect(readAxum).toHaveAccessibleName(/Read more.*Axum/);
       await readAxum.click();
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Axum");
+      const author = page.locator('article a[rel="author"]');
+      await expect(author).toHaveText("Wesley");
+      await expect(author).toHaveAttribute("href", "/about");
       await expect(page.locator("article .prose")).toContainText("shared ownership");
       await expect(page.locator("pre code span").first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

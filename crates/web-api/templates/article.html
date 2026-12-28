@@ -4,6 +4,7 @@
 {% block body %}
   <article class="reading">
     <h1>{{ post.title() }}</h1>
+    {% let show_author = true %}
     {% include "meta.html" %}
     <div class="post-body">{{ post.html()|safe }}</div>
     <a class="back" href="/"><span aria-hidden="true">←</span> All posts</a>
