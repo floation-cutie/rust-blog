@@ -30,8 +30,12 @@ def registry(stack):
 
 def push_images(stack, repo, bazel):
     digest = Path("bazel-bin/crates/web-server/image.json.sha256").read_text().strip()
-    subprocess.run([*bazel, "run", "--config=image", "//crates/web-server:image_push",
-                    "--", "--repository", repo, "--tag", "candidate"], check=True)
+    # Use the same two-step launcher as the credentialed workflow.
+    with tempfile.TemporaryDirectory() as tmp:
+        push = Path(tmp) / "push"
+        subprocess.run([*bazel, "run", "--config=image", f"--script_path={push}",
+                        "//crates/web-server:image_push"], check=True)
+        subprocess.run([push, "--repository", repo, "--tag", "candidate"], check=True)
     good = f"{repo}@{digest}"
     docker("pull", "--platform", "linux/amd64", good)
     stack.callback(docker, "image", "rm", good)
