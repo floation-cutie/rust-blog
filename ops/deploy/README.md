@@ -1,9 +1,9 @@
-# Private release rehearsal
+# Private releases
 
 Only Caddy listens on the host, at `https://localhost:8443` on IPv4 loopback.
 It uses a local certificate authority. The blog runs on an internal Docker
-network with a read-only filesystem. No public DNS, ACME, SSH deployment or
-database setup is needed.
+network with a read-only filesystem. Both publishing and automated deployment
+are off by default. Neither switch opens public web ports.
 
 ## Test without Huawei Cloud
 
@@ -14,8 +14,9 @@ registry and pulls it by digest. The test creates a second image with an
 invalid content directory and checks both failure paths.
 
 - A broken first release must leave no running site or release record.
-- A failed replacement must restore the previous digest, pass the HTTPS
-  checks again and report the candidate failure.
+- A failed replacement must restore the previous digest and filing text,
+  pass the HTTPS checks again and report the candidate failure. The filing
+  number in this test is synthetic.
 
 The rehearsal uses a unique Compose project and temporary ports. On macOS
 a second registry endpoint serves the same volume on Docker Desktop's VM
@@ -35,14 +36,15 @@ The regular `rust-blog:local` image stays available.
 3. Set the repository variable `SWR_PUBLISH_ENABLED` to `true` when ready.
    Leave it unset or set it to `false` to skip future publication.
 4. After a successful push CI run on the current `master`, check the
-   **Publish private image** run summary. It records the commit and the
+   **Publish and deploy privately** run summary. It records the commit and the
    immutable image reference after the registry pull succeeds. PRs and
-   manually dispatched CI runs cannot publish. The workflow stops at SWR.
+   manually dispatched CI runs cannot publish. Leave `PRIVATE_DEPLOY_ENABLED`
+   unset until you verify a manual deployment on the host.
 
 ## Verify on the private host
 
-Use a local checkout of the recorded commit, a local Docker daemon and one
-deployment user. Authenticate once with `docker login <regional-registry-host>`
+Use a checkout of the recorded commit, a local Docker daemon, Python 3.9+,
+Make and one deployment user. Authenticate with `docker login <regional-registry-host>`
 using the host's pull-only identity. Run these commands at the checkout root.
 Replace the example with the complete image reference from the run summary.
 
@@ -55,15 +57,55 @@ docker compose -f ops/deploy/compose.yaml -p rust-blog-private ps
 The command pulls the digest before replacing the running service. It checks
 the container reference and image ID, trusts Caddy's CA only for the smoke
 test, verifies health, home, CSS, RSS and an article, and requires a 404 for
-`/metrics`. Record the host result together with the commit and digest.
+`/metrics`. Leave `BLOG_ICP_NUMBER` unset until approval. For a private preview
+after approval, export the exact approved number before `make deploy`. The test
+checks that the homepage footer links that text to MIIT or omits the link
+when the number is blank. Record the result with the commit and digest.
 Keep public access disabled until the pre-launch checks in both specs pass.
+
+## Enable automatic delivery to the private host
+
+1. Give the deployment user a clean checkout of `master` at `~/rust-blog`
+   that already includes `ops/deploy/receive.py`. Verify noninteractive
+   read-only access to Git `origin` and pull-only access to SWR as that user.
+2. Create `~/.config/rust-blog/repository` with the exact value of
+   `SWR_REPOSITORY` on one line. After approval, put the filing number in
+   `~/.config/rust-blog/icp-number`. Omit that file to hide the link.
+3. The Actions runner must be able to reach the host over SSH on port 22.
+   Use a dedicated key and restrict its entry in the user's `authorized_keys`
+   to the receiver. Replace the example public key.
+
+   ```text
+   restrict,command="cd ~/rust-blog && python3 -B -m ops.deploy.receive" ssh-ed25519 <public-key>
+   ```
+
+4. Set the repository variable `PRIVATE_DEPLOY_TARGET` to `user@host` with a
+   lowercase hostname or IPv4 address. Set the Actions secrets
+   `PRIVATE_DEPLOY_KEY` to the corresponding private key and
+   `PRIVATE_DEPLOY_KNOWN_HOSTS` to the independently verified OpenSSH
+   host key entry for that host.
+5. Set `PRIVATE_DEPLOY_ENABLED=true` while keeping SWR publication enabled.
+   Check the next successful `master` push for a verified private HTTPS
+   result in the workflow summary. Unset the deployment switch to stop
+   future automatic deployments without stopping the running site.
+
+The job runs only after publication returns a digest. It checks the CI
+event and current `master` before using SSH. The host checks the repository
+and digest format, fast-forwards to the requested commit and checks the
+remote tip again after pulling the image. A superseded release stops before
+replacing the running services. If a host check fails, inspect the job log
+and the checkout before retrying.
+
+## Recover or stop a release
 
 The deployment lock and release history live under
 `${XDG_STATE_HOME:-$HOME/.local/state}/rust-blog-private/`. The first line
-of `releases` is the verified image and the second is the previous one, if
-available. A failed replacement returns a failure even after verified recovery.
-For manual recovery, set `BLOG_IMAGE` to the recorded working reference and
-run `make deploy` again. If rollback itself fails, check the Compose logs
+of `releases` is the verified release and the second is the previous one, if
+available. Each line holds the digest reference and, when configured, a tab
+and the filing number. A failed replacement returns a failure even after
+verified recovery. For manual recovery, set `BLOG_IMAGE` to the working
+reference and `BLOG_ICP_NUMBER` to the number from the same line or unset it
+if absent. Run `make deploy` again. If rollback itself fails, check the Compose logs
 and re-run the last working release before continuing.
 
 To stop the private stack, keep `BLOG_IMAGE` set and run
