@@ -31,6 +31,7 @@ fix:
 	$(TYPOS) --write-changes
 
 check:
+	python3 -B -m unittest discover -s ops/deploy
 	$(CARGO) fmt --all --check
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
 	$(CARGO) deny check bans licenses advisories

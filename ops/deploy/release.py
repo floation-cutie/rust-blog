@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 
+from ops.deploy.receive import require_current
 from ops.smoke import check_server
 
 
@@ -89,6 +90,8 @@ class Site:
 
         docker("pull", "--platform", "linux/amd64", image)
         self.compose(image, "pull", "--policy", "missing", "caddy")
+        if revision := os.environ.get("BLOG_RELEASE_SHA"):
+            require_current(revision)
         try:
             self.start(image, icp_number)
             if history[:1] != [candidate]:
