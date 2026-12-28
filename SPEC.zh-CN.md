@@ -1,6 +1,6 @@
 # Rust Blog —— 产品需求与技术规格说明书
 
-**当前进度** · [Stage 1a 已合并](https://github.com/floation-cutie/rust-blog/pull/6)。Stage 1b 运行配置与 RSS 测试已完成（§7 第 2 步）。[本地运行](README.md)
+**当前进度** · [Stage 1a 已合并](https://github.com/floation-cutie/rust-blog/pull/6)。Stage 1b 的 Linux 镜像已通过独立运行测试（§7 第 3 步）。[本地运行](README.md)
 **负责人:** floation-cutie(唯一维护者)
 **工作目录:** `/home/cutie/Agent-Helper/rust-blog`
 **目标读者:** 全球程序员，尤其是 Rust 开发者
@@ -85,7 +85,7 @@
 | `aspect_rules_js` + pnpm | Tailwind CLI + Playwright | Stage 1a 起 |
 | `rules_lint` | clippy + buildifier | Stage 0 起 |
 | `bazel_lib`(aspect-bazel-lib) | 3.2.2 | 按需 |
-| `rules_oci` | **推迟到 Stage 1b** | Stage 0/1a 不用 |
+| `rules_oci` | **2.3.5** | 构建 Linux/amd64 镜像和 Docker 归档（Stage 1b） |
 | `rules_proto`、`rules_rust_prost` | **推迟到 Stage 3** | tonic 进场再说 |
 
 #### 4.1.1 `crate_universe` 决策(从 v0.3 翻盘)
@@ -141,6 +141,7 @@ use_repo(crate, "blog_crates")
 - `build --reuse_sandbox_directories`、`test --reuse_sandbox_directories`
 - `--config=dev`:本地 spawn/test/run 策略
 - `--config=release`:opt + strip + function-sections + gc-sections(Stage 1b)
+- `--config=image` 使用 release 配置，通过 Zig 链接 Linux/amd64 二进制文件。Tailwind 在构建主机上运行。
 - `--config=ci`:remote cache + disk cache + BES json
 - `try-import %workspace%/.bazelrc.user`(gitignored)
 
@@ -228,18 +229,19 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 | `make e2e` | 1a | 运行 `//e2e:playwright`，由 Playwright 管理本地服务 |
 | `make db-test` | 1a | 在临时 PostgreSQL 17 容器中测试迁移和文章阅读计数 |
 | `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- "$PWD/loadtest.html"` |
-| `make image` | **1b** | 用 `--config=release` 在本地构建 `//crates/web-server:image`。CI 单独执行推送。 |
+| `make image` | **1b** | 使用 `--config=image` 构建 `//crates/web-server:image`，生成镜像摘要和 Docker 归档。 |
+| `make image-test` | **1b** | 构建镜像并加载到 Docker，独立运行并验证服务（§4.10）。 |
 | `make deploy` | **1b** | 按摘要部署 SWR 中已有的镜像，验证运行版本，失败则回滚（§4.9）。 |
 
 不引入 `cytoderm-governance` Python 模块。不做 env 透传 harness —— 单人开发直接改 Makefile 或 `.bazelrc.user`。
 
 ### 4.9 CI/CD(GitHub Actions)
 
-**Stage 0 / 1a** —— 校验,不部署。单一 `ci.yml`。
+**验证**由 `ci.yml` 执行，不推送镜像，也不部署。
 
-Stage 1a 在面向 `master` 的 PR 和推送到 `master` 时运行四项检查。
+面向 `master` 的 PR 和推送到 `master` 的提交均运行四项检查。
 1. `check` 在 Linux x86_64 上运行 `make check`。
-2. `build-test` 依次运行 `make build` 和 `make db-test`。
+2. `build-test` 依次运行 `make build`、`make db-test` 和 `make image-test`。
 3. `e2e` 安装 Chromium 并运行 `make e2e`。Playwright 在本机回环地址的 `18765` 和 `18766` 端口分别验证本地和公网 RSS 源地址。
 4. `loadtest-smoke` 在临时本地端口运行 30 秒的 `make loadtest`，并上传 Goose 报告。
 
@@ -251,10 +253,10 @@ Stage 0 起还有 `nightly.yml`:
 
 并发:`concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`。
 
-**Stage 1b** 计划在 `ci.yml` 结束后触发 `image-and-deploy.yml`。下文两个 Make 目标目前都只是占位实现。
+**Stage 1b** 第 4、5 步将添加 `image-and-deploy.yml`，由 `ci.yml` 结束后触发。`make deploy` 仍为占位目标。
 
 1. **选定提交。** 检查 [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) 事件，仅接受本仓库 `master` 分支上由 push 触发且成功的 CI 运行。上面四项检查必须全部通过，检出该次运行的 `head_sha`。PR 和手动触发的 CI 均不得推送镜像或部署。
-2. **打包及验证。** 在 `MODULE.bazel` 中引入 `rules_oci`。按目标主机的 Linux 架构运行 `make image`。镜像包含二进制文件、运行库、`content/published_posts/`（索引和 HTML）与 `frontend/blog.css`。在没有源码且未挂载构建产物的环境中启动镜像，执行 §4.10 的检查。
+2. **打包及验证。** 运行 `make image-test` 测试 Linux/amd64 镜像。镜像包含二进制文件、运行库、`content/published_posts/`（索引和 HTML）与 `frontend/blog.css`。以非 root 用户和只读文件系统运行服务，不挂载任何目录，也不依赖数据库，执行 §4.10 的检查。
 3. **推送镜像。** 用 `//crates/web-server:image_push` 将通过验证的镜像推送至 [SWR 私有仓库](https://support.huaweicloud.com/usermanual-swr/swr_01_0011.html)，记录提交 SHA 和不可变的镜像摘要。CI 拥有推送权限，主机仅有拉取权限。
 4. **部署与恢复。** 通过 §7 的上线前备案检查后再启用公网发布。部署独立于 CI 串行执行，跳过已过时的提交。`make deploy` 按记录的摘要拉取镜像，用 `docker compose up -d` 应用变更。核对运行中的镜像摘要并重新执行冒烟测试。失败时恢复上一版可用镜像并再次验证。首次发布失败则保持站点下线。
 
@@ -485,7 +487,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 
 - [x] **1. 规格。** 选定 Flexus L 和 SWR（Q1），暂缓部署生产 Postgres（Q2），在中英文规格中明确发布验收条件。
 - [x] **2. 运行配置。** 支持配置监听地址和公网源地址，测试本地默认行为与生产环境 RSS 链接（§4.10）。
-- [ ] **3. 容器镜像。** 增加 Bazel OCI 目标，在没有 PostgreSQL 的环境中独立运行 Linux 镜像并通过冒烟测试。
+- [x] **3. 容器镜像。** 增加 Bazel OCI 目标，在没有 PostgreSQL 的环境中独立运行 Linux 镜像并通过冒烟测试。
 - [ ] **4. 基础设施。** 在 `image-and-deploy.yml`（§4.9）中添加镜像推送任务。验证 CI 可向 SWR 私有仓库推送镜像，主机可拉取镜像。在 `ops/deploy/` 下添加 Compose、Caddy 配置和部署脚本。在内网演练发布失败，确认回滚后由上一版镜像恢复服务，并核对摘要。
 - [ ] **5. 自动发布。** 增加部署任务和可配置的页脚备案号。验证 CI 失败、PR 和过时提交均无法触发部署。上线前检查全部通过后再启用公网发布。
 
@@ -754,4 +756,4 @@ commit 11  feat(tooling): add blog new and publish commands
 
 ---
 
-**下一步** · 打包并独立测试 Linux 镜像（§7 第 3 步），同时确认域名和备案条件。
+**下一步** · 确认 Flexus L 的 CPU 架构，配置 SWR 私有仓库推送，演练部署和回滚（§7 第 4 步）。同时继续确认域名和备案条件。

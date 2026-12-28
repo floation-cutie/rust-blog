@@ -42,6 +42,28 @@ network **and** set `BLOG_PUBLIC_ORIGIN` to the public site origin. Otherwise
 feed readers would receive the wildcard address. Keep the application port
 private and block external access to `/metrics` at the proxy.
 
+## Run the Linux image
+
+`make image` builds a Linux/amd64 release with Bazel, including the compiled
+posts and stylesheet. It needs no Docker daemon. Find the OCI layout in
+`bazel-bin/crates/web-server/image/` and its manifest digest in the adjacent
+`image.json.sha256` file.
+
+To try it locally, start Docker and run the following commands. On an ARM
+machine, Docker must support amd64 emulation.
+
+```sh
+make image
+docker load --input bazel-bin/crates/web-server/image_archive/tarball.tar
+docker run --rm --platform linux/amd64 --read-only -p 127.0.0.1:8080:8080 \
+  -e BLOG_PUBLIC_ORIGIN=https://notes.example.org rust-blog:local
+```
+
+Open [the blog](http://127.0.0.1:8080/). The image listens on all container
+interfaces, and the command publishes the port only on loopback. The example
+origin sets the URLs in RSS. The server runs as a non-root user and needs
+no mounts or database.
+
 ## Write an article
 
 Keep drafts in `content/drafts/`. Move a finished Markdown file to
@@ -88,6 +110,7 @@ posts requires no database. The RSS feed contains the latest 20 posts.
 | `make e2e` | Desktop and mobile reading, navigation without JavaScript, theme persistence, missing pages and RSS |
 | `make db-test` | PostgreSQL 17 in a temporary Docker container, migrations and counter updates |
 | `make loadtest` | A 30-second Goose smoke test on a temporary local port, with a report in `loadtest.html` |
+| `make image-test` | Build and load `rust-blog:local`, check the standalone server on a temporary loopback port and remove the container (Docker and Python 3.9+) |
 
 The browser suite uses two loopback servers on ports `18765` and `18766`
 to verify local and public RSS URLs without contacting the public domain. Linux machines
