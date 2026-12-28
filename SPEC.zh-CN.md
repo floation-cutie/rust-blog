@@ -284,7 +284,7 @@ Stage 0 起还有 `nightly.yml`:
 
 - `BLOG_BIND_ADDR` 和 `BLOG_PORT` 默认分别为 `127.0.0.1` 和 `8080`。在 Compose 私有网络中监听 `0.0.0.0:8080`，同时配置公网源地址。Caddy 负责 HTTPS，阻止公网访问 `/metrics`。
 - 生产环境将 `BLOG_PUBLIC_ORIGIN` 设为 `https://<domain>`。验证 RSS 频道链接、订阅源自身链接、文章链接和 GUID 均使用该源地址。本地测试继续回退到实际监听地址和临时端口。
-- 备案获批前将 `BLOG_ICP_NUMBER` 留空。配置后验证首页页脚居中的备案号链接指向工信部。SSH 部署从 `~/.config/rust-blog/icp-number` 读取备案号，定时任务目前沿用上一次验证成功的备案号。上线前需统一配置来源。
+- 备案获批前将 `BLOG_ICP_NUMBER` 留空。配置后验证首页页脚居中的备案号链接指向工信部。定时任务和 SSH 部署都从 `~/.config/rust-blog/icp-number` 读取备案号。镜像未变时，定时任务也会应用备案号变更。回滚时恢复上一版镜像对应的备案号。
 - 独立运行镜像，检查 `/healthz`、`/`、一篇已发布文章、`/static/blog.css`、`/rss.xml` 和内部指标。启动 Caddy 后通过 HTTPS 复测阅读流程，确认代理阻止访问 `/metrics`。
 
 ### 4.11 可观测性

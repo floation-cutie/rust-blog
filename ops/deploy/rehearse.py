@@ -83,12 +83,15 @@ def main(bazel):
             raise AssertionError("A failed first deployment must leave the site offline")
 
         filing = "测试ICP备00000000号-1"
+        site.deploy(good)
         site.deploy(good, filing)
+        if record.read_text().splitlines() != [f"{good}\t{filing}", good]:
+            raise AssertionError("Changing only the filing must preserve the previous release")
         before = site.compose(good, "ps", "-q", "blog")
         reject(site, bad)
         if before == site.compose(good, "ps", "-q", "blog"):
             raise AssertionError("The replacement never ran")
-        if record.read_text().strip() != f"{good}\t{filing}":
+        if record.read_text().splitlines() != [f"{good}\t{filing}", good]:
             raise AssertionError("Rollback lost the last working digest or filing number")
         site.verify_image(good)
         print(f"First-release failure and recovery to {good} passed")

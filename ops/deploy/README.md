@@ -63,12 +63,26 @@ checks that the homepage footer links that text to MIIT or omits the link
 when the number is blank. Record the result with the commit and digest.
 Keep public access disabled until the pre-launch checks in both specs pass.
 
+## Configure the filing number for automatic updates
+
+Both the timer and SSH receiver use the deployment user's
+`~/.config/rust-blog/icp-number`. Leave it absent until approval. Before
+enabling the new timer code on an existing site, copy any approved number
+from the verified release into that file. An absent or empty file hides the
+link. Use a single UTF-8 line and replace the file atomically.
+
+The timer applies a change on the next eligible tick, even for a previously
+verified commit and digest. Check the footer over private HTTPS. Rollback
+uses the previous release's recorded number. After manual recovery, reconcile
+the file with the desired number before restarting the timer.
+
 ## Pull updates on the private host without inbound SSH
 
 Use this mode for the Flexus preview. Keep `PRIVATE_DEPLOY_ENABLED` unset.
 The host polls the public GitHub API and pulls from the private SWR repository
-in its verified release record. Only the image changes automatically. Review
-and install any changes to the host scripts, Compose or Caddy separately.
+in its verified release record. Only the image and host filing setting update
+automatically. Review and install any changes to the host scripts, Compose
+or Caddy separately.
 
 1. Start with a successful manual release as root on Ubuntu 24.04. Use
    `/opt/rust-blog-preview` as the project root and keep the existing
@@ -108,9 +122,10 @@ before replacing the service. Keep the push step name in sync with
 Stop automatic updates with `systemctl disable --now rust-blog-poll.timer`
 before manual recovery. Wait for any active service run to finish. After
 verified rollback, `poll-result` beside `releases` prevents repeated attempts
-at that same commit. A new commit resumes updates. To retry the same commit
-after investigating, move `poll-result` aside and start the service once.
-Disabling the timer leaves the site running.
+with the same commit and requested number. A new commit or corrected number
+resumes updates. Legacy rejection records block the entire commit. To retry
+unchanged inputs after investigating, move `poll-result` aside and start the
+service once. Disabling the timer leaves the site running.
 
 ## Alternative delivery over SSH
 
