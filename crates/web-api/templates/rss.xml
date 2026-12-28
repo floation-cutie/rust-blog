@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-  <title>Wesley’s Notes</title>
+  <title>{{ crate::SITE_TITLE }}</title>
   <link>{{ origin }}/</link>
   <atom:link href="{{ origin }}/rss.xml" rel="self" type="application/rss+xml"/>
   <description>Essays on Rust and the craft of programming.</description>

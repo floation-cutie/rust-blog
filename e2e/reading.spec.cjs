@@ -195,7 +195,7 @@ test("the centered reading column grows from phone to wide desktop", async ({ pa
   }
   await page.locator('.posts a[href="/tags/rust"]').first().click();
   await expect(page).toHaveURL(/\/tags\/rust$/);
-  await page.getByRole("link", { name: "Wesley’s Notes" }).click();
+  await page.getByRole("link", { name: "Wesley's Blog", exact: true }).click();
   await expect(page).toHaveURL("/");
 });
 
@@ -207,6 +207,7 @@ test("every reading route reflows and preserves readable type", async ({ page })
   for (const path of new Set(["/", "/tags", "/about", "/missing", ...routes])) {
     const response = await page.goto(path);
     expect(response.status(), path).toBe(path === "/missing" ? 404 : 200);
+    await expect(page).toHaveTitle(path === "/" ? "Wesley's Blog" : / · Wesley's Blog$/);
     for (const width of [320, 390, 768, 1024, 1440, 1840]) {
       await page.setViewportSize({ width, height: 900 });
       const label = `${path} at ${width}px`;
@@ -255,6 +256,7 @@ async function readFeed(page, response) {
     if (doc.querySelector("parsererror")) throw new Error("Malformed feed");
     const channel = doc.querySelector('rss[version="2.0"] > channel');
     return {
+      title: channel.querySelector(":scope > title").textContent,
       home: channel.querySelector(":scope > link").textContent,
       self: channel.querySelector('link[rel="self"]').getAttribute("href"),
       items: Array.from(channel.querySelectorAll("item"), item => ({
@@ -289,6 +291,6 @@ for (const mode of ["local", "public"]) {
         date: row.querySelector("time").dateTime,
       };
     }), origin);
-    expect(feed).toEqual({ home: origin + "/", self: origin + "/rss.xml", items });
+    expect(feed).toEqual({ title: "Wesley's Blog", home: origin + "/", self: origin + "/rss.xml", items });
   });
 }
