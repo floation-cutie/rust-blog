@@ -19,6 +19,10 @@ build:release --linkopt=-Wl,--gc-sections
 test:release --compilation_mode=opt
 test:release --strip=always
 
+build:image --config=release
+build:image --platforms=@zig_sdk//platform:linux_amd64
+build:image --extra_toolchains=@zig_sdk//toolchain:linux_amd64_gnu.2.28
+
 build:ci --experimental_repository_cache_hardlinks
 test:ci --test_output=errors
 

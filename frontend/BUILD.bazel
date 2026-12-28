@@ -1,7 +1,16 @@
+load("@bazel_lib//lib:transitions.bzl", "platform_transition_filegroup")
 load("@npm//:@tailwindcss/cli/package_json.bzl", "bin")
 
-bin.tailwindcss(
+# Tailwind loads native Node modules on the build host even for a Linux image.
+platform_transition_filegroup(
     name = "style",
+    srcs = [":compile_style"],
+    target_platform = "@platforms//host",
+    visibility = ["//visibility:public"],
+)
+
+bin.tailwindcss(
+    name = "compile_style",
     srcs = [
         "site.css",
         "//:node_modules/tailwindcss",
@@ -15,5 +24,4 @@ bin.tailwindcss(
         "frontend/blog.css",
         "--minify",
     ],
-    visibility = ["//visibility:public"],
 )
