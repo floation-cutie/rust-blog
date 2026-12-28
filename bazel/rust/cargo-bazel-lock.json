@@ -1,5 +1,5 @@
 {
-  "checksum": "784cb0f1eed190e50b3bf9bbfecbfa94e4d6cebccdf4dbefab5b507eaac02b60",
+  "checksum": "bc377359c22d3ecb6b1813e51bfba8fb75a2b9569e23a8e5e15c8b06630f5133",
   "crates": {
     "adler2 2.0.1": {
       "name": "adler2",
@@ -11134,6 +11134,135 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "inotify 0.11.5": {
+      "name": "inotify",
+      "version": "0.11.5",
+      "package_url": "https://github.com/hannobraun/inotify-rs",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/inotify/0.11.5/download",
+          "sha256": "4cc00ea907cab49550b7da656f80ebb97be1b997d931fbcd28d39734e17ce592"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "inotify",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "inotify",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "bitflags 2.13.2",
+              "target": "bitflags"
+            },
+            {
+              "id": "inotify-sys 0.1.8",
+              "target": "inotify_sys"
+            },
+            {
+              "id": "libc 0.2.192",
+              "target": "libc"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2018",
+        "version": "0.11.5"
+      },
+      "license": "ISC",
+      "license_ids": [
+        "ISC"
+      ],
+      "license_file": "LICENSE"
+    },
+    "inotify-sys 0.1.8": {
+      "name": "inotify-sys",
+      "version": "0.1.8",
+      "package_url": "https://github.com/hannobraun/inotify-sys",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/inotify-sys/0.1.8/download",
+          "sha256": "c033f80b2c113cdf91ab7a33faa9cbc014726dcad99880c8609af2a370edf37d"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "inotify_sys",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        },
+        {
+          "BuildScript": {
+            "crate_name": "build_script_build",
+            "crate_root": "build.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "inotify_sys",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "inotify-sys 0.1.8",
+              "target": "build_script_build"
+            },
+            {
+              "id": "libc 0.2.192",
+              "target": "libc"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2015",
+        "version": "0.1.8"
+      },
+      "build_script_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "compile_data_glob_excludes": [
+          "**/*.rs"
+        ],
+        "data_glob": [
+          "**"
+        ]
+      },
+      "license": "ISC",
+      "license_ids": [
+        "ISC"
+      ],
+      "license_file": "LICENSE"
+    },
     "inventory 0.3.29": {
       "name": "inventory",
       "version": "0.3.29",
@@ -12520,6 +12649,108 @@
       ],
       "license_file": "LICENSE-APACHE"
     },
+    "kqueue 1.2.1": {
+      "name": "kqueue",
+      "version": "1.2.1",
+      "package_url": "https://gitlab.com/rust-kqueue/rust-kqueue",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/kqueue/1.2.1/download",
+          "sha256": "8d763e5b24120b4ddf50de6c92308156765aabfbbccebf401da7cff2d70a41ea"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "kqueue",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "kqueue",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "kqueue-sys 1.1.2",
+              "target": "kqueue_sys"
+            },
+            {
+              "id": "libc 0.2.192",
+              "target": "libc"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "1.2.1"
+      },
+      "license": "MIT",
+      "license_ids": [
+        "MIT"
+      ],
+      "license_file": "LICENSE"
+    },
+    "kqueue-sys 1.1.2": {
+      "name": "kqueue-sys",
+      "version": "1.1.2",
+      "package_url": "https://gitlab.com/rust-kqueue/rust-kqueue-sys",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/kqueue-sys/1.1.2/download",
+          "sha256": "07293a4e297ac234359b510362495713f75ea345d5307140414f20c69ffeb087"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "kqueue_sys",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "kqueue_sys",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "bitflags 2.13.2",
+              "target": "bitflags"
+            },
+            {
+              "id": "libc 0.2.192",
+              "target": "libc"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "1.1.2"
+      },
+      "license": "MIT",
+      "license_ids": [
+        "MIT"
+      ],
+      "license_file": "LICENSE"
+    },
     "lazy_static 1.5.1": {
       "name": "lazy_static",
       "version": "1.5.1",
@@ -13431,11 +13662,26 @@
             "os-ext",
             "os-poll"
           ],
-          "selects": {}
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "default",
+              "log"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "default",
+              "log"
+            ]
+          }
         },
         "deps": {
           "common": [],
           "selects": {
+            "aarch64-unknown-linux-gnu": [
+              {
+                "id": "log 0.4.35",
+                "target": "log"
+              }
+            ],
             "cfg(any(unix, target_os = \"hermit\", target_os = \"wasi\"))": [
               {
                 "id": "libc 0.2.192",
@@ -13452,6 +13698,12 @@
               {
                 "id": "windows-sys 0.61.2",
                 "target": "windows_sys"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "log 0.4.35",
+                "target": "log"
               }
             ]
           }
@@ -13661,6 +13913,176 @@
         "MIT"
       ],
       "license_file": "LICENSE"
+    },
+    "notify 8.2.2": {
+      "name": "notify",
+      "version": "8.2.2",
+      "package_url": "https://github.com/notify-rs/notify.git",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/notify/8.2.2/download",
+          "sha256": "c41a04a5f59df9322cc657286dd2d79f90816119b22c5f847607c850110205ab"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "notify",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "notify",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "default",
+            "fsevent-sys",
+            "macos_fsevent",
+            "objc2-core-foundation",
+            "objc2-core-services"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "libc 0.2.192",
+              "target": "libc"
+            },
+            {
+              "id": "log 0.4.35",
+              "target": "log"
+            },
+            {
+              "id": "notify-types 2.3.1",
+              "target": "notify_types"
+            },
+            {
+              "id": "walkdir 2.5.1",
+              "target": "walkdir"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "objc2-core-foundation 0.3.2",
+                "target": "objc2_core_foundation"
+              },
+              {
+                "id": "objc2-core-services 0.3.2",
+                "target": "objc2_core_services"
+              }
+            ],
+            "cfg(any(target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonflybsd\", target_os = \"ios\"))": [
+              {
+                "id": "kqueue 1.2.1",
+                "target": "kqueue"
+              },
+              {
+                "id": "mio 1.2.6",
+                "target": "mio"
+              }
+            ],
+            "cfg(any(target_os = \"linux\", target_os = \"android\"))": [
+              {
+                "id": "inotify 0.11.5",
+                "target": "inotify"
+              },
+              {
+                "id": "mio 1.2.6",
+                "target": "mio"
+              }
+            ],
+            "cfg(target_os = \"macos\")": [
+              {
+                "id": "bitflags 2.13.2",
+                "target": "bitflags"
+              }
+            ],
+            "cfg(windows)": [
+              {
+                "id": "windows-sys 0.61.2",
+                "target": "windows_sys"
+              }
+            ],
+            "x86_64-apple-darwin": [
+              {
+                "id": "objc2-core-foundation 0.3.2",
+                "target": "objc2_core_foundation"
+              },
+              {
+                "id": "objc2-core-services 0.3.2",
+                "target": "objc2_core_services"
+              }
+            ]
+          }
+        },
+        "edition": "2021",
+        "version": "8.2.2"
+      },
+      "license": "CC0-1.0",
+      "license_ids": [
+        "CC0-1.0"
+      ],
+      "license_file": "LICENSE-CC0"
+    },
+    "notify-types 2.3.1": {
+      "name": "notify-types",
+      "version": "2.3.1",
+      "package_url": "https://github.com/notify-rs/notify.git",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/notify-types/2.3.1/download",
+          "sha256": "cbd044e85df3d939d8e32a1c35a3b737c7d0a4eeb7acd737bd207644e00f4e5f"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "notify_types",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "notify_types",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "bitflags 2.13.2",
+              "target": "bitflags"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2024",
+        "version": "2.3.1"
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "license_file": "LICENSE-APACHE"
     },
     "nu-ansi-term 0.50.3": {
       "name": "nu-ansi-term",
@@ -14433,11 +14855,16 @@
         "crate_features": {
           "common": [
             "CFArray",
+            "CFDate",
             "CFDictionary",
             "CFError",
             "CFRunLoop",
             "CFString",
-            "bitflags"
+            "CFURL",
+            "CFUUID",
+            "alloc",
+            "bitflags",
+            "std"
           ],
           "selects": {}
         },
@@ -14446,6 +14873,68 @@
             {
               "id": "bitflags 2.13.2",
               "target": "bitflags"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2021",
+        "version": "0.3.2"
+      },
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT",
+        "Zlib"
+      ],
+      "license_file": null
+    },
+    "objc2-core-services 0.3.2": {
+      "name": "objc2-core-services",
+      "version": "0.3.2",
+      "package_url": "https://github.com/madsmtm/objc2",
+      "repository": {
+        "Http": {
+          "url": "https://static.crates.io/crates/objc2-core-services/0.3.2/download",
+          "sha256": "583300ad934cba24ff5292aee751ecc070f7ca6b39a574cc21b7b5e588e06a0b"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "objc2_core_services",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "objc2_core_services",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "crate_features": {
+          "common": [
+            "FSEvents",
+            "alloc",
+            "libc",
+            "std"
+          ],
+          "selects": {}
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "libc 0.2.192",
+              "target": "libc"
+            },
+            {
+              "id": "objc2-core-foundation 0.3.2",
+              "target": "objc2_core_foundation"
             }
           ],
           "selects": {}
@@ -18557,6 +19046,35 @@
         "compile_data_glob": [
           "**"
         ],
+        "deps": {
+          "common": [
+            {
+              "id": "anyhow 1.0.105",
+              "target": "anyhow"
+            },
+            {
+              "id": "axum 0.8.9",
+              "target": "axum"
+            },
+            {
+              "id": "getrandom 0.4.4",
+              "target": "getrandom"
+            },
+            {
+              "id": "notify 8.2.2",
+              "target": "notify"
+            },
+            {
+              "id": "tokio 1.55.0",
+              "target": "tokio"
+            },
+            {
+              "id": "tower 0.5.3",
+              "target": "tower"
+            }
+          ],
+          "selects": {}
+        },
         "edition": "2024",
         "version": "0.1.0"
       },
@@ -29897,9 +30415,14 @@
     "cfg(any(target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"hurd\", target_os = \"illumos\", target_os = \"cygwin\", all(target_os = \"horizon\", target_arch = \"arm\")))": [],
     "cfg(any(target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"hurd\", target_os = \"illumos\", target_os = \"cygwin\", target_os = \"nuttx\", all(target_os = \"horizon\", target_arch = \"arm\")))": [],
     "cfg(any(target_os = \"freebsd\", target_os = \"netbsd\"))": [],
+    "cfg(any(target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonflybsd\", target_os = \"ios\"))": [],
     "cfg(any(target_os = \"haiku\", target_os = \"nto\", target_os = \"aix\", target_os = \"qnx\"))": [],
     "cfg(any(target_os = \"haiku\", target_os = \"redox\", target_os = \"nto\", target_os = \"aix\"))": [],
     "cfg(any(target_os = \"ios\", target_os = \"visionos\", target_os = \"watchos\", target_os = \"tvos\"))": [],
+    "cfg(any(target_os = \"linux\", target_os = \"android\"))": [
+      "aarch64-unknown-linux-gnu",
+      "x86_64-unknown-linux-gnu"
+    ],
     "cfg(any(target_os = \"macos\", target_os = \"ios\", target_os = \"freebsd\"))": [
       "aarch64-apple-darwin",
       "x86_64-apple-darwin"
@@ -29991,13 +30514,16 @@
     "bincode-next 3.2.1",
     "comrak 1.4.0",
     "figment 0.10.19",
+    "getrandom 0.4.4",
     "goose 0.18.1",
     "gray_matter 0.3.2",
+    "notify 8.2.2",
     "prometheus 0.14.0",
     "serde 1.0.230",
     "sqlx 0.9.1",
     "time 0.3.55",
     "tokio 1.55.0",
+    "tower 0.5.3",
     "tower-http 0.6.11",
     "tracing 0.1.45",
     "tracing-subscriber 0.3.24",

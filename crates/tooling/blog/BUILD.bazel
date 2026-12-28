@@ -5,7 +5,19 @@ rust_library(
     srcs = ["src/lib.rs"],
     crate_name = "rust_blog_tooling_blog",
     edition = "2024",
-    visibility = ["//visibility:public"],
+    deps = [
+        "//crates/application",
+        "//crates/content-build:content_build_lib",
+        "//crates/domain",
+        "//crates/ports",
+        "//crates/web-api:web_api",
+        "@blog_crates//:anyhow",
+        "@blog_crates//:axum",
+        "@blog_crates//:getrandom",
+        "@blog_crates//:notify",
+        "@blog_crates//:tokio",
+        "@blog_crates//:tower",
+    ],
 )
 
 rust_binary(
@@ -13,7 +25,11 @@ rust_binary(
     srcs = ["src/main.rs"],
     crate_name = "rust_blog_tooling_blog_bin",
     edition = "2024",
-    deps = [":blog_lib"],
+    deps = [
+        ":blog_lib",
+        "@blog_crates//:anyhow",
+        "@blog_crates//:tokio",
+    ],
 )
 
 rust_test(

@@ -39,10 +39,12 @@ comrak = { version = "1.4", default-features = false, features = [
   "syntect-fancy",
 ] }
 figment = { version = "0.10", features = ["env"] }
+getrandom = "0.4"
 goose = { version = "0.18.1", default-features = false, features = [
   "rustls-tls",
 ] }
 gray_matter = "0.3"
+notify = "8"
 prometheus = { version = "0.14", default-features = false }
 serde = { version = "1", features = ["derive"] }
 sqlx = { version = "0.9", default-features = false, features = [
@@ -59,11 +61,13 @@ tokio = { version = "1", features = [
   "rt-multi-thread",
   "signal",
 ] }
+tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = ["trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json"] }
 url = "2"
 rust-blog-application = { path = "crates/application" }
+rust-blog-content-build = { path = "crates/content-build" }
 rust-blog-domain = { path = "crates/domain" }
 rust-blog-ports = { path = "crates/ports" }
 rust-blog-testkit = { path = "crates/testkit" }

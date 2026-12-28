@@ -7,3 +7,14 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+anyhow.workspace = true
+axum.workspace = true
+getrandom.workspace = true
+notify.workspace = true
+rust-blog-application.workspace = true
+rust-blog-content-build.workspace = true
+rust-blog-domain.workspace = true
+rust-blog-ports.workspace = true
+rust-blog-web-api.workspace = true
+tokio.workspace = true
+tower.workspace = true
