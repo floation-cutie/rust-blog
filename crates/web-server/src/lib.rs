@@ -1,7 +1,7 @@
 use std::{
     collections::BTreeSet,
     fs,
-    net::Ipv4Addr,
+    net::{IpAddr, Ipv4Addr, SocketAddr},
     path::{Path, PathBuf},
 };
 
@@ -17,6 +17,7 @@ use tokio::net::TcpListener;
 #[derive(Deserialize)]
 #[serde(default)]
 struct Config {
+    bind_addr: IpAddr,
     port: u16,
     content_dir: PathBuf,
     css: PathBuf,
@@ -25,10 +26,17 @@ struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            bind_addr: Ipv4Addr::LOCALHOST.into(),
             port: 8080,
             content_dir: "content/published_posts".into(),
             css: "frontend/blog.css".into(),
         }
+    }
+}
+
+impl Config {
+    fn socket_addr(&self) -> SocketAddr {
+        SocketAddr::new(self.bind_addr, self.port)
     }
 }
 
@@ -69,16 +77,16 @@ impl Catalog {
     }
 }
 
-/// Bind before generating RSS URLs so an ephemeral test port is represented correctly.
-pub async fn start(port_override: Option<u16>) -> Result<(TcpListener, Router)> {
+/// A caller running its own local server can override both the IP and port.
+pub async fn start(bind_override: Option<SocketAddr>) -> Result<(TcpListener, Router)> {
     let config: Config = Figment::new().merge(Env::prefixed("BLOG_")).extract()?;
     let catalog = Catalog::load(&config.content_dir)?;
     let css = fs::read(&config.css).with_context(|| config.css.display().to_string())?;
-    let listener =
-        TcpListener::bind((Ipv4Addr::LOCALHOST, port_override.unwrap_or(config.port))).await?;
-    let origin = format!("http://{}", listener.local_addr()?);
+    let listener = TcpListener::bind(bind_override.unwrap_or(config.socket_addr())).await?;
+    let listen_addr = listener.local_addr()?;
+    let origin = format!("http://{listen_addr}");
     let app = rust_blog_web_api::router(BlogApplication::new(catalog), origin.clone(), css.into())?;
-    tracing::info!(%origin, "blog ready");
+    tracing::info!(%listen_addr, %origin, "blog ready");
     Ok((listener, app))
 }
 
@@ -105,6 +113,17 @@ async fn shutdown() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bind_address_and_port_are_independent() {
+        let defaults: Config = Figment::new().extract().unwrap();
+        assert_eq!(defaults.socket_addr(), SocketAddr::from(([127, 0, 0, 1], 8080)));
+
+        let config = Figment::new().merge(("bind_addr", "0.0.0.0")).merge(("port", 0));
+        let configured: Config = config.clone().extract().unwrap();
+        assert_eq!(configured.socket_addr(), SocketAddr::from(([0, 0, 0, 0], 0)));
+        assert!(config.merge(("bind_addr", "127.0.0.1:80")).extract::<Config>().is_err());
+    }
 
     fn encoded(slug: &str) -> Vec<u8> {
         let meta = PostMetadata {
