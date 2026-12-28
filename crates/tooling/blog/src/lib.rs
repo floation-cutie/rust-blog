@@ -153,6 +153,7 @@ async fn dispatch(app: Router, version: String, host: &str, request: Request) ->
 pub async fn run() -> Result<()> {
     let draft = match env::args().nth(1).as_deref() {
         Some("dev") => None,
+        Some("publish") => return author::publish(&env::var("SLUG").context("set SLUG")?),
         Some("new") => return author::new(&env::var("SLUG").context("set SLUG")?),
         Some("preview") => Some(private_file(&env::var("SLUG").context("set SLUG")?, false)?),
         _ => anyhow::bail!("use make dev or make preview SLUG=..."),

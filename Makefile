@@ -1,4 +1,4 @@
-.PHONY: help new dev preview fix check build build-local fbuild repin drafts-install hooks-install browser-install e2e db-test loadtest image image-test deploy deploy-test
+.PHONY: help new publish dev preview fix check build build-local fbuild repin drafts-install hooks-install browser-install e2e db-test loadtest image image-test deploy deploy-test
 
 BAZEL ?= bazel
 CARGO ?= cargo
@@ -9,6 +9,7 @@ BAZEL_CMD = $(BAZEL) $(if $(BAZEL_OUTPUT_USER_ROOT),--output_user_root="$(BAZEL_
 help:
 	@printf "Available targets:\n"
 	@printf "  make new SLUG=x     Create a private draft outside the checkout.\n"
+	@printf "  make publish SLUG=x Prepare a validated post for Git review.\n"
 	@printf "  make dev            Preview published posts on 127.0.0.1:8081.\n"
 	@printf "  make preview SLUG=x Preview one private draft on loopback.\n"
 	@printf "  make fix            Auto-fix formatting and safe style issues.\n"
@@ -28,7 +29,7 @@ help:
 	@printf "  make deploy         Deploy BLOG_IMAGE by digest on private localhost HTTPS.\n"
 	@printf "  make deploy-test    Rehearse publishing and rollback on loopback.\n"
 
-new:
+new publish:
 	$(BAZEL_CMD) build --config=dev //crates/tooling/blog:bin
 	@bazel-bin/crates/tooling/blog/bin $@
 
