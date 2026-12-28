@@ -20,7 +20,7 @@ jobs:
       TAPLO_CLI_VERSION: 0.10.0
       TYPOS_CLI_VERSION: 1.37.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.96.0
@@ -63,7 +63,7 @@ jobs:
   build-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.96.0
@@ -82,7 +82,7 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: bazel-contrib/setup-bazel@0.19.2
         with:
           bazelisk-cache: true
@@ -96,7 +96,7 @@ jobs:
   loadtest-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: bazel-contrib/setup-bazel@0.19.2
         with:
           bazelisk-cache: true
