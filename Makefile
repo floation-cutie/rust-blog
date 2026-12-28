@@ -1,4 +1,4 @@
-.PHONY: help fix check build build-local fbuild repin hooks-install browser-install e2e db-test loadtest image deploy
+.PHONY: help fix check build build-local fbuild repin hooks-install browser-install e2e db-test loadtest image image-test deploy
 
 BAZEL ?= bazel
 CARGO ?= cargo
@@ -20,6 +20,7 @@ help:
 	@printf "  make db-test        Test PostgreSQL migrations with Docker.\n"
 	@printf "  make loadtest       Run the 30-second local Goose smoke test.\n"
 	@printf "  make image          Build the Linux/amd64 release image and its digest.\n"
+	@printf "  make image-test     Load the image in Docker and test the standalone server.\n"
 
 fix:
 	$(CARGO) fmt --all
@@ -71,6 +72,10 @@ loadtest:
 image:
 	$(BAZEL_CMD) build --config=image --output_groups=+tarball \
 		//crates/web-server:image //crates/web-server:image.digest //crates/web-server:image_archive
+
+image-test: image
+	docker load --input bazel-bin/crates/web-server/image_archive/tarball.tar
+	python3 ops/test_image.py
 
 deploy:
 	@echo "Stage 1b target: add ops deploy scripts before running make deploy."
