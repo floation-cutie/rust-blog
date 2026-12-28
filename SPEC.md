@@ -1,6 +1,6 @@
 # Rust Blog — Product Requirements & Technical Spec
 
-**Current status** · [Stage 1a merged](https://github.com/floation-cutie/rust-blog/pull/6). The Stage 1b Linux image passes standalone tests (§7, step 3). [Run locally](README.md)
+**Current status** · Stage 1b step 4 is in progress. Private rollback passes locally. CI push to SWR and pull from Flexus L still need verification. [Private release guide](ops/deploy/README.md) · [Run locally](README.md)
 **Owner:** floation-cutie (sole maintainer)
 **Working directory:** `/home/cutie/Agent-Helper/rust-blog`
 **Target audience:** programmers worldwide, especially Rust developers
@@ -231,17 +231,18 @@ Install via `make hooks-install`. Bypass with `--no-verify` allowed for WIP comm
 | `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- "$PWD/loadtest.html"` |
 | `make image` | **1b** | Build `//crates/web-server:image`, its digest and a Docker archive with `--config=image`. |
 | `make image-test` | **1b** | Build the image, load it into Docker and run the standalone checks (§4.10). |
-| `make deploy` | **1b** | Deploy an existing SWR image by digest, verify the running version and roll back on failure (§4.9). |
+| `make deploy-test` | **1b** | Test the standalone image, local registry, HTTPS and rollback on loopback. |
+| `make deploy` | **1b** | Apply `BLOG_IMAGE` by digest on loopback, verify it and restore the working digest on failure (§4.9). |
 
 No `cytoderm-governance` Python module. No env-threading harness — solo dev edits the Makefile or `.bazelrc.user` directly.
 
 ### 4.9 CI/CD (GitHub Actions)
 
-**Validation** runs in `ci.yml` without publishing or deploying.
+**Validation** runs in `ci.yml` using a disposable loopback registry.
 
 Pull requests to `master` and pushes to `master` run four jobs.
 1. `check` runs `make check` on Linux x86_64.
-2. `build-test` runs `make build`, `make db-test` and `make image-test`.
+2. `build-test` runs `make build`, `make db-test` and `make deploy-test` (includes `make image-test`).
 3. `e2e` installs Chromium and runs `make e2e`. Playwright checks local and public RSS origins on loopback ports `18765` and `18766`.
 4. `loadtest-smoke` runs `make loadtest` for 30 seconds on a temporary local port and uploads the Goose report.
 
@@ -253,7 +254,7 @@ Also `nightly.yml` from Stage 0:
 
 Concurrency: `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`.
 
-**Stage 1b** steps 4 and 5 will add `image-and-deploy.yml` after `ci.yml` completes. `make deploy` is still a placeholder.
+**Stage 1b** uses `image-and-deploy.yml` after `ci.yml` completes. The publishing job requires `SWR_PUBLISH_ENABLED=true`. Automated deployment belongs to step 5.
 
 1. **Select the commit.** Require a successful [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) for a push to this repository’s `master`. All four jobs above must pass. Check out that run’s `head_sha`. PRs and manual CI runs cannot publish images or deploy.
 2. **Package and test.** Run `make image-test` for Linux/amd64. The image includes the binary, runtime libraries, `content/published_posts/` (index and HTML) and `frontend/blog.css`. The checks in §4.10 run as a non-root user with a read-only filesystem, no mounts and no database.
@@ -488,7 +489,7 @@ Allow about two weeks of engineering time. Start domain and filing work in paral
 - [x] **1. Specification.** Select Flexus L and SWR (Q1), defer production Postgres (Q2) and define the release checks in both specs.
 - [x] **2. Runtime.** Configure the bind address and public origin. Test local defaults and production RSS links (§4.10).
 - [x] **3. Container.** Add the Bazel OCI targets and prove the Linux image passes the standalone smoke tests without PostgreSQL.
-- [ ] **4. Infrastructure.** Add the image publishing job in `image-and-deploy.yml` (§4.9). Verify CI push and host pull against private SWR. Add Compose, Caddy and deployment scripts under `ops/deploy/`. Rehearse a failed release on a private network and verify that the previous digest serves the blog again.
+- [ ] **4. Infrastructure.** Verify CI push and host pull against private SWR. The opt-in publishing job and private Compose deployment are implemented. `make deploy-test` checks first-release failure and recovery to the previous digest over HTTPS.
 - [ ] **5. Delivery.** Add the deployment job and configurable ICP footer. Verify that failed CI, PRs and stale commits cannot deploy. Keep public delivery disabled until the pre-launch checks pass.
 
 **Before public access**
@@ -756,4 +757,4 @@ From commit 1 onward, each commit should include its own focused tests or verifi
 
 ---
 
-**Next** · Confirm the Flexus L CPU architecture, then set up private SWR publishing and rehearse deployment and rollback (§7, step 4). Continue checking the domain and filing prerequisites.
+**Next** · Confirm the Flexus L CPU architecture and verify a private SWR push and host pull by digest (§7, step 4). Continue checking the domain and filing prerequisites.

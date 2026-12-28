@@ -64,6 +64,10 @@ interfaces, and the command publishes the port only on loopback. The example
 origin sets the URLs in RSS. The server runs as a non-root user and needs
 no mounts or database.
 
+Run `make deploy-test` to exercise a private registry, Caddy HTTPS and
+automatic rollback on loopback. See the [private release guide](ops/deploy/README.md)
+for the opt-in SWR workflow and host checks.
+
 ## Write an article
 
 Keep drafts in `content/drafts/`. Move a finished Markdown file to
@@ -111,6 +115,7 @@ posts requires no database. The RSS feed contains the latest 20 posts.
 | `make db-test` | PostgreSQL 17 in a temporary Docker container, migrations and counter updates |
 | `make loadtest` | A 30-second Goose smoke test on a temporary local port, with a report in `loadtest.html` |
 | `make image-test` | Build and load `rust-blog:local`, check the standalone server on a temporary loopback port and remove the container (Docker and Python 3.9+) |
+| `make deploy-test` | Run `make image-test`, then test a failed first deployment and a failed replacement in a temporary Compose project |
 
 The browser suite uses two loopback servers on ports `18765` and `18766`
 to verify local and public RSS URLs without contacting the public domain. Linux machines

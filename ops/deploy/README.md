@@ -1,0 +1,73 @@
+# Private release rehearsal
+
+Only Caddy listens on the host, at `https://localhost:8443` on IPv4 loopback.
+It uses a local certificate authority. The blog runs on an internal Docker
+network with a read-only filesystem. No public DNS, ACME, SSH deployment or
+database setup is needed.
+
+## Test without Huawei Cloud
+
+From the repository root run `make deploy-test` with Bazel, Python 3.9+, Docker
+and Docker Compose v2 or newer. ARM hosts need Linux/amd64 emulation. This
+builds and tests the standalone image, pushes it to a temporary loopback
+registry and pulls it by digest. The test creates a second image with an
+invalid content directory and checks both failure paths.
+
+- A broken first release must leave no running site or release record.
+- A failed replacement must restore the previous digest, pass the HTTPS
+  checks again and report the candidate failure.
+
+The rehearsal uses a unique Compose project and temporary ports. On macOS
+a second registry endpoint serves the same volume on Docker Desktop's VM
+loopback. The test removes its containers, volumes and registry references.
+The regular `rust-blog:local` image stays available.
+
+## Enable private SWR publishing
+
+1. Confirm the host runs x86-64 Linux and supports Docker Compose. Prepare a
+   **private** regional [Huawei SWR repository](https://support.huaweicloud.com/usermanual-swr/swr_01_0011.html).
+   Give the CI identity push and pull access to this repository and give the
+   host a separate pull-only identity. Verify visibility in SWR before enabling CI.
+2. Set the GitHub Actions repository variable `SWR_REPOSITORY` to the full
+   repository path, for example `swr.cn-east-3.myhuaweicloud.com/my-org/rust-blog`.
+   Use the registry login values issued for the CI identity as repository
+   secrets `SWR_USERNAME` and `SWR_PASSWORD`. Keep the host login separate.
+3. Set the repository variable `SWR_PUBLISH_ENABLED` to `true` when ready.
+   Leave it unset or set it to `false` to skip future publication.
+4. After a successful push CI run on the current `master`, check the
+   **Publish private image** run summary. It records the commit and the
+   immutable image reference after the registry pull succeeds. PRs and
+   manually dispatched CI runs cannot publish. The workflow stops at SWR.
+
+## Verify on the private host
+
+Use a local checkout of the recorded commit, a local Docker daemon and one
+deployment user. Authenticate once with `docker login <regional-registry-host>`
+using the host's pull-only identity. Run these commands at the checkout root.
+Replace the example with the complete image reference from the run summary.
+
+```sh
+export BLOG_IMAGE='swr.cn-east-3.myhuaweicloud.com/my-org/rust-blog@sha256:<64 hex digits>'
+make deploy
+docker compose -f ops/deploy/compose.yaml -p rust-blog-private ps
+```
+
+The command pulls the digest before replacing the running service. It checks
+the container reference and image ID, trusts Caddy's CA only for the smoke
+test, verifies health, home, CSS, RSS and an article, and requires a 404 for
+`/metrics`. Record the host result together with the commit and digest.
+Keep public access disabled until the pre-launch checks in both specs pass.
+
+The deployment lock and release history live under
+`${XDG_STATE_HOME:-$HOME/.local/state}/rust-blog-private/`. The first line
+of `releases` is the verified image and the second is the previous one, if
+available. A failed replacement returns a failure even after verified recovery.
+For manual recovery, set `BLOG_IMAGE` to the recorded working reference and
+run `make deploy` again. If rollback itself fails, check the Compose logs
+and re-run the last working release before continuing.
+
+To stop the private stack, keep `BLOG_IMAGE` set and run
+`docker compose -f ops/deploy/compose.yaml -p rust-blog-private down`.
+This retains the CA and release history. Monitor `docker system df` and
+remove only unused blog images by their exact references. Docker keeps
+older layers until removed. Preserve the current and previous images.

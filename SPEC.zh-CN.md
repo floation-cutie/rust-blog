@@ -1,6 +1,6 @@
 # Rust Blog —— 产品需求与技术规格说明书
 
-**当前进度** · [Stage 1a 已合并](https://github.com/floation-cutie/rust-blog/pull/6)。Stage 1b 的 Linux 镜像已通过独立运行测试（§7 第 3 步）。[本地运行](README.md)
+**当前进度** · Stage 1b 第 4 步进行中。本地内网回滚演练已通过，待验证 CI 向 SWR 推送镜像及 Flexus L 主机拉取镜像。[内网发布指南](ops/deploy/README.md) · [本地运行](README.md)
 **负责人:** floation-cutie(唯一维护者)
 **工作目录:** `/home/cutie/Agent-Helper/rust-blog`
 **目标读者:** 全球程序员，尤其是 Rust 开发者
@@ -231,17 +231,18 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 | `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- "$PWD/loadtest.html"` |
 | `make image` | **1b** | 使用 `--config=image` 构建 `//crates/web-server:image`，生成镜像摘要和 Docker 归档。 |
 | `make image-test` | **1b** | 构建镜像并加载到 Docker，独立运行并验证服务（§4.10）。 |
-| `make deploy` | **1b** | 按摘要部署 SWR 中已有的镜像，验证运行版本，失败则回滚（§4.9）。 |
+| `make deploy-test` | **1b** | 通过回环地址验证独立镜像、本地仓库、HTTPS 和回滚。 |
+| `make deploy` | **1b** | 按 `BLOG_IMAGE` 指定的摘要在回环地址部署并验证，失败则恢复上一版可用镜像（§4.9）。 |
 
 不引入 `cytoderm-governance` Python 模块。不做 env 透传 harness —— 单人开发直接改 Makefile 或 `.bazelrc.user`。
 
 ### 4.9 CI/CD(GitHub Actions)
 
-**验证**由 `ci.yml` 执行，不推送镜像，也不部署。
+**验证**由 `ci.yml` 执行，使用仅监听回环地址的临时镜像仓库。
 
 面向 `master` 的 PR 和推送到 `master` 的提交均运行四项检查。
 1. `check` 在 Linux x86_64 上运行 `make check`。
-2. `build-test` 依次运行 `make build`、`make db-test` 和 `make image-test`。
+2. `build-test` 依次运行 `make build`、`make db-test` 和 `make deploy-test`（含 `make image-test`）。
 3. `e2e` 安装 Chromium 并运行 `make e2e`。Playwright 在本机回环地址的 `18765` 和 `18766` 端口分别验证本地和公网 RSS 源地址。
 4. `loadtest-smoke` 在临时本地端口运行 30 秒的 `make loadtest`，并上传 Goose 报告。
 
@@ -253,7 +254,7 @@ Stage 0 起还有 `nightly.yml`:
 
 并发:`concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`。
 
-**Stage 1b** 第 4、5 步将添加 `image-and-deploy.yml`，由 `ci.yml` 结束后触发。`make deploy` 仍为占位目标。
+**Stage 1b** 在 `ci.yml` 结束后触发 `image-and-deploy.yml`。仅当 `SWR_PUBLISH_ENABLED=true` 时才允许推送镜像。自动部署留到第 5 步。
 
 1. **选定提交。** 检查 [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) 事件，仅接受本仓库 `master` 分支上由 push 触发且成功的 CI 运行。上面四项检查必须全部通过，检出该次运行的 `head_sha`。PR 和手动触发的 CI 均不得推送镜像或部署。
 2. **打包及验证。** 运行 `make image-test` 测试 Linux/amd64 镜像。镜像包含二进制文件、运行库、`content/published_posts/`（索引和 HTML）与 `frontend/blog.css`。以非 root 用户和只读文件系统运行服务，不挂载任何目录，也不依赖数据库，执行 §4.10 的检查。
@@ -488,7 +489,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 - [x] **1. 规格。** 选定 Flexus L 和 SWR（Q1），暂缓部署生产 Postgres（Q2），在中英文规格中明确发布验收条件。
 - [x] **2. 运行配置。** 支持配置监听地址和公网源地址，测试本地默认行为与生产环境 RSS 链接（§4.10）。
 - [x] **3. 容器镜像。** 增加 Bazel OCI 目标，在没有 PostgreSQL 的环境中独立运行 Linux 镜像并通过冒烟测试。
-- [ ] **4. 基础设施。** 在 `image-and-deploy.yml`（§4.9）中添加镜像推送任务。验证 CI 可向 SWR 私有仓库推送镜像，主机可拉取镜像。在 `ops/deploy/` 下添加 Compose、Caddy 配置和部署脚本。在内网演练发布失败，确认回滚后由上一版镜像恢复服务，并核对摘要。
+- [ ] **4. 基础设施。** 待验证 CI 向 SWR 私有仓库推送镜像和主机拉取镜像。已实现按需启用的推送任务和内网 Compose 部署。`make deploy-test` 通过 HTTPS 验证首次发布失败后服务下线，以及替换失败后恢复上一版摘要。
 - [ ] **5. 自动发布。** 增加部署任务和可配置的页脚备案号。验证 CI 失败、PR 和过时提交均无法触发部署。上线前检查全部通过后再启用公网发布。
 
 **开放公网访问前**
@@ -756,4 +757,4 @@ commit 11  feat(tooling): add blog new and publish commands
 
 ---
 
-**下一步** · 确认 Flexus L 的 CPU 架构，配置 SWR 私有仓库推送，演练部署和回滚（§7 第 4 步）。同时继续确认域名和备案条件。
+**下一步** · 确认 Flexus L 的 CPU 架构，验证 SWR 私有仓库推送和主机按摘要拉取（§7 第 4 步）。同时继续确认域名和备案条件。

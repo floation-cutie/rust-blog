@@ -1,0 +1,92 @@
+name: Publish private image
+
+on:
+  workflow_run:
+    workflows: [ci]
+    branches: [master]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  publish:
+    if: >-
+      vars.SWR_PUBLISH_ENABLED == 'true' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'master' &&
+      github.event.workflow_run.head_sha == github.sha &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: swr-publish
+      cancel-in-progress: false
+    env:
+      REVISION: ${{ github.event.workflow_run.head_sha }}
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - name: Require every CI job to have passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" |
+            jq -e '(["check", "build-test", "e2e", "loadtest-smoke"] -
+                    [.jobs[] | select(.conclusion == "success") | .name]) == []'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+      - name: Build and test the release before accessing SWR
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          make image-test
+          digest=$(cat bazel-bin/crates/web-server/image.json.sha256)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          bazel run --config=image --script_path="$RUNNER_TEMP/push" //crates/web-server:image_push
+          test "$digest" = "$(jq -r '.manifests[0].digest' bazel-bin/crates/web-server/image/index.json)"
+          echo "DIGEST=$digest" >> "$GITHUB_ENV"
+
+      - name: Skip a superseded commit
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)
+          if [[ "$tip" == "$REVISION" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping $REVISION because master advanced to $tip"
+          fi
+
+      - name: Push the tested digest to private SWR
+        id: push
+        if: steps.latest.outputs.current == 'true'
+        env:
+          REPOSITORY: ${{ vars.SWR_REPOSITORY }}
+          SWR_USERNAME: ${{ secrets.SWR_USERNAME }}
+          SWR_PASSWORD: ${{ secrets.SWR_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [[ "$REPOSITORY" =~ ^swr\.[a-z0-9-]+\.myhuaweicloud\.com/[a-z0-9_-]+/[a-z0-9._-]+$ ]] || {
+            echo "::error::Set SWR_REPOSITORY to the private regional SWR host, organization and image"
+            exit 1
+          }
+          DOCKER_CONFIG=$(mktemp -d)
+          export DOCKER_CONFIG
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "${SWR_PASSWORD:?}" | docker login "${REPOSITORY%%/*}" -u "${SWR_USERNAME:?}" --password-stdin
+          unset SWR_USERNAME SWR_PASSWORD
+          "$RUNNER_TEMP/push" --repository "$REPOSITORY" --tag "$REVISION"
+          docker pull --platform linux/amd64 "$REPOSITORY@$DIGEST"
+          echo "image=$REPOSITORY@$DIGEST" >> "$GITHUB_OUTPUT"
+          printf 'Commit `%s`\n\nImage `%s@%s`\n' "$REVISION" "$REPOSITORY" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
