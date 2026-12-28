@@ -1,9 +1,12 @@
 # Rust Blog —— 产品需求与技术规格说明书
 
-**当前进度** · Stage 1a 本地阅读流程已通过验收。[运行与测试说明](README.md) · [CI 结果](https://github.com/floation-cutie/rust-blog/actions/workflows/ci.yml)
+**当前进度** · [Stage 1a 已合并](https://github.com/floation-cutie/rust-blog/pull/6)，[`master` 上的 CI 已通过](https://github.com/floation-cutie/rust-blog/actions/runs/52147407285)。Stage 1b 处于规划阶段（§7）。[本地运行](README.md)
 **负责人:** floation-cutie(唯一维护者)
 **工作目录:** `/home/cutie/Agent-Helper/rust-blog`
 **目标读者:** 全球程序员，尤其是 Rust 开发者
+
+**v0.6 → v0.7**
+- Stage 1a 已完成。Stage 1b 明确了在华为云中国大陆区域首次上线的流程，涵盖提交验证、部署和回滚（§4.9–4.10、§7）。
 
 **v0.5 → v0.6 变化:**
 - Stage 0 标记为**已完成**:Bazel/Cargo workspace、Make 入口、校验 hooks、GitHub Actions、crate 骨架以及 content/frontend/e2e/ops 空壳都已经落地。
@@ -45,7 +48,7 @@
 - **G4.** 现代 E2E(Playwright)+ 压测(Goose)是 CI 一等公民。
 - **G5.** 面向微服务:先单体;边界清晰,后续抽取是机械重构。
 - **G6.** 第一天就有可观测性。
-- **G7.** 部署到**国内云**,TLS + 轻 CDN(Cloudflare 或腾讯 EdgeOne 免费档)+ 备案过的自定义域名。
+- **G7.** 在中国大陆使用已完成 ICP 备案的自定义域名，通过 HTTPS 提供博客服务。Stage 3 再评估 CDN（§4.10）。
 - **G8.** 本地 pre-commit + pre-push 闸门,与 CI 同形。
 - **G9.** Stage 0 起就有完整 GitHub Actions CI(校验,即使还没有部署目标)。
 
@@ -165,7 +168,7 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 - `crates/tooling/blog` CLI(Stage 1a 末尾或 Stage 2 加,不阻塞 MVP)提供 `blog new <title>`(在 `content/drafts/<slug>.md` 写模板)与 `blog publish <slug>`(草稿移到 posts,自动填日期)。借 YaeBlog 的 `dotnet run -- new/publish` 思路,用 `clap` 实现。
 
 ### 4.5 数据库与存储
-- **Postgres 17** 生产(形态待定,见 Q2)。
+- **Postgres 17** 保留在开发和 CI 环境中做迁移测试。Stage 1b 从内存读取编译好的文章，待功能需要持久化写入时再评估生产数据库（Q2）。
 - **SQLite** 仅 dev/CI 冒烟(feature gate)。
 - **Redis** 后续(计数/令牌桶)。
 - **对象存储** 后续(图片资源,腾讯云 COS 或阿里云 OSS)。
@@ -225,8 +228,8 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 | `make e2e` | 1a | 运行 `//e2e:playwright`，由 Playwright 管理本地服务 |
 | `make db-test` | 1a | 在临时 PostgreSQL 17 容器中测试迁移和文章阅读计数 |
 | `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- "$PWD/loadtest.html"` |
-| `make image` | **1b** | `bazel run //crates/web-server:image_push`(`rules_oci`) |
-| `make deploy` | **1b** | 推镜像 + 远程触发国内云上的 deploy |
+| `make image` | **1b** | 用 `--config=release` 在本地构建 `//crates/web-server:image`。CI 单独执行推送。 |
+| `make deploy` | **1b** | 按摘要部署 SWR 中已有的镜像，验证运行版本，失败则回滚（§4.9）。 |
 
 不引入 `cytoderm-governance` Python 模块。不做 env 透传 harness —— 单人开发直接改 Makefile 或 `.bazelrc.user`。
 
@@ -248,9 +251,12 @@ Stage 0 起还有 `nightly.yml`:
 
 并发:`concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`。
 
-**Stage 1b** 新增 `image-and-deploy.yml`(push 到 `main` 触发):
-1. `make image` —— `rules_oci` 构建 + `oci_push` 到 CCR/ACR。
-2. `make deploy` —— SSH 或 webhook 到国内云主机执行 `docker pull && systemctl restart`。
+**Stage 1b** 计划在 `ci.yml` 结束后触发 `image-and-deploy.yml`。下文两个 Make 目标目前都只是占位实现。
+
+1. **选定提交。** 检查 [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) 事件，仅接受本仓库 `master` 分支上由 push 触发且成功的 CI 运行。上面四项检查必须全部通过，检出该次运行的 `head_sha`。PR 和手动触发的 CI 均不得推送镜像或部署。
+2. **打包及验证。** 在 `MODULE.bazel` 中引入 `rules_oci`。按目标主机的 Linux 架构运行 `make image`。镜像包含二进制文件、运行库、`content/published_posts/`（索引和 HTML）与 `frontend/blog.css`。在没有源码且未挂载构建产物的环境中启动镜像，执行 §4.10 的检查。
+3. **推送镜像。** 用 `//crates/web-server:image_push` 将通过验证的镜像推送至 [SWR 私有仓库](https://support.huaweicloud.com/usermanual-swr/swr_01_0011.html)，记录提交 SHA 和不可变的镜像摘要。CI 拥有推送权限，主机仅有拉取权限。
+4. **部署与恢复。** 通过 §7 的上线前备案检查后再启用公网发布。部署独立于 CI 串行执行，跳过已过时的提交。`make deploy` 按记录的摘要拉取镜像，用 `docker compose up -d` 应用变更。核对运行中的镜像摘要并重新执行冒烟测试。失败时恢复上一版可用镜像并再次验证。首次发布失败则保持站点下线。
 
 **Stage 2+** 真要切版本时再加 `release.yml`(tag push 触发)。
 
@@ -260,16 +266,22 @@ Stage 0 起还有 `nightly.yml`:
 
 **Stage 1a:** 不部署。`bazel run //crates/web-server:bin`,浏览器 `http://localhost:8080`。
 
-**Stage 1b:** 国内云轻量 + 容器镜像仓库 + 备案过的 .com/.cn/.top 域名。见 Q1、Q2、Q3。
+**Stage 1b** 计划使用华为云中国大陆区域的 Flexus L 实例和容器镜像服务（SWR）私有仓库。目标套餐为 2 核、2 GB 内存、40 GB 磁盘、2 Mbps 带宽、每月 100 GB 流量。购买前确认区域、配额和备案资格。
 
 | 阶段 | 形态 |
 |---|---|
-| Stage 1b | **腾讯云轻量** + **CCR** 镜像仓库 + **域名备案**(`.top` / `.com` / `.cn`) |
-| Stage 2(可选) | 同厂商升配,Postgres 迁到托管 RDS |
+| Stage 1b | 用 Docker Compose 在同一台主机上运行 Caddy 和预构建的 Rust 应用。只有 Caddy 对外开放 Web 端口（80 和 443）。 |
+| Stage 2 | 会话或审计日志等功能需要持久化时，根据内存和备份需求比较同机 Postgres 与托管 RDS。 |
 | Stage 3+ | 前面套 **腾讯 EdgeOne** 或 **阿里云 DCDN** 做 CDN + WAF |
 | 海内外回退 | Stage 4 若有国际读者,自己再发一份套 Cloudflare 的副本 |
 
-YaeBlog(`github.com/jackfiled/YaeBlog`,rrricardo.top)就是这种部署形态的活样本 —— 腾讯云 CCR + 备案过的 .top 域名,大陆访问正常。
+在 CI 中构建，为线上请求留出内存。在实例上实测延迟和带宽，监控月流量，限制日志和镜像占用的磁盘空间。保留当前镜像和上一版可用镜像，便于回滚。
+
+**运行配置与冒烟测试**
+
+- 本地默认监听 `127.0.0.1:8080`。新增 `BLOG_BIND_ADDR` 配置 IP 地址，沿用 `BLOG_PORT`。在 Compose 私有网络中监听 `0.0.0.0:8080`。Caddy 负责 HTTPS，阻止公网访问 `/metrics`。
+- 生产环境将 `BLOG_PUBLIC_ORIGIN` 设为 `https://<domain>`。验证 RSS 频道链接、订阅源自身链接、文章链接和 GUID 均使用该源地址。本地测试继续回退到实际监听地址和临时端口。
+- 独立运行镜像，检查 `/healthz`、`/`、一篇已发布文章、`/static/blog.css`、`/rss.xml` 和内部指标。启动 Caddy 后通过 HTTPS 复测阅读流程，确认代理阻止访问 `/metrics`。
 
 ### 4.11 可观测性
 - 日志:`tracing-subscriber` JSON → stdout → 云日志采集。
@@ -283,7 +295,7 @@ YaeBlog(`github.com/jackfiled/YaeBlog`,rrricardo.top)就是这种部署形态的
 - 管理员认证:`axum-login` + `argon2`;后续 TOTP。
 - 密钥放在国内云的 secret manager 或控制台 env var,不入 git。
 - `cargo-deny` 公开前拦 GPL/AGPL 传递依赖。
-- **备案合规**:ICP 备案过后,**首页与 footer 必须展示备案号**。
+- 备案材料和个人信息截图保存在仓库外。中国大陆上线须遵循[工信部《非经营性互联网信息服务备案管理办法》第五条和第十三条](https://www.miit.gov.cn/gyhxxhb/jgsj/cyzcyfgs/bmgz/xxtxl/art/2024/art_84a0cfa0ebd049bbbe751dca9a008e56.html)，按 §7 清单核验。
 
 ### 4.13 文章阅读、标签导航与搜索
 
@@ -323,7 +335,7 @@ HTTP ──► web-api (axum)  ──► application ──► domain (纯)
 边界守护:clippy `disallowed_modules` + `make check` 时一个简短 grep 检查 `Cargo.toml`。
 
 ### 5.2 微服务抽取(Stage 3,只在确有学习收益时做)
-- v1 单体:`web-server` 链接 `web-api + application + adapters/postgres`。
+- v1 单体由 `web-server` 将 `web-api` 和 `application` 接到内存中的文章目录。需要持久化写入时再接入 `adapters/postgres`。
 - v2:后台任务 → `worker` binary。
 - v3:抽一个服务(很可能是 **`search`** —— `comments` 已交给 Giscus)为 `tonic` gRPC binary;单体通过新 `adapters/grpc-search` crate 调用。proto 放服务自己的 crate 下(例如 `crates/search-service/proto/`),**不**放顶层 `idl/`。
 
@@ -360,7 +372,7 @@ rust-blog/
 │   │   ├── redis/             # 后续
 │   │   └── object-store/      # 后续
 │   ├── web-api/
-│   ├── web-server/            # 单体 main()
+│   ├── web-server/            # 单体入口及 Stage 1b 的 image 和 image_push 目标
 │   ├── worker/                # Stage 2
 │   ├── content-build/         # 构建期 markdown → HTML 索引
 │   ├── tooling/
@@ -386,16 +398,15 @@ rust-blog/
 │
 ├── ops/
 │   ├── README.md              # 部署说明(Stage 1b)
-│   ├── 备案/                  # ICP 备案截图、关键日期(个人记录)
+│   ├── deploy/                # Compose、Caddy 配置及回滚脚本（Stage 1b）
 │   └── grafana/               # 看板 + 告警(Stage 2)
 │
 ├── bazel/
 │   ├── preset.bazelrc
 │   ├── ci.bazelrc
-│   ├── rust/
-│   │   ├── BUILD.bazel
-│   │   └── cargo-bazel-lock.json   # crate_universe lockfile
-│   └── oci/                   # rules_oci 镜像 target(Stage 1b)
+│   └── rust/
+│       ├── BUILD.bazel
+│       └── cargo-bazel-lock.json   # crate_universe 锁文件
 │
 ├── .ci/
 │   └── hooks/                 # pre-commit/pre-push 脚本(只关心 Rust)
@@ -415,16 +426,15 @@ scaffold 阶段已经完成。Stage 0 交付了 Stage 1a 可以继续往上搭�
 - [x] 根 `BUILD.bazel`、各 crate 的 `BUILD.bazel`、`bazel/rust/cargo-bazel-lock.json`。
 - [x] crate 骨架:`domain`、`ports`、`application`、`web-api`、`web-server`、`worker`、`content-build`、`loadtest`、`testkit`、`tooling/blog`、`adapters/{postgres,sqlite,redis,object-store}`。
 - [x] Cargo 与 Bazel 中已经体现六边形依赖方向:内圈 crate 不依赖 HTTP、SQL 或运行态 adapter。
-- [x] `Makefile` 入口:`fix`、`check`、`build`、`build-local`、`fbuild`、`repin`、`hooks-install`、`e2e`、`loadtest`、`image`、`deploy`。
+- [x] `Makefile` 提供 `fix`、`check`、`build`、`build-local`、`fbuild`、`repin`、`hooks-install`、`e2e` 和 `loadtest`，并为 `image` 和 `deploy` 预留占位目标。
 - [x] 本地校验 hooks:`.pre-commit-config.yaml`、`.pre-push-config.yaml`、`.ci/hooks/`。
 - [x] GitHub Actions:`ci.yml` 包含 `check` + `build-test`,`nightly.yml` 做安全检查。
 - [x] `content/{drafts,posts,assets}`、`frontend/`、`e2e/`、`ops/`、`specs/` 目录空壳。
 - [x] `specs/` 知识库已开始沉淀,包含 Stage 1a 架构说明和数据库选型学习笔记。
-- [ ] repo 外的 Stage 1b 准备继续并行:确定具体域名前缀,推进云账号和备案。这不阻塞 Stage 1a。
 
 **维护规则:** Stage 0 之后,每个 Stage 1a slice 都要保持 `make check`、`bazel build //...`、`bazel test //...` 可通过;如果某个 slice 明确采用红绿 TDD 步骤,红灯必须在同一 slice 内修回绿灯。
 
-### Stage 1a —— Localhost MVP(约 2 周)
+### Stage 1a —— 本地 MVP（已完成）
 
 Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支撑架构文档见 `specs/architecture/stage-1a-hexagonal-monolith.md`;数据库边界见 `specs/learning/database-selection.md`。
 
@@ -467,18 +477,29 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 
 **完成标准:** 浏览器打开 `http://localhost:8080`,看到三篇种子文章,能按 tag 导航,能阅读文章,能获取合法 RSS,`/metrics` 返回 Prometheus 格式。`make check`、`make build`、Playwright、Goose smoke 和 GitHub Actions 全绿。
 
-### Stage 1b —— 国内云部署 + 备案(主动工作约 2 周,被备案的 1–4 周等待 gate)
-- [ ] 决定 Q1(云厂商)和 Q2(Postgres 形态)。
-- [ ] 域名选定 + 备案完成(Stage 0 就启动 —— 这时应该已批)。
-- [ ] `MODULE.bazel` 加 `rules_oci`;创建 `//crates/web-server:image` + `image_push` target。
-- [ ] 配置镜像仓库(腾讯云 CCR 或阿里云 ACR)。
-- [ ] `ops/` 下写部署脚本(很可能是 systemd unit + `docker pull && systemctl restart`)。
-- [ ] HTTPS:云厂商提供证书或 Caddy。
-- [ ] `.github/workflows/` 加 `image-and-deploy.yml`(push main 触发)。
-- [ ] footer 加备案号;验证显示。
-- [ ] 首次公开发布。
+### Stage 1b —— 中国大陆首次上线
 
-**完成标准:** 大陆网络下不挂 VPN 直接访问 `https://<你的域名>`,footer 上有备案号。
+预计投入约两周工程时间。域名和备案工作并行推进，实际上线日期取决于审批进度。
+
+**实施顺序** · 每一步单独提交一个 PR
+
+- [x] **1. 规格。** 选定 Flexus L 和 SWR（Q1），暂缓部署生产 Postgres（Q2），在中英文规格中明确发布验收条件。
+- [ ] **2. 运行配置。** 支持配置监听地址和公网源地址，测试本地默认行为与生产环境 RSS 链接（§4.10）。
+- [ ] **3. 容器镜像。** 增加 Bazel OCI 目标，在没有 PostgreSQL 的环境中独立运行 Linux 镜像并通过冒烟测试。
+- [ ] **4. 基础设施。** 在 `image-and-deploy.yml`（§4.9）中添加镜像推送任务。验证 CI 可向 SWR 私有仓库推送镜像，主机可拉取镜像。在 `ops/deploy/` 下添加 Compose、Caddy 配置和部署脚本。在内网演练发布失败，确认回滚后由上一版镜像恢复服务，并核对摘要。
+- [ ] **5. 自动发布。** 增加部署任务和可配置的页脚备案号。验证 CI 失败、PR 和过时提交均无法触发部署。上线前检查全部通过后再启用公网发布。
+
+**开放公网访问前**
+
+- [ ] 确定域名（Q3），确认[域名实名认证信息](https://support.huaweicloud.com/prepare-icp/icp_02_0002.html)与个人备案负责人（Q7）一致。核对 [Flexus L 备案条件](https://support.huaweicloud.com/prepare-icp/icp_02_0003.html)，包括中国大陆区域和累计购买时长至少三个月（含续费）。
+- [ ] 确认 ICP 备案已获批。在首页底部中央展示获批的备案号并链接至[工信部备案管理系统](https://beian.miit.gov.cn/)。先在内网验证页面上的链接。本地开发默认留空。
+- [ ] 将已备案域名的 DNS 解析到实例，启用 Caddy 证书签发与 HTTP 到 HTTPS 的重定向。
+
+**上线验收**
+
+- [ ] 在中国大陆网络下无需 VPN 即可通过 HTTPS 访问，验证备案链接及首页 → 文章 → 标签的阅读流程。复测 §4.10 各项，记录部署的提交 SHA、镜像摘要和回滚演练结果。
+
+**上线后** · 自网站开通之日起 30 日内完成[公安联网备案](https://support.huaweicloud.com/icp_faq/zh-cn_topic_0115816373.html)。
 
 ### Stage 2 —— 硬化(约 3 周)
 - [ ] 管理员认证(axum-login + argon2)。
@@ -505,9 +526,9 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 
 | ID | 问题 | 缺省 |
 |---|---|---|
-| ~~Q1~~ | ~~Stage 1b 云厂商~~ | **已解决:腾讯云轻量**(对照 YaeBlog,撞坑时少一个未知数) |
-| ~~Q2~~ | ~~Stage 1b Postgres 形态~~ | **已解决:同机 docker compose** 起步(简单可逆);流量上来再迁 RDS |
-| Q3 | **域名**(.com / .cn / .top —— 必须可备案,**不能** .io/.dev) | TLD 缺省:**.top**;具体域名前缀仍需在备案前确定 |
+| ~~Q1~~ | ~~Stage 1b 托管方案~~ | **华为云 Flexus L + SWR 私有仓库**（§4.10）。开通前确认区域和服务可用性。 |
+| ~~Q2~~ | ~~Stage 1b 生产数据库~~ | **暂缓部署。** 已发布的文章只需读取，CI 继续验证 PostgreSQL 迁移。 |
+| Q3 | **公网域名** | 具体域名待定。符合条件时优先考虑 `.top`，备案前核实域名及注册商资格。 |
 | ~~Q4~~ | ~~许可证与可见性~~ | **已解决:Stage 0 起 MIT 公开**(对上游提 PR 姿态更顺) |
 | ~~Q5~~ | ~~评论后端~~ | **已解决:Giscus**(GitHub Discussions backed;代价见 §9) |
 | ~~Q6~~ | ~~搜索后端~~ | **已解决:tantivy** v1 |
@@ -530,7 +551,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 | `crate_universe` 在非 root module 的 digest drift | foundation 已经踩过;真撞了上 foundation 的 PR #3866 patch。 |
 | WSL2 磁盘 I/O 拖慢 Bazel | 仓库放 Linux fs(`~/`),不在 `/mnt/c/`。BuildBuddy + disk cache。 |
 | `aspect_rules_js` 接 Playwright 初次易掉链子 | 镜像 Aspect 官方 example。 |
-| **备案周期不可预期** | Stage 0 就启动,与写代码并行。审批延误时 Stage 1a 待命,Stage 1b 等批。个人备案通常 7–20 工作日。 |
+| **备案审批延期** | 审批期间继续内网测试，通过 §7 上线前检查后再开放公网访问。 |
 | **Giscus 在大陆加载不稳定** | Giscus 会在每篇文章底部加载指向 `giscus.app` + `github.com` 的 iframe。从大陆访问可能慢或被阻断。缓解:`loading="lazy"`、footer fallback 文案(“如果评论区加载不出来,大概率需要科学上网”)、Stage 2 CSP `connect-src` / `frame-src` allow-list 包含两个域名。为了省掉自建评论的学习成本,接受这种降级。 |
 | 云免费额度限额 | 预算告警;Stage 2 升配。 |
 | 微服务过早拆 | Stage 3 只在确实有学习收益时做。 |
@@ -539,7 +560,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 ## 10. 约定
 
 - **Commit:** Conventional Commits(`feat(web-api):`、`chore(ci):`、`build(bazel):`、`docs(spec):`)。
-- **PR(或单人时直接 push main):** rebase + squash,PR 描述仅英文。
+- **PR** 以 `master` 为目标分支，使用英文描述。合并时采用 rebase 和 squash。单人开发也可直接推送到 `master`。
 - **Rust 风格:** rustfmt 默认 + clippy `pedantic`(去掉个别现实考量);CI 把 warning 当 error。
 - **BUILD 文件:** `BUILD.bazel`。
 - **Cargo 依赖:** 集中在 `[workspace.dependencies]`。
@@ -549,14 +570,14 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 
 GitHub 给的免费东西(我们用):
 - **GitHub Actions** —— CI 分钟(public repo 无限,private 2000 分钟/月)。
-- **GHCR**(GitHub Container Registry)—— public repo 免费存镜像。我们可以作为 **副镜像仓库** 与 CCR/ACR 并存做备份。
+- **GHCR** 可作为后续镜像备份选项。Stage 1b 只使用 SWR 私有仓库。
 - **GitHub Codespaces** —— 60 小时/月 2-core 云端 dev 环境(WSL2 磁盘 I/O 慢时备用)。
 
 GitHub **不**提供(我们接受花点小钱):
 - 长驻容器运行时 —— GitHub 不托管运行中的 Rust HTTP 服务。
 - GitHub Pages 能免费托管静态文件,但 **仅限静态** —— 我们走这条等于砍掉 axum / sqlx / `/metrics` / 动态特性。**不选。** 真把成本当主导约束时可以重新考虑,但那意味着放弃学习目标。
 
-Stage 1b 净支出估算:¥30–60/月(国内云轻量小规格 + 域名年费摊销)。
+估算 Stage 1b 成本时，购买前核对 Flexus L 活动价与续费价、域名注册与续费、SWR 费用和超额流量费用。
 
 ## 12. 从 `cytoderm-foundation` 借了什么(没借什么)
 
@@ -701,7 +722,7 @@ Stage 0 留下的是有意很薄的 skeleton:
 
 | 延后项 | 何时再看 |
 |---|---|
-| 具体公网域名前缀和备案号 | Stage 1b 准备,与 Stage 1a 并行。 |
+| 具体域名与 ICP 备案号 | Stage 1b 开放公网访问前（§7）。 |
 | `rules_oci` 镜像 target 与 registry push | Stage 1b。 |
 | 管理员认证、session、编辑 UI | Stage 2。 |
 | Giscus 评论 | Stage 2。 |
@@ -733,4 +754,4 @@ commit 11  feat(tooling): add blog new and publish commands
 
 ---
 
-**下一步:** Stage 1a 从基线验证开始,然后先做内容/领域纵切,不要先碰部署。并行确定备案用的具体域名前缀,避免 Stage 1b 被命名卡住。
+**下一步** · 实施 Stage 1b 运行配置与 RSS 测试（§7 第 2 步），同时确认域名和备案条件。

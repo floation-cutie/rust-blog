@@ -1,9 +1,12 @@
 # Rust Blog — Product Requirements & Technical Spec
 
-**Current status** · Stage 1a passes local reading tests. [Run and test locally](README.md) · [CI results](https://github.com/floation-cutie/rust-blog/actions/workflows/ci.yml)
+**Current status** · [Stage 1a merged](https://github.com/floation-cutie/rust-blog/pull/6) and [CI passed on `master`](https://github.com/floation-cutie/rust-blog/actions/runs/52147407285). Stage 1b is in planning (§7). [Run locally](README.md)
 **Owner:** floation-cutie (sole maintainer)
 **Working directory:** `/home/cutie/Agent-Helper/rust-blog`
 **Target audience:** programmers worldwide, especially Rust developers
+
+**v0.6 → v0.7**
+- Stage 1a is complete. Stage 1b specifies the first mainland release on Huawei Cloud, from the tested commit to deployment and rollback (§§4.9–4.10, §7).
 
 **v0.5 → v0.6 changes:**
 - Stage 0 marked **complete**: Bazel/Cargo workspace, Make targets, validation hooks, GitHub Actions, crate skeletons, and content/frontend/e2e/ops shells now exist.
@@ -45,7 +48,7 @@ A personal blog about Rust and programming, written primarily in English for rea
 - **G4.** Modern E2E (Playwright) + load test (Goose) as first-class CI targets.
 - **G5.** Microservice-ready: monolith first; clean boundaries so extraction is a syntactic refactor.
 - **G6.** Observability from day one.
-- **G7.** Public deployment on **国内云** with TLS, CDN-light (Cloudflare or Tencent EdgeOne free tier), and a 备案过的自定义域名.
+- **G7.** Serve the blog over HTTPS on a custom domain with ICP approval in mainland China. Revisit a CDN at Stage 3 (§4.10).
 - **G8.** Local pre-commit + pre-push gates aligned with CI.
 - **G9.** Full GitHub Actions CI from Stage 0 (validation), even before any deploy exists.
 
@@ -165,7 +168,7 @@ axum 0.8 + tokio + tower / tower-http + sqlx (Postgres 17) + tracing + tracing-o
 - A `crates/tooling/blog` CLI (Stage 1a tail, or Stage 2 — not blocking MVP) provides `blog new <title>` (creates `content/drafts/<slug>.md` with template frontmatter) and `blog publish <slug>` (moves draft → posts, sets date). Lifted from YaeBlog's `dotnet run -- new/publish` pattern, ported via `clap`.
 
 ### 4.5 Database & storage
-- **Postgres 17** in prod (form TBD — see Q2).
+- **Postgres 17** stays in development and CI for migration tests. The Stage 1b reader serves the compiled catalog from memory. Revisit production storage when a feature needs durable writes (Q2).
 - **SQLite** allowed for local dev / CI smoke (feature-gated).
 - **Redis** later (counters / token buckets).
 - **Object storage** later (image assets, 腾讯云 COS or 阿里云 OSS).
@@ -225,8 +228,8 @@ Install via `make hooks-install`. Bypass with `--no-verify` allowed for WIP comm
 | `make e2e` | 1a | Run `//e2e:playwright` with a server managed by Playwright |
 | `make db-test` | 1a | Test migrations and view counters in a temporary PostgreSQL 17 container |
 | `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- "$PWD/loadtest.html"` |
-| `make image` | **1b** | `bazel run //crates/web-server:image_push` (`rules_oci`) |
-| `make deploy` | **1b** | push image + remote-trigger deploy on 国内云 |
+| `make image` | **1b** | Build `//crates/web-server:image` locally with `--config=release`. Publishing is a separate CI step. |
+| `make deploy` | **1b** | Deploy an existing SWR image by digest, verify the running version and roll back on failure (§4.9). |
 
 No `cytoderm-governance` Python module. No env-threading harness — solo dev edits the Makefile or `.bazelrc.user` directly.
 
@@ -248,9 +251,12 @@ Also `nightly.yml` from Stage 0:
 
 Concurrency: `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`.
 
-**Stage 1b** adds a second workflow `image-and-deploy.yml` on push to `main`:
-1. `make image` — build via `rules_oci` and `oci_push` to CCR/ACR.
-2. `make deploy` — SSH or webhook into the 国内云 host to `docker pull && systemctl restart`.
+**Stage 1b** adds `image-and-deploy.yml` after `ci.yml` completes. Both Make targets below are currently placeholders.
+
+1. **Select the commit.** Require a successful [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) for a push to this repository’s `master`. All four jobs above must pass. Check out that run’s `head_sha`. PRs and manual CI runs cannot publish images or deploy.
+2. **Package and test.** Add `rules_oci` to `MODULE.bazel`. Run `make image` for the host’s Linux architecture. Include the binary, runtime libraries, `content/published_posts/` (index and HTML) and `frontend/blog.css`. Start the image without a source checkout or mounted build outputs and run the checks in §4.10.
+3. **Publish once.** Push the tested image with `//crates/web-server:image_push` to [private SWR](https://support.huaweicloud.com/usermanual-swr/swr_01_0011.html). Record the commit SHA and immutable image digest. Give CI push access and the host pull-only access.
+4. **Deploy and recover.** Enable public delivery only after the filing checks in §7. Serialize releases separately from CI and skip stale commits. Have `make deploy` pull the recorded digest and apply it with `docker compose up -d`. Check the running digest and repeat the smoke tests. On failure restore the last working digest and verify it again. If the first release fails, keep the site offline.
 
 **Stage 2+** adds `release.yml` on tag push if/when we cut versioned releases.
 
@@ -260,16 +266,22 @@ No multi-arch matrix. No `release/*` or `freeze/*` branches. No cosign/SBOM in S
 
 **Stage 1a:** no deploy. `bazel run //crates/web-server:bin`, browse to `http://localhost:8080`.
 
-**Stage 1b:** 国内云轻量 + container registry + 备案 over .com/.cn/.top domain. See Q1, Q2, Q3.
+**Stage 1b** targets a Huawei Cloud Flexus L instance in mainland China and a private image repository in Huawei Cloud SWR. The proposed plan has 2 vCPUs, 2 GB RAM, a 40 GB disk, 2 Mbps bandwidth and 100 GB of monthly traffic. Confirm the region, quota and filing eligibility before buying.
 
 | Stage | Form |
 |---|---|
-| Stage 1b | **腾讯云轻量** + **CCR** image registry + **域名备案** (`.top` / `.com` / `.cn`) |
-| Stage 2 (alternative) | same provider, larger instance, Postgres moved to managed RDS |
+| Stage 1b | Docker Compose runs Caddy and the prebuilt Rust application on one host. Only Caddy publishes web ports (80 and 443). |
+| Stage 2 | When features such as sessions or audit logs need storage, compare same-host Postgres and managed RDS against memory and backup needs. |
 | Stage 3+ | introduce **Tencent EdgeOne** or **Aliyun DCDN** in front for CDN + WAF |
 | Cross-strait fallback | self-deploy a Cloudflare-fronted copy at Stage 4 if international readers appear |
 
-YaeBlog (`github.com/jackfiled/YaeBlog`, rrricardo.top) is the live reference for this shape — Tencent CCR + 备案过的 .top domain, runs in 大陆 fine.
+Build on CI to leave memory for serving requests. Measure latency and bandwidth on the instance, monitor monthly traffic and cap log and image storage. Keep the current and previous working images for rollback.
+
+**Runtime configuration and smoke tests**
+
+- Keep `127.0.0.1:8080` as the local default. Add `BLOG_BIND_ADDR` for the IP address and retain `BLOG_PORT`. In Compose, bind to `0.0.0.0:8080` on the private network. Caddy handles HTTPS and must block public access to `/metrics`.
+- Set `BLOG_PUBLIC_ORIGIN` to `https://<domain>` in production. Verify the RSS channel, self link, item URLs and GUIDs use that origin. Preserve the bound address and ephemeral port fallback for local tests.
+- Check `/healthz`, `/`, a published article, `/static/blog.css`, `/rss.xml` and internal metrics on the standalone image. Once Caddy is running, repeat the reader checks over HTTPS and confirm the proxy blocks `/metrics`.
 
 ### 4.11 Observability
 - Logs: `tracing-subscriber` JSON → stdout → cloud log shipper.
@@ -283,7 +295,7 @@ YaeBlog (`github.com/jackfiled/YaeBlog`, rrricardo.top) is the live reference fo
 - Admin auth: `axum-login` + `argon2` (TOTP later).
 - Secrets in 国内云 secret manager (or env vars set via cloud console). Never committed.
 - `cargo-deny` blocks GPL/AGPL transitive deps before going public.
-- 备案 obligations: ICP filing keeps the site lawful; **the homepage and footer must show the 备案号 once approved**.
+- Keep filing documents and personal screenshots outside Git. For mainland launch, follow [MIIT rules, articles 5 and 13](https://www.miit.gov.cn/gyhxxhb/jgsj/cyzcyfgs/bmgz/xxtxl/art/2024/art_84a0cfa0ebd049bbbe751dca9a008e56.html) and the §7 checklist.
 
 ### 4.13 Reading, tag navigation and search
 
@@ -323,7 +335,7 @@ HTTP ──► web-api (axum)  ──► application ──► domain (pure)
 Boundary enforcement via clippy `disallowed_modules` + a small `make check` grep over `Cargo.toml`s.
 
 ### 5.2 Microservice extraction (Stage 3, only if it serves learning)
-- v1 monolith: `web-server` links `web-api + application + adapters/postgres`.
+- v1 monolith: `web-server` wires `web-api` and `application` to the in-memory post catalog. Add `adapters/postgres` when a write path needs it.
 - v2: background work → `worker` binary.
 - v3: extract one service (likely **`search`** — `comments` is owned by Giscus now) as a `tonic` gRPC binary; monolith reaches it via a new `adapters/grpc-search` crate. Protos live with the service crate (e.g. `crates/search-service/proto/`), **not** in a top-level `idl/`.
 
@@ -360,7 +372,7 @@ rust-blog/
 │   │   ├── redis/             # later
 │   │   └── object-store/      # later
 │   ├── web-api/
-│   ├── web-server/            # main() for monolith
+│   ├── web-server/            # monolith entry point and Stage 1b image + image_push targets
 │   ├── worker/                # Stage 2
 │   ├── content-build/         # markdown → HTML index at build time
 │   ├── tooling/
@@ -386,16 +398,15 @@ rust-blog/
 │
 ├── ops/
 │   ├── README.md              # deploy notes (Stage 1b)
-│   ├── 备案/                  # ICP filing artifacts (screenshots, dates) for personal record
+│   ├── deploy/                # Compose, Caddy and rollback scripts (Stage 1b)
 │   └── grafana/               # dashboards + alerts (Stage 2)
 │
 ├── bazel/
 │   ├── preset.bazelrc
 │   ├── ci.bazelrc
-│   ├── rust/
-│   │   ├── BUILD.bazel
-│   │   └── cargo-bazel-lock.json   # crate_universe lockfile
-│   └── oci/                   # rules_oci image targets (Stage 1b)
+│   └── rust/
+│       ├── BUILD.bazel
+│       └── cargo-bazel-lock.json   # crate_universe lockfile
 │
 ├── .ci/
 │   └── hooks/                 # pre-commit/pre-push scripts (Rust-only)
@@ -415,16 +426,15 @@ The scaffold phase is complete. Stage 0 produced the working monorepo shell that
 - [x] Root `BUILD.bazel`, per-crate `BUILD.bazel`, and the `bazel/rust/cargo-bazel-lock.json` lockfile.
 - [x] Crate skeletons for `domain`, `ports`, `application`, `web-api`, `web-server`, `worker`, `content-build`, `loadtest`, `testkit`, `tooling/blog`, and `adapters/{postgres,sqlite,redis,object-store}`.
 - [x] Hexagonal dependency direction already represented in Cargo and Bazel: inner crates do not depend on HTTP, SQL, or runtime adapters.
-- [x] `Makefile` targets for `fix`, `check`, `build`, `build-local`, `fbuild`, `repin`, `hooks-install`, `e2e`, `loadtest`, `image`, and `deploy`.
+- [x] `Makefile` targets for `fix`, `check`, `build`, `build-local`, `fbuild`, `repin`, `hooks-install`, `e2e` and `loadtest`, plus placeholders for `image` and `deploy`.
 - [x] Local validation hooks in `.pre-commit-config.yaml`, `.pre-push-config.yaml`, and `.ci/hooks/`.
 - [x] GitHub Actions `ci.yml` with `check` + `build-test`, plus `nightly.yml` for security checks.
 - [x] Repo shells for `content/{drafts,posts,assets}`, `frontend/`, `e2e/`, `ops/`, and `specs/`.
 - [x] Supporting knowledge-base docs under `specs/`, including Stage 1a architecture and database selection notes.
-- [ ] Off-repo Stage 1b preparation remains external: choose the exact domain label and keep 备案/account setup moving in parallel. This does not block Stage 1a.
 
 **Maintenance rule:** after Stage 0, every Stage 1a slice must preserve `make check`, `bazel build //...`, and `bazel test //...` unless a slice explicitly introduces a red/green TDD step before fixing it.
 
-### Stage 1a — Localhost MVP (~2 weeks)
+### Stage 1a — Localhost MVP (complete)
 
 Stage 1a turns the scaffold into a usable local blog. The supporting architecture document is `specs/architecture/stage-1a-hexagonal-monolith.md`; the database boundary is explained in `specs/learning/database-selection.md`.
 
@@ -467,18 +477,29 @@ Implementation order:
 
 **Exit:** open `http://localhost:8080` in a browser, see the three seed posts, navigate by tag, read a post, fetch valid RSS, and get Prometheus-format `/metrics`. `make check`, `make build`, Playwright, Goose smoke, and GitHub Actions are green.
 
-### Stage 1b — 国内云 deploy with 备案 (~2 weeks active, gated by 备案 1–4 weeks elapsed)
-- [ ] Resolve Q1 (cloud provider) and Q2 (Postgres form).
-- [ ] Domain choice + 备案 complete (started in Stage 0 — should be approved by now).
-- [ ] Add `rules_oci` to `MODULE.bazel`; create `//crates/web-server:image` + `image_push` targets.
-- [ ] Container registry config (Tencent CCR or Aliyun ACR).
-- [ ] `ops/` deploy scripts (likely a systemd unit + `docker pull && systemctl restart`).
-- [ ] HTTPS via cloud-provided cert or Caddy.
-- [ ] Add `image-and-deploy.yml` to `.github/workflows/` (triggered on push to `main`).
-- [ ] Add 备案号 to footer template; verify display.
-- [ ] First public release.
+### Stage 1b — First mainland release
 
-**Exit:** the blog is reachable at `https://<your-domain>` from a 大陆 connection without VPN; 备案号 visible in footer.
+Allow about two weeks of engineering time. Start domain and filing work in parallel. The launch date depends on approval.
+
+**Implementation order** · One PR per step
+
+- [x] **1. Specification.** Select Flexus L and SWR (Q1), defer production Postgres (Q2) and define the release checks in both specs.
+- [ ] **2. Runtime.** Configure the bind address and public origin. Test local defaults and production RSS links (§4.10).
+- [ ] **3. Container.** Add the Bazel OCI targets and prove the Linux image passes the standalone smoke tests without PostgreSQL.
+- [ ] **4. Infrastructure.** Add the image publishing job in `image-and-deploy.yml` (§4.9). Verify CI push and host pull against private SWR. Add Compose, Caddy and deployment scripts under `ops/deploy/`. Rehearse a failed release on a private network and verify that the previous digest serves the blog again.
+- [ ] **5. Delivery.** Add the deployment job and configurable ICP footer. Verify that failed CI, PRs and stale commits cannot deploy. Keep public delivery disabled until the pre-launch checks pass.
+
+**Before public access**
+
+- [ ] Choose the domain (Q3) and match its [verified registrant](https://support.huaweicloud.com/prepare-icp/icp_02_0002.html) to the individual filing applicant (Q7). Confirm the [Flexus L filing requirements](https://support.huaweicloud.com/prepare-icp/icp_02_0003.html). The instance must be in mainland China with at least three months of purchased service, counting renewals.
+- [ ] Confirm ICP approval. Configure the approved number in the center of the homepage footer and link it to [MIIT](https://beian.miit.gov.cn/). Verify the rendered link privately. Leave the field empty in local development.
+- [ ] Configure DNS for the approved domain and point it to the instance. Enable Caddy certificate issuance and HTTP-to-HTTPS redirects.
+
+**Release acceptance**
+
+- [ ] From a mainland connection without a VPN, verify HTTPS, the ICP link and the home → article → tag reading path. Repeat §4.10 checks and record the deployed SHA, digest and rollback result.
+
+**After launch** · Complete the [public security filing](https://support.huaweicloud.com/icp_faq/zh-cn_topic_0115816373.html) within 30 days of opening the site.
 
 ### Stage 2 — Hardening (~3 weeks)
 - [ ] Admin auth (axum-login + argon2).
@@ -505,9 +526,9 @@ Implementation order:
 
 | ID | Question | Default |
 |---|---|---|
-| ~~Q1~~ | ~~Stage 1b cloud provider~~ | **Resolved: 腾讯云轻量** (mirrors YaeBlog; one fewer unknown when stuck) |
-| ~~Q2~~ | ~~Stage 1b Postgres form~~ | **Resolved: same-host docker compose** for v1 (simple + reversible); migrate to managed RDS in Stage 2 if traffic warrants |
-| Q3 | **Domain name** (.com / .cn / .top — must be 备案-eligible, **not** .io/.dev) | TLD default: **.top**; exact domain label still TBD before 备案 |
+| ~~Q1~~ | ~~Stage 1b hosting~~ | **Huawei Cloud Flexus L + private SWR** (§4.10). Confirm region and availability before provisioning. |
+| ~~Q2~~ | ~~Stage 1b production database~~ | **Deferred.** The published catalog is read-only. Keep PostgreSQL migration coverage in CI. |
+| Q3 | **Public domain** | Exact name pending. Prefer `.top` if eligible. Verify the domain and registrar before filing. |
 | ~~Q4~~ | ~~License & visibility~~ | **Resolved: MIT public from Stage 0** (helps with upstream PR posture) |
 | ~~Q5~~ | ~~Comments backend~~ | **Resolved: Giscus** (GitHub Discussions-backed; trade-off documented in §9) |
 | ~~Q6~~ | ~~Search backend~~ | **Resolved: tantivy** v1 |
@@ -530,7 +551,7 @@ Resolved earlier (no longer questions):
 | `crate_universe` digest drift on non-root modules | foundation has hit this; if we trip on it, apply foundation's PR #3866 patch. |
 | WSL2 disk I/O slows Bazel | Repo on Linux fs (`~/`), not `/mnt/c/`. BuildBuddy + disk cache. |
 | Playwright via `aspect_rules_js` flaky at first | Mirror Aspect's reference example. |
-| **备案 周期不可预期** | Start in Stage 0, parallel to coding. If approval slips, Stage 1a can sit ready; Stage 1b waits. Personal 备案 typical: 7–20 工作日. |
+| **Filing delays** | Continue private testing while approval is pending. Open public access only after the pre-launch checks in §7 pass. |
 | **Giscus 在 大陆 加载不稳定** | Giscus loads an iframe to `giscus.app` + `github.com` at the bottom of each post. From 大陆 these can be slow or blocked. Mitigation: `loading="lazy"`, a footer fallback message ("如果评论区加载不出来,大概率需要科学上网"), and Stage 2 CSP `connect-src` / `frame-src` allow-listing both domains. Acceptable degradation for the learning savings of not building comments ourselves. |
 | Cloud free-tier limits | Budget alerts; Stage 2 can resize. |
 | Premature microservice split | Stage 3 only when it serves learning. |
@@ -539,7 +560,7 @@ Resolved earlier (no longer questions):
 ## 10. Conventions
 
 - **Commits:** Conventional Commits (`feat(web-api):`, `chore(ci):`, `build(bazel):`, `docs(spec):`).
-- **PRs (or direct push to main when solo):** rebase + squash, English-only description.
+- **PRs** target `master` with an English description. Rebase and squash on merge. Solo work can also go directly to `master`.
 - **Rust style:** rustfmt default + clippy `pedantic` minus pragmatic exclusions; CI denies warnings.
 - **BUILD files:** `BUILD.bazel`.
 - **Cargo deps:** centralized in `[workspace.dependencies]`.
@@ -549,14 +570,14 @@ Resolved earlier (no longer questions):
 
 What GitHub gives us for free (we use):
 - **GitHub Actions** — CI minutes (unlimited on public repos; 2000 min/month on private).
-- **GHCR** (GitHub Container Registry) — free image storage on public repos. We may use it as a **secondary** registry alongside CCR/ACR for backup.
+- **GHCR** is an optional future mirror. Stage 1b uses private SWR as its only image registry.
 - **GitHub Codespaces** — 60 hrs/month of 2-core dev environment (useful if WSL2 disk I/O hurts).
 
 What GitHub does **not** offer (and we accept paying small money for):
 - An always-on container runtime — GitHub does not host running Rust HTTP servers.
 - GitHub Pages does serve static files for free, but it's **static-only** — it would force us to abandon axum / sqlx / `/metrics` / dynamic features. **Not chosen.** If cost was the dominant constraint we would reconsider, but that means abandoning the learning goal.
 
-Net spend estimate for Stage 1b: ¥30–60/month (国内云轻量小规格 + 域名年费摊销).
+For the Stage 1b budget, check the Flexus L offer and renewal rate, domain registration and renewal, SWR fees and traffic overages before purchase.
 
 ## 12. What we borrow from `cytoderm-foundation` (and what we don't)
 
@@ -701,7 +722,7 @@ This is a good baseline: the dependency graph is already shaped correctly, but a
 
 | Deferred item | Revisit in |
 |---|---|
-| Exact public domain label and 备案 number | Stage 1b preparation, in parallel with Stage 1a. |
+| Exact domain and ICP number | Stage 1b, before public access (§7). |
 | `rules_oci` image targets and registry push | Stage 1b. |
 | Admin auth, sessions, and editing UI | Stage 2. |
 | Giscus comments | Stage 2. |
@@ -733,4 +754,4 @@ From commit 1 onward, each commit should include its own focused tests or verifi
 
 ---
 
-**Next:** start Stage 1a with baseline verification, then build the content/domain vertical slice before touching deployment. In parallel, pick the exact domain label for 备案 so Stage 1b does not wait on naming.
+**Next** · Implement Stage 1b runtime configuration and RSS tests (§7, step 2). In parallel, confirm the domain and filing prerequisites.
