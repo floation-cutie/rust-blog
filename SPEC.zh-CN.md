@@ -29,7 +29,7 @@
 - `rules_oci` 从 Stage 0 移到 Stage 1b。Stage 1a 只用 `bazel run`。
 - 新增 §11 —— GitHub 免费托管边界。
 - 部署目标按大陆读者重写:腾讯云/阿里云轻量 + CCR/ACR + 备案过的域名(YaeBlog 是参照样本)。
-- `content/drafts/` + `content/posts/` 分目录(YaeBlog 模式)。
+- 草稿放在 Git 仓库外，正式文章放在 `content/posts/`。
 - 新增 `crates/tooling/blog` CLI 规划(`new` / `publish`)。
 - References 更新:加入 YaeBlog 与 implfuture「2022」。
 
@@ -162,11 +162,11 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 | Frontmatter | **gray_matter** |
 
 ### 4.4 内容流水线
-- `content/drafts/*.md` 放未发布,`content/posts/*.md` 放正式发布(YaeBlog 模式 —— 物理分目录比 frontmatter 的 `draft: true` 直观)。
+- 私人草稿保存在 `~/.local/share/rust-blog/drafts/`，发布构建只读取 `content/posts/*.md`。
 - frontmatter:`title`、`slug`、`date`、`tags`、`summary`(不再需要 `draft` 字段,目录决定状态)。
 - 构建期 Rust 二进制 `crates/content-build` 解析 + 渲染(comrak + syntect),产出索引(`content.index.bin`,bincode)+ 每篇 HTML 片段。Bazel `run_binary` 包一层确保缓存精确。
-- 运行期:`web-server` 启动时一次性加载索引;dev 模式额外用 `notify` 监听热重载(feature gate)。
-- `crates/tooling/blog` CLI(Stage 1a 末尾或 Stage 2 加,不阻塞 MVP)提供 `blog new <title>`(在 `content/drafts/<slug>.md` 写模板)与 `blog publish <slug>`(草稿移到 posts,自动填日期)。借 YaeBlog 的 `dotnet run -- new/publish` 思路,用 `clap` 实现。
+- `web-server` 启动时一次性加载正式文章索引。独立的 `crates/tooling/blog` 本机预览程序用 `notify` 监听变更并复用渲染器。只有显式执行 `make preview SLUG=...` 才读取指定的一篇草稿。草稿使用随机的本地地址，不进入文章目录或订阅源。
+- `crates/tooling/blog` CLI(Stage 1a 末尾或 Stage 2 加,不阻塞 MVP)提供 `blog new <title>`(在仓库外写入私人模板)与 `blog publish <slug>`(草稿移到 posts,自动填日期)。借 YaeBlog 的 `dotnet run -- new/publish` 思路,用 `clap` 实现。
 
 ### 4.5 数据库与存储
 - **Postgres 17** 保留在开发和 CI 环境中做迁移测试。Stage 1b 从内存读取编译好的文章，待功能需要持久化写入时再评估生产数据库（Q2）。
@@ -385,7 +385,7 @@ rust-blog/
 │   └── loadtest/              # goose
 │
 ├── content/
-│   ├── drafts/                # 未发布 markdown
+│   ├── drafts/                # 已忽略的旧目录
 │   ├── posts/                 # 正式 markdown
 │   └── assets/                # 小张内联图片/SVG
 │
@@ -453,7 +453,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
    - [x] 把 Stage 0 的 `Post` slug/title stub 扩成 Stage 1a 读模型:`slug`、`title`、`date`、`tags`、`summary`、渲染 HTML 的路径/正文引用、RSS 需要的 canonical URL 数据。
    - [x] 定义应用层使用的 post catalog/repository port:`list_posts`、`get_post_by_slug`、`list_posts_by_tag`。
    - [x] 实现 `content-build`:解析 `content/posts/*.md` frontmatter,拒绝非法或重复 slug,用 `comrak` 渲染 Markdown,用 `syntect` 做代码高亮,输出确定性的 index 与单篇 HTML fragment。
-   - [x] 在 `content/posts/` 增加三篇真实种子文章;`content/drafts/` 保留给未发布草稿。
+   - [x] 在 `content/posts/` 增加三篇真实种子文章，发布时排除草稿。
 
 3. **应用层与运行期内容 adapter**
    - [x] 在 `application` 中增加首页列表、文章详情、标签筛选、RSS feed 数据、health、metrics surface data 的 use cases。

@@ -1,3 +1,4 @@
-fn main() {
-    println!("{} tooling bootstrap ready", rust_blog_tooling_blog::tool_name());
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    rust_blog_tooling_blog::run().await
 }
