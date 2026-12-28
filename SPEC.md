@@ -1,6 +1,6 @@
 # Rust Blog — Product Requirements & Technical Spec
 
-**Current status** · Stage 1b step 4 verified on Flexus L. Step 5 still needs an automatic update from a new master commit. [Private release guide](ops/deploy/README.md) · [Run locally](README.md)
+**Current status** · Stage 1b private delivery verified on Flexus L. Public access remains disabled pending the launch checks in §7. [Private release guide](ops/deploy/README.md) · [Run locally](README.md)
 **Owner:** floation-cutie (sole maintainer)
 **Working directory:** `/home/cutie/Agent-Helper/rust-blog`
 **Target audience:** programmers worldwide, especially Rust developers
@@ -491,7 +491,7 @@ Allow about two weeks of engineering time. Start domain and filing work in paral
 - [x] **2. Runtime.** Configure the bind address and public origin. Test local defaults and production RSS links (§4.10).
 - [x] **3. Container.** Add the Bazel OCI targets and prove the Linux image passes the standalone smoke tests without PostgreSQL.
 - [x] **4. Infrastructure.** Verified the [CI publication](https://github.com/floation-cutie/rust-blog/actions/runs/52280170522) of `e8f89ab`, private SWR pull by digest and loopback HTTPS on Flexus L. `make deploy-test` checks first-release failure and recovery to the previous digest over HTTPS.
-- [ ] **5. Delivery.** The private deployment job and configurable ICP footer are implemented. Local tests reject failed CI, PRs and stale commits. Verify a successful automatic delivery on the private host after step 4. Keep public delivery disabled until the pre-launch checks pass.
+- [x] **5. Private delivery.** The Flexus L timer checks for a successful publication every five minutes (§4.9). It deployed a [test article](https://github.com/floation-cutie/rust-blog/actions/runs/52329985419) at `2f1e76e` and its [removal](https://github.com/floation-cutie/rust-blog/actions/runs/52334010892) at `dcda184`. Over loopback HTTPS we verified the home page, article, tags and RSS before and after removal. The article and its test tag returned 404 after removal. Both updates were successful releases. Step 4 covers failure recovery.
 
 **Before public access**
 
@@ -758,4 +758,4 @@ From commit 1 onward, each commit should include its own focused tests or verifi
 
 ---
 
-**Next** · Verify automatic delivery on Flexus L after a new master publication (§7, step 5). Keep public access off pending pre-launch checks.
+**Next** · Verify the filing link and public origin privately. Keep public access off pending the checks in §7.

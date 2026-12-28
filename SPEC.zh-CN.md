@@ -1,6 +1,6 @@
 # Rust Blog —— 产品需求与技术规格说明书
 
-**当前进度** · Stage 1b 第 4 步已在 Flexus L 验证。第 5 步仍需用一次新的 master 提交验证自动更新。[内网发布指南](ops/deploy/README.md) · [本地运行](README.md)
+**当前进度** · Stage 1b 内网自动发布已在 Flexus L 验证。完成 §7 上线前检查前，保持公网访问关闭。[内网发布指南](ops/deploy/README.md) · [本地运行](README.md)
 **负责人:** floation-cutie(唯一维护者)
 **工作目录:** `/home/cutie/Agent-Helper/rust-blog`
 **目标读者:** 全球程序员，尤其是 Rust 开发者
@@ -491,7 +491,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 - [x] **2. 运行配置。** 支持配置监听地址和公网源地址，测试本地默认行为与生产环境 RSS 链接（§4.10）。
 - [x] **3. 容器镜像。** 增加 Bazel OCI 目标，在没有 PostgreSQL 的环境中独立运行 Linux 镜像并通过冒烟测试。
 - [x] **4. 基础设施。** 已验证 `e8f89ab` 的 [CI 推送](https://github.com/floation-cutie/rust-blog/actions/runs/52280170522)、Flexus L 从 SWR 私有仓库按摘要拉取镜像和回环 HTTPS 访问。`make deploy-test` 通过 HTTPS 验证首次发布失败后服务下线，以及替换失败后恢复上一版摘要。
-- [ ] **5. 自动发布。** 已实现内网部署任务和可配置的页脚备案号。本地测试已验证 CI 失败、PR 和过时提交均无法触发部署。完成第 4 步后，在内网主机上验证一次自动部署。上线前检查全部通过后再启用公网发布。
+- [x] **5. 内网自动发布。** Flexus L 的定时任务每五分钟检查一次镜像发布结果（§4.9）。主机已自动部署[测试文章](https://github.com/floation-cutie/rust-blog/actions/runs/52329985419) `2f1e76e` 和[撤回文章的版本](https://github.com/floation-cutie/rust-blog/actions/runs/52334010892) `dcda184`。撤回前后均通过回环 HTTPS 核对了首页、文章、标签和 RSS。撤回后，测试文章和专用标签均返回 404。两次均为成功发布，故障恢复由第 4 步验证。
 
 **开放公网访问前**
 
@@ -758,4 +758,4 @@ commit 11  feat(tooling): add blog new and publish commands
 
 ---
 
-**下一步** · 等 master 有新的镜像发布后，在 Flexus L 验证自动部署（§7 第 5 步）。上线前检查通过前保持公网访问关闭。
+**下一步** · 在内网验证备案链接和正式域名配置。通过 §7 的上线前检查前，保持公网访问关闭。
