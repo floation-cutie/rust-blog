@@ -104,7 +104,7 @@ jobs:
           repository-cache: true
       - name: Run the local 30-second smoke test
         run: make loadtest
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: goose-report
