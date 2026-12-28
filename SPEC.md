@@ -1,6 +1,6 @@
 # Rust Blog — Product Requirements & Technical Spec
 
-**Current status** · [Stage 1a merged](https://github.com/floation-cutie/rust-blog/pull/6) and [CI passed on `master`](https://github.com/floation-cutie/rust-blog/actions/runs/52147407285). Stage 1b is in planning (§7). [Run locally](README.md)
+**Current status** · [Stage 1a merged](https://github.com/floation-cutie/rust-blog/pull/6). Stage 1b runtime configuration and RSS tests are complete (§7, step 2). [Run locally](README.md)
 **Owner:** floation-cutie (sole maintainer)
 **Working directory:** `/home/cutie/Agent-Helper/rust-blog`
 **Target audience:** programmers worldwide, especially Rust developers
@@ -240,7 +240,7 @@ No `cytoderm-governance` Python module. No env-threading harness — solo dev ed
 Stage 1a runs four jobs on pull requests to `master` and pushes to `master`.
 1. `check` runs `make check` on Linux x86_64.
 2. `build-test` runs `make build` followed by `make db-test`.
-3. `e2e` installs Chromium and runs `make e2e`. Playwright starts the server on `127.0.0.1:18765`.
+3. `e2e` installs Chromium and runs `make e2e`. Playwright checks local and public RSS origins on loopback ports `18765` and `18766`.
 4. `loadtest-smoke` runs `make loadtest` for 30 seconds on a temporary local port and uploads the Goose report.
 
 Also `nightly.yml` from Stage 0:
@@ -279,7 +279,7 @@ Build on CI to leave memory for serving requests. Measure latency and bandwidth 
 
 **Runtime configuration and smoke tests**
 
-- Keep `127.0.0.1:8080` as the local default. Add `BLOG_BIND_ADDR` for the IP address and retain `BLOG_PORT`. In Compose, bind to `0.0.0.0:8080` on the private network. Caddy handles HTTPS and must block public access to `/metrics`.
+- `BLOG_BIND_ADDR` and `BLOG_PORT` default to `127.0.0.1` and `8080`. In Compose, bind to `0.0.0.0:8080` on the private network and set the public origin. Caddy handles HTTPS and must block public access to `/metrics`.
 - Set `BLOG_PUBLIC_ORIGIN` to `https://<domain>` in production. Verify the RSS channel, self link, item URLs and GUIDs use that origin. Preserve the bound address and ephemeral port fallback for local tests.
 - Check `/healthz`, `/`, a published article, `/static/blog.css`, `/rss.xml` and internal metrics on the standalone image. Once Caddy is running, repeat the reader checks over HTTPS and confirm the proxy blocks `/metrics`.
 
@@ -484,7 +484,7 @@ Allow about two weeks of engineering time. Start domain and filing work in paral
 **Implementation order** · One PR per step
 
 - [x] **1. Specification.** Select Flexus L and SWR (Q1), defer production Postgres (Q2) and define the release checks in both specs.
-- [ ] **2. Runtime.** Configure the bind address and public origin. Test local defaults and production RSS links (§4.10).
+- [x] **2. Runtime.** Configure the bind address and public origin. Test local defaults and production RSS links (§4.10).
 - [ ] **3. Container.** Add the Bazel OCI targets and prove the Linux image passes the standalone smoke tests without PostgreSQL.
 - [ ] **4. Infrastructure.** Add the image publishing job in `image-and-deploy.yml` (§4.9). Verify CI push and host pull against private SWR. Add Compose, Caddy and deployment scripts under `ops/deploy/`. Rehearse a failed release on a private network and verify that the previous digest serves the blog again.
 - [ ] **5. Delivery.** Add the deployment job and configurable ICP footer. Verify that failed CI, PRs and stale commits cannot deploy. Keep public delivery disabled until the pre-launch checks pass.
@@ -754,4 +754,4 @@ From commit 1 onward, each commit should include its own focused tests or verifi
 
 ---
 
-**Next** · Implement Stage 1b runtime configuration and RSS tests (§7, step 2). In parallel, confirm the domain and filing prerequisites.
+**Next** · Package and test the standalone Linux image (§7, step 3). In parallel, confirm the domain and filing prerequisites.

@@ -1,6 +1,6 @@
 # Rust Blog
 
-A personal blog about Rust and programming, written primarily in English and built with Rust and Bazel. Stage 1a runs locally.
+A personal blog about Rust and programming, written primarily in English and built with Rust and Bazel.
 Axum serves HTML rendered by Askama, with a Tailwind v4 stylesheet and an optional
 theme switch. The full reading flow works with JavaScript disabled.
 
@@ -16,8 +16,31 @@ bazel run //crates/web-server:bin
 Open [the home page](http://127.0.0.1:8080/), then try
 [an article](http://127.0.0.1:8080/posts/axum-state),
 [the Rust tag](http://127.0.0.1:8080/tags/rust) and
-[RSS](http://127.0.0.1:8080/rss.xml). The server binds only to IPv4 loopback.
-Set `BLOG_PORT` to change the port. Press Ctrl+C to stop it.
+[RSS](http://127.0.0.1:8080/rss.xml). Press Ctrl+C to stop the server.
+
+## Configure the server
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `BLOG_BIND_ADDR` | `127.0.0.1` | Listen on this IPv4 or IPv6 address. Set the port separately. |
+| `BLOG_PORT` | `8080` | Set to `0` to let the OS choose a free port. |
+| `BLOG_PUBLIC_ORIGIN` | Unset | Use this HTTPS origin for the RSS channel, self link, article links and GUIDs. |
+
+With no public origin, RSS uses HTTP and the actual listening address and port.
+To preview public feed links on a local server, run
+
+```sh
+BLOG_PUBLIC_ORIGIN=https://notes.example.org bazel run //crates/web-server:bin
+```
+
+Use an HTTPS host with an optional port and trailing slash. Credentials, paths,
+queries and fragments cause startup to fail. The server ignores request headers
+when generating feed URLs.
+
+For a container behind a TLS proxy, set `BLOG_BIND_ADDR=0.0.0.0` on the private
+network **and** set `BLOG_PUBLIC_ORIGIN` to the public site origin. Otherwise
+feed readers would receive the wildcard address. Keep the application port
+private and block external access to `/metrics` at the proxy.
 
 ## Write an article
 
@@ -66,7 +89,8 @@ posts requires no database. The RSS feed contains the latest 20 posts.
 | `make db-test` | PostgreSQL 17 in a temporary Docker container, migrations and counter updates |
 | `make loadtest` | A 30-second Goose smoke test on a temporary local port, with a report in `loadtest.html` |
 
-The browser suite starts its own server at `127.0.0.1:18765`. Linux machines
+The browser suite uses two loopback servers on ports `18765` and `18766`
+to verify local and public RSS URLs without contacting the public domain. Linux machines
 missing browser libraries can use
 `bazel run //e2e:cli -- install --with-deps --only-shell chromium`.
 See [local database instructions](ops/README.md) for the optional development service.

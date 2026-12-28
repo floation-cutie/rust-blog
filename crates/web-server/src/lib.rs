@@ -1,7 +1,7 @@
 use std::{
     collections::BTreeSet,
     fs,
-    net::Ipv4Addr,
+    net::{IpAddr, Ipv4Addr, SocketAddr},
     path::{Path, PathBuf},
 };
 
@@ -13,11 +13,14 @@ use rust_blog_domain::{CONTENT_INDEX_FILE, Post, PostMetadata};
 use rust_blog_ports::PostRepository;
 use serde::Deserialize;
 use tokio::net::TcpListener;
+use url::Url;
 
 #[derive(Deserialize)]
 #[serde(default)]
 struct Config {
+    bind_addr: IpAddr,
     port: u16,
+    public_origin: Option<String>,
     content_dir: PathBuf,
     css: PathBuf,
 }
@@ -25,10 +28,37 @@ struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            bind_addr: Ipv4Addr::LOCALHOST.into(),
             port: 8080,
+            public_origin: None,
             content_dir: "content/published_posts".into(),
             css: "frontend/blog.css".into(),
         }
+    }
+}
+
+impl Config {
+    fn socket_addr(&self) -> SocketAddr {
+        SocketAddr::new(self.bind_addr, self.port)
+    }
+
+    fn rss_origin(&self, listen_addr: SocketAddr) -> Result<String> {
+        let Some(value) = self.public_origin.as_deref() else {
+            return Ok(format!("http://{listen_addr}"));
+        };
+
+        // Reject non-origin input before URL parsing can normalize it away.
+        let base = value.strip_suffix('/').unwrap_or(value);
+        let authority =
+            base.strip_prefix("https://").context("BLOG_PUBLIC_ORIGIN requires HTTPS")?;
+        ensure!(
+            !authority.contains(['/', '\\', '@', '?', '#'])
+                && !authority.contains(char::is_whitespace)
+                && !authority.ends_with(':'),
+            "BLOG_PUBLIC_ORIGIN must be an HTTPS origin with only a host and optional port"
+        );
+        let url = Url::parse(base).context("invalid BLOG_PUBLIC_ORIGIN")?;
+        Ok(url.origin().ascii_serialization())
     }
 }
 
@@ -69,16 +99,16 @@ impl Catalog {
     }
 }
 
-/// Bind before generating RSS URLs so an ephemeral test port is represented correctly.
-pub async fn start(port_override: Option<u16>) -> Result<(TcpListener, Router)> {
+/// A caller running its own local server can override both the IP and port.
+pub async fn start(bind_override: Option<SocketAddr>) -> Result<(TcpListener, Router)> {
     let config: Config = Figment::new().merge(Env::prefixed("BLOG_")).extract()?;
     let catalog = Catalog::load(&config.content_dir)?;
     let css = fs::read(&config.css).with_context(|| config.css.display().to_string())?;
-    let listener =
-        TcpListener::bind((Ipv4Addr::LOCALHOST, port_override.unwrap_or(config.port))).await?;
-    let origin = format!("http://{}", listener.local_addr()?);
+    let listener = TcpListener::bind(bind_override.unwrap_or(config.socket_addr())).await?;
+    let listen_addr = listener.local_addr()?;
+    let origin = config.rss_origin(listen_addr)?;
     let app = rust_blog_web_api::router(BlogApplication::new(catalog), origin.clone(), css.into())?;
-    tracing::info!(%origin, "blog ready");
+    tracing::info!(%listen_addr, %origin, "blog ready");
     Ok((listener, app))
 }
 
@@ -105,6 +135,45 @@ async fn shutdown() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bind_address_and_port_are_independent() {
+        let defaults: Config = Figment::new().extract().unwrap();
+        assert_eq!(defaults.socket_addr(), SocketAddr::from(([127, 0, 0, 1], 8080)));
+
+        let config = Figment::new().merge(("bind_addr", "0.0.0.0")).merge(("port", 0));
+        let configured: Config = config.clone().extract().unwrap();
+        assert_eq!(configured.socket_addr(), SocketAddr::from(([0, 0, 0, 0], 0)));
+        assert!(config.merge(("bind_addr", "127.0.0.1:80")).extract::<Config>().is_err());
+    }
+
+    #[test]
+    fn rss_uses_the_bound_port_unless_a_public_origin_is_set() {
+        let bound = SocketAddr::from(([127, 0, 0, 1], 43210));
+        let mut config = Config { port: 0, ..Config::default() };
+        assert_eq!(config.rss_origin(bound).unwrap(), "http://127.0.0.1:43210");
+        config.public_origin = Some("https://Notes.Example.org:8443/".into());
+        assert_eq!(config.rss_origin(bound).unwrap(), "https://notes.example.org:8443");
+    }
+
+    #[test]
+    fn invalid_public_origins_fail_instead_of_falling_back_to_localhost() {
+        for value in [
+            "",
+            "example.org",
+            "http://example.org",
+            "https://",
+            "https:///example.org",
+            "https://user:password@example.org",
+            "https://example.org:99999",
+            "https://example.org/posts/..",
+            "https://example.org?x=1",
+            "https://example.org#part",
+        ] {
+            let config = Config { public_origin: Some(value.into()), ..Config::default() };
+            assert!(config.rss_origin(config.socket_addr()).is_err(), "{value}");
+        }
+    }
 
     fn encoded(slug: &str) -> Vec<u8> {
         let meta = PostMetadata {

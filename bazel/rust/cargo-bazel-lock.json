@@ -1,5 +1,5 @@
 {
-  "checksum": "d116ff57d13d8393dd2162341aa1662a9c9b3afbd76db6aeed4bc5a43b2989d7",
+  "checksum": "784cb0f1eed190e50b3bf9bbfecbfa94e4d6cebccdf4dbefab5b507eaac02b60",
   "crates": {
     "adler2 2.0.1": {
       "name": "adler2",
@@ -18698,6 +18698,10 @@
             {
               "id": "tracing-subscriber 0.3.24",
               "target": "tracing_subscriber"
+            },
+            {
+              "id": "url 2.5.9",
+              "target": "url"
             }
           ],
           "selects": {}
@@ -29996,7 +30000,8 @@
     "tokio 1.55.0",
     "tower-http 0.6.11",
     "tracing 0.1.45",
-    "tracing-subscriber 0.3.24"
+    "tracing-subscriber 0.3.24",
+    "url 2.5.9"
   ],
   "direct_dev_deps": [
     "axum-test 18.7.0",
