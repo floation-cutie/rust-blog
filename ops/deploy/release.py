@@ -1,5 +1,6 @@
 """Apply a digest to the private Compose project and recover on failure."""
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 import fcntl
 from http.client import HTTPSConnection
@@ -49,6 +50,9 @@ class Site:
 
     def start(self, image, icp_number):
         self.compose(image, "up", "-d", "--pull", "never", icp_number=icp_number)
+        self.verify(image, icp_number)
+
+    def verify(self, image, icp_number):
         self.verify_image(image)
         # Caddy creates its local CA on first boot. Trust it only for this request set.
         deadline = time.monotonic() + 10
@@ -66,17 +70,23 @@ class Site:
                      f"https://localhost:{self.port}", behind_proxy=True, icp_number=icp_number)
         self.verify_image(image)
 
+    @contextmanager
+    def locked(self):
+        self.state.mkdir(parents=True, exist_ok=True)
+        with (self.state / "lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            yield
+
     def deploy(self, image, icp_number=""):
+        with self.locked():
+            self.replace(image, icp_number)
+
+    def replace(self, image, icp_number, *, before_start=None):
         if not re.fullmatch(r"[a-z0-9.-]+(:[0-9]+)?/[a-z0-9_./-]+@sha256:[0-9a-f]{64}", image):
             raise ValueError("Set BLOG_IMAGE to registry/organization/image@sha256:<64 hex digits>")
         if not icp_number.isprintable() and icp_number:
             raise ValueError("BLOG_ICP_NUMBER must be a single line of text")
-        self.state.mkdir(parents=True, exist_ok=True)
-        with (self.state / "lock").open("a") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            self.replace(image, icp_number.strip())
-
-    def replace(self, image, icp_number):
+        icp_number = icp_number.strip()
         record = self.state / "releases"
         history = record.read_text().splitlines() if record.exists() else []
         # A legacy digest-only record has no filing number.
@@ -92,6 +102,8 @@ class Site:
         self.compose(image, "pull", "--policy", "missing", "caddy")
         if revision := os.environ.get("BLOG_RELEASE_SHA"):
             require_current(revision)
+        if before_start:
+            before_start()
         try:
             self.start(image, icp_number)
             if history[:1] != [candidate]:

@@ -8,6 +8,7 @@ import sys
 import tempfile
 import uuid
 
+from ops.deploy.poll import resolve
 from ops.deploy.release import ReleaseRejected, Site, docker
 
 
@@ -37,8 +38,11 @@ def push_images(stack, repo, bazel):
                         "//crates/web-server:image_push"], check=True)
         subprocess.run([push, "--repository", repo, "--tag", "candidate"], check=True)
     good = f"{repo}@{digest}"
+    candidate = resolve(repo, "candidate")
+    stack.callback(docker, "image", "rm", candidate)
+    if candidate != good:
+        raise AssertionError("The pulled tag differs from the Bazel digest")
     docker("pull", "--platform", "linux/amd64", good)
-    stack.callback(docker, "image", "rm", good)
 
     # Break startup without editing the workspace or the working image.
     source = docker("create", "--platform", "linux/amd64", good)
