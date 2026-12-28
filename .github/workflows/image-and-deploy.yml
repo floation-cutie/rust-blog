@@ -1,4 +1,4 @@
-name: Publish private image
+name: Publish and deploy privately
 
 on:
   workflow_run:
@@ -90,3 +90,58 @@ jobs:
           docker pull --platform linux/amd64 "$REPOSITORY@$DIGEST"
           echo "image=$REPOSITORY@$DIGEST" >> "$GITHUB_OUTPUT"
           printf 'Commit `%s`\n\nImage `%s@%s`\n' "$REVISION" "$REPOSITORY" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: publish
+    if: >-
+      vars.PRIVATE_DEPLOY_ENABLED == 'true' &&
+      needs.publish.result == 'success' &&
+      needs.publish.outputs.image != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: rust-blog-private
+      cancel-in-progress: false
+    env:
+      BLOG_IMAGE: ${{ needs.publish.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify the triggering run, current master and published digest
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SWR_REPOSITORY: ${{ vars.SWR_REPOSITORY }}
+        run: python3 -B -m ops.deploy.gate
+      - name: Deploy to the private host and verify recovery on failure
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+          TARGET: ${{ vars.PRIVATE_DEPLOY_TARGET }}
+          DEPLOY_KEY: ${{ secrets.PRIVATE_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PRIVATE_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^[a-z_][a-z0-9_-]*@[a-z0-9][a-z0-9.-]*$ ]] || {
+            echo "::error::Set PRIVATE_DEPLOY_TARGET to user@host"
+            exit 1
+          }
+          [[ -n "$DEPLOY_KEY" && -n "$KNOWN_HOSTS" ]] || {
+            echo "::error::Configure PRIVATE_DEPLOY_KEY and PRIVATE_DEPLOY_KNOWN_HOSTS"
+            exit 1
+          }
+          umask 077
+          auth=$(mktemp -d)
+          trap 'rm -rf "$auth"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$auth/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$auth/known_hosts"
+          unset DEPLOY_KEY KNOWN_HOSTS
+          printf '%s\n%s\n' "$REVISION" "$BLOG_IMAGE" |
+            ssh -T -F /dev/null -i "$auth/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$auth/known_hosts" \
+              -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=15 "$TARGET" \
+              'cd "$HOME/rust-blog" && python3 -B -m ops.deploy.receive'
+          printf 'Private HTTPS verified for `%s` at `%s`\n' "$REVISION" "$BLOG_IMAGE" >> "$GITHUB_STEP_SUMMARY"

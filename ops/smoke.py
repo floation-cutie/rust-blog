@@ -1,5 +1,6 @@
 """Check the reader routes on the standalone image or through Caddy."""
 
+from html import unescape
 from http.client import HTTPException
 import time
 from xml.etree import ElementTree
@@ -19,7 +20,7 @@ def get(connection, path, content_type):
         connection.close()
 
 
-def check_server(connection, origin, *, behind_proxy=False):
+def check_server(connection, origin, *, behind_proxy=False, icp_number=""):
     deadline = time.monotonic() + 20
     while True:
         try:
@@ -33,6 +34,13 @@ def check_server(connection, origin, *, behind_proxy=False):
     if health != b"ok":
         raise RuntimeError("Unexpected health response")
     home = get(connection, "/", "text/html")
+    footer = home.decode().partition("<footer")[2].partition("</footer>")[0]
+    link = 'href="https://beian.miit.gov.cn/"'
+    if icp_number:
+        if f"{link}>{icp_number}</a>" not in unescape(footer):
+            raise RuntimeError("Missing or incorrect ICP filing link")
+    elif link in footer:
+        raise RuntimeError("Unexpected ICP filing link")
     get(connection, "/static/blog.css", "text/css")
     feed = ElementTree.fromstring(get(connection, "/rss.xml", "application/rss+xml"))
     channel = feed.find("channel")

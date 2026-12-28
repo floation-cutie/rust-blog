@@ -1,5 +1,10 @@
 {% extends "base.html" %}
 {% block home_active %}aria-current="page"{% endblock %}
+{% block filing %}
+  {% if !icp_number.is_empty() %}
+    <p class="basis-full text-center" lang="zh-CN"><a href="https://beian.miit.gov.cn/">{{ icp_number }}</a></p>
+  {% endif %}
+{% endblock %}
 {% block body %}
   <h1 class="sr-only">Latest posts</h1>
   <ul class="posts">

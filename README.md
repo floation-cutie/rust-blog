@@ -25,6 +25,7 @@ Open [the home page](http://127.0.0.1:8080/), then try
 | `BLOG_BIND_ADDR` | `127.0.0.1` | Listen on this IPv4 or IPv6 address. Set the port separately. |
 | `BLOG_PORT` | `8080` | Set to `0` to let the OS choose a free port. |
 | `BLOG_PUBLIC_ORIGIN` | Unset | Use this HTTPS origin for the RSS channel, self link, article links and GUIDs. |
+| `BLOG_ICP_NUMBER` | Empty | Show the approved filing number as a centered [MIIT](https://beian.miit.gov.cn/) link on the homepage only. Leave empty for local development. |
 
 With no public origin, RSS uses HTTP and the actual listening address and port.
 To preview public feed links on a local server, run
@@ -66,7 +67,7 @@ no mounts or database.
 
 Run `make deploy-test` to exercise a private registry, Caddy HTTPS and
 automatic rollback on loopback. See the [private release guide](ops/deploy/README.md)
-for the opt-in SWR workflow and host checks.
+for the separate switches for SWR publishing and private host deployment.
 
 ## Write an article
 
@@ -108,7 +109,7 @@ posts requires no database. The RSS feed contains the latest 20 posts.
 
 | Command | What it runs |
 | --- | --- |
-| `make check` | Rust formatting, Clippy, cargo-deny, typos, Buildifier and Taplo when installed |
+| `make check` | Private delivery tests (Python 3.9+ and Git), Rust formatting, Clippy, cargo-deny, typos, Buildifier and Taplo when installed |
 | `make build-local` / `make build` | Bazel build and tests using the development or CI configuration |
 | `make browser-install` | One-time installation of the pinned Playwright Chromium shell |
 | `make e2e` | Desktop and mobile reading, navigation without JavaScript, theme persistence, missing pages and RSS |

@@ -1,6 +1,6 @@
 # Rust Blog — Product Requirements & Technical Spec
 
-**Current status** · Stage 1b step 4 is in progress. Private rollback passes locally. CI push to SWR and pull from Flexus L still need verification. [Private release guide](ops/deploy/README.md) · [Run locally](README.md)
+**Current status** · Stage 1b steps 4–5 pass local checks. SWR publishing, host pull and private delivery still need verification on Flexus L. [Private release guide](ops/deploy/README.md) · [Run locally](README.md)
 **Owner:** floation-cutie (sole maintainer)
 **Working directory:** `/home/cutie/Agent-Helper/rust-blog`
 **Target audience:** programmers worldwide, especially Rust developers
@@ -254,12 +254,12 @@ Also `nightly.yml` from Stage 0:
 
 Concurrency: `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`.
 
-**Stage 1b** uses `image-and-deploy.yml` after `ci.yml` completes. The publishing job requires `SWR_PUBLISH_ENABLED=true`. Automated deployment belongs to step 5.
+**Stage 1b** uses `image-and-deploy.yml` after `ci.yml` completes. Publishing requires `SWR_PUBLISH_ENABLED=true`. Private deployment also requires `PRIVATE_DEPLOY_ENABLED=true` and a digest from the successful publishing job. Both switches default to off.
 
 1. **Select the commit.** Require a successful [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) for a push to this repository’s `master`. All four jobs above must pass. Check out that run’s `head_sha`. PRs and manual CI runs cannot publish images or deploy.
 2. **Package and test.** Run `make image-test` for Linux/amd64. The image includes the binary, runtime libraries, `content/published_posts/` (index and HTML) and `frontend/blog.css`. The checks in §4.10 run as a non-root user with a read-only filesystem, no mounts and no database.
 3. **Publish once.** Push the tested image with `//crates/web-server:image_push` to [private SWR](https://support.huaweicloud.com/usermanual-swr/swr_01_0011.html). Record the commit SHA and immutable image digest. Give CI push access and the host pull-only access.
-4. **Deploy and recover.** Enable public delivery only after the filing checks in §7. Serialize releases separately from CI and skip stale commits. Have `make deploy` pull the recorded digest and apply it with `docker compose up -d`. Check the running digest and repeat the smoke tests. On failure restore the last working digest and verify it again. If the first release fails, keep the site offline.
+4. **Deploy and recover.** Serialize deployments separately from CI. Check the current tip of `master` before SSH and on the host. The host fast-forwards to the requested commit. `make deploy` pulls the recorded digest, rechecks the tip and applies the release on loopback with `docker compose up -d`. Verify the running image and repeat the HTTPS smoke tests. On failure restore the previous digest and filing number and verify them again. If the first release fails, keep the site offline. Public access requires the checks in §7.
 
 **Stage 2+** adds `release.yml` on tag push if/when we cut versioned releases.
 
@@ -284,6 +284,7 @@ Build on CI to leave memory for serving requests. Measure latency and bandwidth 
 
 - `BLOG_BIND_ADDR` and `BLOG_PORT` default to `127.0.0.1` and `8080`. In Compose, bind to `0.0.0.0:8080` on the private network and set the public origin. Caddy handles HTTPS and must block public access to `/metrics`.
 - Set `BLOG_PUBLIC_ORIGIN` to `https://<domain>` in production. Verify the RSS channel, self link, item URLs and GUIDs use that origin. Preserve the bound address and ephemeral port fallback for local tests.
+- Leave `BLOG_ICP_NUMBER` blank until approval. When configured, verify the centered homepage footer link to MIIT. Automatic delivery reads the number from `~/.config/rust-blog/icp-number` on the host.
 - Check `/healthz`, `/`, a published article, `/static/blog.css`, `/rss.xml` and internal metrics on the standalone image. Once Caddy is running, repeat the reader checks over HTTPS and confirm the proxy blocks `/metrics`.
 
 ### 4.11 Observability
@@ -490,7 +491,7 @@ Allow about two weeks of engineering time. Start domain and filing work in paral
 - [x] **2. Runtime.** Configure the bind address and public origin. Test local defaults and production RSS links (§4.10).
 - [x] **3. Container.** Add the Bazel OCI targets and prove the Linux image passes the standalone smoke tests without PostgreSQL.
 - [ ] **4. Infrastructure.** Verify CI push and host pull against private SWR. The opt-in publishing job and private Compose deployment are implemented. `make deploy-test` checks first-release failure and recovery to the previous digest over HTTPS.
-- [ ] **5. Delivery.** Add the deployment job and configurable ICP footer. Verify that failed CI, PRs and stale commits cannot deploy. Keep public delivery disabled until the pre-launch checks pass.
+- [ ] **5. Delivery.** The private deployment job and configurable ICP footer are implemented. Local tests reject failed CI, PRs and stale commits. Verify a successful automatic delivery on the private host after step 4. Keep public delivery disabled until the pre-launch checks pass.
 
 **Before public access**
 
@@ -757,4 +758,4 @@ From commit 1 onward, each commit should include its own focused tests or verifi
 
 ---
 
-**Next** · Confirm the Flexus L CPU architecture and verify a private SWR push and host pull by digest (§7, step 4). Continue checking the domain and filing prerequisites.
+**Next** · Confirm the Flexus L CPU architecture, verify a private SWR push and host pull by digest, then test automatic delivery over SSH (§7, steps 4–5). Continue checking the domain and filing prerequisites.

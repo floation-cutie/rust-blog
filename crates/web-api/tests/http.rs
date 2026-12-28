@@ -17,11 +17,41 @@ fn server() -> TestServer {
 }
 
 fn server_with_posts(posts: Vec<Post>) -> TestServer {
+    server_with_filing(posts, "")
+}
+
+fn server_with_filing(posts: Vec<Post>, icp_number: &str) -> TestServer {
     let app = BlogApplication::new(Samples(posts));
     TestServer::new(
-        router(app, "http://localhost:8080".into(), Bytes::from_static(b"body{}")).unwrap(),
+        router(
+            app,
+            "http://localhost:8080".into(),
+            Bytes::from_static(b"body{}"),
+            icp_number.into(),
+        )
+        .unwrap(),
     )
     .unwrap()
+}
+
+#[tokio::test]
+async fn filing_is_optional_escaped_and_only_on_the_homepage() {
+    let link = r#"href="https://beian.miit.gov.cn/""#;
+    for blank in ["", "   "] {
+        let home = server_with_filing(vec![], blank).get("/").await;
+        assert!(!home.text().contains(link));
+    }
+
+    let server =
+        server_with_filing(vec![rust_blog_testkit::sample_post()], "  测试ICP备<example>  ");
+    let html = server.get("/").await.text();
+    let footer = html.split_once("<footer").unwrap().1.split_once("</footer>").unwrap().0;
+    assert_eq!(footer.matches(link).count(), 1);
+    assert!(footer.contains(">测试ICP备"));
+    assert!(!footer.contains("<example>"));
+    for path in ["/posts/sample", "/tags", "/about", "/missing", "/rss.xml"] {
+        assert!(!server.get(path).await.text().contains(link), "{path}");
+    }
 }
 
 #[tokio::test]

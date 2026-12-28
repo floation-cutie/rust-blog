@@ -7,6 +7,25 @@ for (const [mode, width, javaScriptEnabled] of [
   test.describe(mode, () => {
     test.use({ viewport: { width, height: 840 }, javaScriptEnabled });
 
+    test("the optional filing link is centered on the homepage only", async ({ page }, info) => {
+      const { feedServer, testFiling } = info.config.metadata;
+      const filing = page.locator('footer a[href="https://beian.miit.gov.cn/"]');
+      await page.goto("/");
+      await expect(filing).toHaveCount(0);
+
+      await page.goto(feedServer);
+      await expect(filing).toHaveText(testFiling);
+      const link = await filing.boundingBox();
+      const footer = await page.locator("footer").boundingBox();
+      const offset = link.x + link.width / 2 - (footer.x + footer.width / 2);
+      expect(Math.abs(offset)).toBeLessThan(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await page.getByRole("link", { name: "Back to top" }).click();
+      await expect(page).toHaveURL(feedServer + "/#top");
+      await page.goto(feedServer + "/tags");
+      await expect(filing).toHaveCount(0);
+    });
+
     test("home → article → tag → related article → home", async ({ page }) => {
       await page.goto("/");
       const posts = page.locator(".posts h2 a");
