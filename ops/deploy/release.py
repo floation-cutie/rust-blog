@@ -19,6 +19,10 @@ COMPOSE = Path(__file__).with_name("compose.yaml")
 ROOT_CA = "/data/caddy/pki/authorities/local/root.crt"
 
 
+class ReleaseRejected(RuntimeError):
+    """The candidate failed, but the previous state was restored successfully."""
+
+
 def docker(*args, **kwargs):
     return subprocess.check_output(["docker", *args], text=True, **kwargs).strip()
 
@@ -85,14 +89,14 @@ class Site:
                 pending = record.with_suffix(".tmp")
                 pending.write_text("\n".join([image, *history[:1]]) + "\n")
                 pending.replace(record)
-        except (Exception, KeyboardInterrupt):
+        except (Exception, KeyboardInterrupt) as error:
             if history:
                 self.start(history[0])
                 print(f"Rollback verified for {history[0]}", file=sys.stderr)
             else:
                 self.compose(image, "down")
                 print("First release failed. Site offline.", file=sys.stderr)
-            raise
+            raise ReleaseRejected(f"Rejected {image}: {error}") from error
         print(f"Verified {image} on https://localhost:{self.port}")
 
 

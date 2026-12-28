@@ -1,4 +1,4 @@
-.PHONY: help fix check build build-local fbuild repin hooks-install browser-install e2e db-test loadtest image image-test deploy
+.PHONY: help fix check build build-local fbuild repin hooks-install browser-install e2e db-test loadtest image image-test deploy deploy-test
 
 BAZEL ?= bazel
 CARGO ?= cargo
@@ -22,6 +22,7 @@ help:
 	@printf "  make image          Build the Linux/amd64 release image and its digest.\n"
 	@printf "  make image-test     Load the image in Docker and test the standalone server.\n"
 	@printf "  make deploy         Deploy BLOG_IMAGE by digest on private localhost HTTPS.\n"
+	@printf "  make deploy-test    Rehearse publishing and rollback on loopback.\n"
 
 fix:
 	$(CARGO) fmt --all
@@ -80,3 +81,6 @@ image-test: image
 
 deploy:
 	python3 -B -m ops.deploy.release
+
+deploy-test: image-test
+	python3 -B -m ops.deploy.rehearse $(BAZEL_CMD)

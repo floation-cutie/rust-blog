@@ -1,0 +1,89 @@
+"""Exercise the real Bazel push and Docker rollback paths without cloud access."""
+
+from contextlib import ExitStack
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import uuid
+
+from ops.deploy.release import ReleaseRejected, Site, docker
+
+
+REGISTRY = "registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586"
+
+
+def registry(stack):
+    server = docker("run", "-d", "-p", "127.0.0.1::5000", REGISTRY)
+    stack.callback(docker, "rm", "-fv", server)
+    address = docker("port", server, "5000/tcp")
+    if sys.platform == "darwin":
+        # Bazel uses Mac loopback. Docker Desktop pulls via the Linux VM's
+        # loopback, so serve the same temporary registry volume there too.
+        peer = docker("run", "-d", "--network", "host", "--volumes-from", server,
+                      "-e", f"REGISTRY_HTTP_ADDR={address}",
+                      "-e", "REGISTRY_HTTP_DEBUG_ADDR=127.0.0.1:0", REGISTRY)
+        stack.callback(docker, "rm", "-f", peer)
+    return address
+
+
+def push_images(stack, repo, bazel):
+    digest = Path("bazel-bin/crates/web-server/image.json.sha256").read_text().strip()
+    subprocess.run([*bazel, "run", "--config=image", "//crates/web-server:image_push",
+                    "--", "--repository", repo, "--tag", "candidate"], check=True)
+    good = f"{repo}@{digest}"
+    docker("pull", "--platform", "linux/amd64", good)
+    stack.callback(docker, "image", "rm", good)
+
+    # Break startup without editing the workspace or the working image.
+    source = docker("create", "--platform", "linux/amd64", good)
+    tag = f"{repo}:missing-content"
+    try:
+        docker("commit", "--change", "ENV BLOG_CONTENT_DIR=/missing", source, tag)
+    finally:
+        docker("rm", source)
+    stack.callback(docker, "image", "rm", tag)
+    docker("push", tag)
+    bad = docker("image", "inspect", "-f", "{{index .RepoDigests 0}}", tag)
+    return good, bad
+
+
+def reject(site, bad):
+    try:
+        site.deploy(bad)
+    except ReleaseRejected as error:
+        print(f"Rejected broken image as expected: {error}")
+    else:
+        raise AssertionError("Accepted an image without its catalog")
+
+
+def main(bazel):
+    project = f"blog-test-{uuid.uuid4().hex[:12]}"
+    with tempfile.TemporaryDirectory() as state, ExitStack() as stack:
+        repo = f"{registry(stack)}/test/{project}"
+        good, bad = push_images(stack, repo, bazel)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        site = Site(project, port, Path(state))
+        stack.callback(site.compose, good, "down", "-v")
+        record = site.state / "releases"
+
+        reject(site, bad)
+        if record.exists() or site.compose(good, "ps", "-aq"):
+            raise AssertionError("A failed first deployment must leave the site offline")
+
+        site.deploy(good)
+        before = site.compose(good, "ps", "-q", "blog")
+        reject(site, bad)
+        if before == site.compose(good, "ps", "-q", "blog"):
+            raise AssertionError("The replacement never ran")
+        if record.read_text().strip() != good:
+            raise AssertionError("Rollback lost the last working digest")
+        site.verify_image(good)
+        print(f"First-release failure and recovery to {good} passed")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
