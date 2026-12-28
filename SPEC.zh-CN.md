@@ -1,6 +1,6 @@
 # Rust Blog —— 产品需求与技术规格说明书
 
-**当前进度** · Stage 1b 第 4、5 步已通过本地检查。仍需验证 CI 向 SWR 推送镜像，以及 Flexus L 主机拉取镜像和内网自动部署。[内网发布指南](ops/deploy/README.md) · [本地运行](README.md)
+**当前进度** · Stage 1b 第 4 步已在 Flexus L 验证。第 5 步仍需用一次新的 master 提交验证自动更新。[内网发布指南](ops/deploy/README.md) · [本地运行](README.md)
 **负责人:** floation-cutie(唯一维护者)
 **工作目录:** `/home/cutie/Agent-Helper/rust-blog`
 **目标读者:** 全球程序员，尤其是 Rust 开发者
@@ -254,12 +254,12 @@ Stage 0 起还有 `nightly.yml`:
 
 并发:`concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`。
 
-**Stage 1b** 在 `ci.yml` 结束后触发 `image-and-deploy.yml`。推送镜像需要设置 `SWR_PUBLISH_ENABLED=true`。内网部署还需要设置 `PRIVATE_DEPLOY_ENABLED=true`，并取得推送任务成功后输出的镜像摘要。两个开关默认关闭。
+**Stage 1b** 在 `ci.yml` 结束后触发 `image-and-deploy.yml`。推送镜像需要设置 `SWR_PUBLISH_ENABLED=true`。内网预览先手动部署并验证，再启用主机上的 `rust-blog-poll.timer`。保持 `PRIVATE_DEPLOY_ENABLED` 未设置，该开关仅供备用的 SSH 部署方式使用。两种方式只启用一种。
 
 1. **选定提交。** 检查 [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) 事件，仅接受本仓库 `master` 分支上由 push 触发且成功的 CI 运行。上面四项检查必须全部通过，检出该次运行的 `head_sha`。PR 和手动触发的 CI 均不得推送镜像或部署。
 2. **打包及验证。** 运行 `make image-test` 测试 Linux/amd64 镜像。镜像包含二进制文件、运行库、`content/published_posts/`（索引和 HTML）与 `frontend/blog.css`。以非 root 用户和只读文件系统运行服务，不挂载任何目录，也不依赖数据库，执行 §4.10 的检查。
 3. **推送镜像。** 用 `//crates/web-server:image_push` 将通过验证的镜像推送至 [SWR 私有仓库](https://support.huaweicloud.com/usermanual-swr/swr_01_0011.html)，记录提交 SHA 和不可变的镜像摘要。CI 拥有推送权限，主机仅有拉取权限。
-4. **部署与恢复。** 部署独立于 CI 串行执行。在发起 SSH 连接前和主机上分别核对 `master` 的最新提交。主机以快进方式更新至指定提交。`make deploy` 按记录的摘要拉取镜像，再次核对最新提交，用 `docker compose up -d` 在回环地址部署。核对运行中的镜像并重新执行 HTTPS 冒烟测试。失败时恢复上一版镜像摘要和备案号并再次验证。首次发布失败则保持站点下线。开放公网访问前须通过 §7 的上线前检查。
+4. **部署与恢复。** 部署独立于 CI 串行执行。主机核对 `master` 最新提交对应的公开 Actions 运行和 SWR 推送步骤，从已验证的私有仓库解析提交标签并按摘要拉取镜像。切换镜像前再次核对最新提交。主机脚本和仅监听回环地址的 Compose 配置保持固定。核对运行中的镜像并重新执行 HTTPS 冒烟测试。失败时恢复上一版镜像摘要和备案号并再次验证。首次发布失败则保持站点下线。开放公网访问前须通过 §7 的上线前检查。
 
 **Stage 2+** 真要切版本时再加 `release.yml`(tag push 触发)。
 
@@ -490,7 +490,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 - [x] **1. 规格。** 选定 Flexus L 和 SWR（Q1），暂缓部署生产 Postgres（Q2），在中英文规格中明确发布验收条件。
 - [x] **2. 运行配置。** 支持配置监听地址和公网源地址，测试本地默认行为与生产环境 RSS 链接（§4.10）。
 - [x] **3. 容器镜像。** 增加 Bazel OCI 目标，在没有 PostgreSQL 的环境中独立运行 Linux 镜像并通过冒烟测试。
-- [ ] **4. 基础设施。** 待验证 CI 向 SWR 私有仓库推送镜像和主机拉取镜像。已实现按需启用的推送任务和内网 Compose 部署。`make deploy-test` 通过 HTTPS 验证首次发布失败后服务下线，以及替换失败后恢复上一版摘要。
+- [x] **4. 基础设施。** 已验证 `e8f89ab` 的 [CI 推送](https://github.com/floation-cutie/rust-blog/actions/runs/52280170522)、Flexus L 从 SWR 私有仓库按摘要拉取镜像和回环 HTTPS 访问。`make deploy-test` 通过 HTTPS 验证首次发布失败后服务下线，以及替换失败后恢复上一版摘要。
 - [ ] **5. 自动发布。** 已实现内网部署任务和可配置的页脚备案号。本地测试已验证 CI 失败、PR 和过时提交均无法触发部署。完成第 4 步后，在内网主机上验证一次自动部署。上线前检查全部通过后再启用公网发布。
 
 **开放公网访问前**
@@ -758,4 +758,4 @@ commit 11  feat(tooling): add blog new and publish commands
 
 ---
 
-**下一步** · 确认 Flexus L 的 CPU 架构，验证 SWR 私有仓库推送和主机按摘要拉取，再通过 SSH 验证自动部署（§7 第 4、5 步）。同时继续确认域名和备案条件。
+**下一步** · 等 master 有新的镜像发布后，在 Flexus L 验证自动部署（§7 第 5 步）。上线前检查通过前保持公网访问关闭。
