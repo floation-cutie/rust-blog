@@ -19,6 +19,7 @@ help:
 	@printf "  make e2e            Test the reading flow in Chromium.\n"
 	@printf "  make db-test        Test PostgreSQL migrations with Docker.\n"
 	@printf "  make loadtest       Run the 30-second local Goose smoke test.\n"
+	@printf "  make image          Build the Linux/amd64 release image and its digest.\n"
 
 fix:
 	$(CARGO) fmt --all
@@ -68,7 +69,8 @@ loadtest:
 	$(BAZEL_CMD) run //crates/loadtest:goose_bin -- "$(CURDIR)/loadtest.html"
 
 image:
-	@echo "Stage 1b target: add rules_oci image targets before running make image."
+	$(BAZEL_CMD) build --config=image --output_groups=+tarball \
+		//crates/web-server:image //crates/web-server:image.digest //crates/web-server:image_archive
 
 deploy:
 	@echo "Stage 1b target: add ops deploy scripts before running make deploy."

@@ -1,4 +1,6 @@
+load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load")
 load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_library", "rust_test")
+load("@tar.bzl", "mutate", "tar")
 
 rust_library(
     name = "web_server_lib",
@@ -43,4 +45,44 @@ rust_binary(
 rust_test(
     name = "tests",
     crate = ":web_server_lib",
+)
+
+# Preserve the relative paths read at startup, without a Bazel runfiles tree.
+tar(
+    name = "app_layer",
+    srcs = [
+        ":bin",
+        "//content:published",
+        "//frontend:style",
+    ],
+    include_runfiles = False,
+    mutate = mutate(
+        package_dir = "app",
+        tags = ["manual"],
+    ),
+    tags = ["manual"],
+)
+
+oci_image(
+    name = "image",
+    base = "@distroless_cc",
+    entrypoint = ["/app/crates/web-server/bin"],
+    env = {"BLOG_BIND_ADDR": "0.0.0.0"},
+    exposed_ports = ["8080/tcp"],
+    tags = ["manual"],
+    target_compatible_with = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:linux",
+    ],
+    tars = [":app_layer"],
+    user = "65532:65532",
+    workdir = "/app",
+)
+
+# Build the tarball output group so loading it never needs a Linux tool on macOS.
+oci_load(
+    name = "image_archive",
+    image = ":image",
+    repo_tags = ["rust-blog:local"],
+    tags = ["manual"],
 )
