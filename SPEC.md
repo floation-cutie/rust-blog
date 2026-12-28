@@ -225,8 +225,8 @@ Install via `make hooks-install`. Bypass with `--no-verify` allowed for WIP comm
 | `make e2e` | 1a | Run `//e2e:playwright` with a server managed by Playwright |
 | `make db-test` | 1a | Test migrations and view counters in a temporary PostgreSQL 17 container |
 | `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- "$PWD/loadtest.html"` |
-| `make image` | **1b** | `bazel run //crates/web-server:image_push` (`rules_oci`) |
-| `make deploy` | **1b** | push image + remote-trigger deploy on 国内云 |
+| `make image` | **1b** | Build `//crates/web-server:image` locally with `--config=release`. Publishing is a separate CI step. |
+| `make deploy` | **1b** | Deploy an existing SWR image by digest, verify the running version and roll back on failure (§4.9). |
 
 No `cytoderm-governance` Python module. No env-threading harness — solo dev edits the Makefile or `.bazelrc.user` directly.
 
@@ -248,9 +248,12 @@ Also `nightly.yml` from Stage 0:
 
 Concurrency: `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`.
 
-**Stage 1b** adds a second workflow `image-and-deploy.yml` on push to `main`:
-1. `make image` — build via `rules_oci` and `oci_push` to CCR/ACR.
-2. `make deploy` — SSH or webhook into the 国内云 host to `docker pull && systemctl restart`.
+**Stage 1b** adds `image-and-deploy.yml` after `ci.yml` completes. Both Make targets below are currently placeholders.
+
+1. **Select the commit.** Require a successful [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) for a push to this repository’s `master`. All four jobs above must pass. Check out that run’s `head_sha`. PRs and manual CI runs cannot publish images or deploy.
+2. **Package and test.** Add `rules_oci` to `MODULE.bazel`. Run `make image` for the host’s Linux architecture. Include the binary, runtime libraries, `content/published_posts/` (index and HTML) and `frontend/blog.css`. Start the image without a source checkout or mounted build outputs and run the checks in §4.10.
+3. **Publish once.** Push the tested image with `//crates/web-server:image_push` to [private SWR](https://support.huaweicloud.com/usermanual-swr/swr_01_0011.html). Record the commit SHA and immutable image digest. Give CI push access and the host pull-only access.
+4. **Deploy and recover.** Enable public delivery only after the filing checks in §7. Serialize releases separately from CI and skip stale commits. Have `make deploy` pull the recorded digest and apply it with `docker compose up -d`. Check the running digest and repeat the smoke tests. On failure restore the last working digest and verify it again. If the first release fails, keep the site offline.
 
 **Stage 2+** adds `release.yml` on tag push if/when we cut versioned releases.
 
@@ -270,6 +273,12 @@ No multi-arch matrix. No `release/*` or `freeze/*` branches. No cosign/SBOM in S
 | Cross-strait fallback | self-deploy a Cloudflare-fronted copy at Stage 4 if international readers appear |
 
 Build on CI to leave memory for serving requests. Measure latency and bandwidth on the instance, monitor monthly traffic and cap log and image storage. Keep the current and previous working images for rollback.
+
+**Runtime configuration and smoke tests**
+
+- Keep `127.0.0.1:8080` as the local default. Add `BLOG_BIND_ADDR` for the IP address and retain `BLOG_PORT`. In Compose, bind to `0.0.0.0:8080` on the private network. Caddy handles HTTPS and must block public access to `/metrics`.
+- Set `BLOG_PUBLIC_ORIGIN` to `https://<domain>` in production. Verify the RSS channel, self link, item URLs and GUIDs use that origin. Preserve the bound address and ephemeral port fallback for local tests.
+- Check `/healthz`, `/`, a published article, `/static/blog.css`, `/rss.xml` and internal metrics on the standalone image. Once Caddy is running, repeat the reader checks over HTTPS and confirm the proxy blocks `/metrics`.
 
 ### 4.11 Observability
 - Logs: `tracing-subscriber` JSON → stdout → cloud log shipper.
@@ -360,7 +369,7 @@ rust-blog/
 │   │   ├── redis/             # later
 │   │   └── object-store/      # later
 │   ├── web-api/
-│   ├── web-server/            # main() for monolith
+│   ├── web-server/            # monolith entry point and Stage 1b image + image_push targets
 │   ├── worker/                # Stage 2
 │   ├── content-build/         # markdown → HTML index at build time
 │   ├── tooling/
@@ -392,10 +401,9 @@ rust-blog/
 ├── bazel/
 │   ├── preset.bazelrc
 │   ├── ci.bazelrc
-│   ├── rust/
-│   │   ├── BUILD.bazel
-│   │   └── cargo-bazel-lock.json   # crate_universe lockfile
-│   └── oci/                   # rules_oci image targets (Stage 1b)
+│   └── rust/
+│       ├── BUILD.bazel
+│       └── cargo-bazel-lock.json   # crate_universe lockfile
 │
 ├── .ci/
 │   └── hooks/                 # pre-commit/pre-push scripts (Rust-only)
@@ -415,7 +423,7 @@ The scaffold phase is complete. Stage 0 produced the working monorepo shell that
 - [x] Root `BUILD.bazel`, per-crate `BUILD.bazel`, and the `bazel/rust/cargo-bazel-lock.json` lockfile.
 - [x] Crate skeletons for `domain`, `ports`, `application`, `web-api`, `web-server`, `worker`, `content-build`, `loadtest`, `testkit`, `tooling/blog`, and `adapters/{postgres,sqlite,redis,object-store}`.
 - [x] Hexagonal dependency direction already represented in Cargo and Bazel: inner crates do not depend on HTTP, SQL, or runtime adapters.
-- [x] `Makefile` targets for `fix`, `check`, `build`, `build-local`, `fbuild`, `repin`, `hooks-install`, `e2e`, `loadtest`, `image`, and `deploy`.
+- [x] `Makefile` targets for `fix`, `check`, `build`, `build-local`, `fbuild`, `repin`, `hooks-install`, `e2e` and `loadtest`, plus placeholders for `image` and `deploy`.
 - [x] Local validation hooks in `.pre-commit-config.yaml`, `.pre-push-config.yaml`, and `.ci/hooks/`.
 - [x] GitHub Actions `ci.yml` with `check` + `build-test`, plus `nightly.yml` for security checks.
 - [x] Repo shells for `content/{drafts,posts,assets}`, `frontend/`, `e2e/`, `ops/`, and `specs/`.
@@ -472,9 +480,8 @@ Implementation order:
 - [ ] Domain choice + 备案 complete (started in Stage 0 — should be approved by now).
 - [ ] Add `rules_oci` to `MODULE.bazel`; create `//crates/web-server:image` + `image_push` targets.
 - [ ] Verify that CI can push to private SWR and the instance can pull the same image by digest.
-- [ ] `ops/` deploy scripts (likely a systemd unit + `docker pull && systemctl restart`).
-- [ ] HTTPS via cloud-provided cert or Caddy.
-- [ ] Add `image-and-deploy.yml` to `.github/workflows/` (triggered on push to `main`).
+- [ ] Rehearse a private deployment with Compose and Caddy, including a failed release and verified rollback.
+- [ ] Gate `image-and-deploy.yml` on successful `master` push CI per §4.9.
 - [ ] Add 备案号 to footer template; verify display.
 - [ ] First public release.
 
@@ -539,7 +546,7 @@ Resolved earlier (no longer questions):
 ## 10. Conventions
 
 - **Commits:** Conventional Commits (`feat(web-api):`, `chore(ci):`, `build(bazel):`, `docs(spec):`).
-- **PRs (or direct push to main when solo):** rebase + squash, English-only description.
+- **PRs** target `master` with an English description. Rebase and squash on merge. Solo work can also go directly to `master`.
 - **Rust style:** rustfmt default + clippy `pedantic` minus pragmatic exclusions; CI denies warnings.
 - **BUILD files:** `BUILD.bazel`.
 - **Cargo deps:** centralized in `[workspace.dependencies]`.

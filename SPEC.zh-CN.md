@@ -225,8 +225,8 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 | `make e2e` | 1a | 运行 `//e2e:playwright`，由 Playwright 管理本地服务 |
 | `make db-test` | 1a | 在临时 PostgreSQL 17 容器中测试迁移和文章阅读计数 |
 | `make loadtest` | 1a | `bazel run //crates/loadtest:goose_bin -- "$PWD/loadtest.html"` |
-| `make image` | **1b** | `bazel run //crates/web-server:image_push`(`rules_oci`) |
-| `make deploy` | **1b** | 推镜像 + 远程触发国内云上的 deploy |
+| `make image` | **1b** | 用 `--config=release` 在本地构建 `//crates/web-server:image`。CI 单独执行推送。 |
+| `make deploy` | **1b** | 按摘要部署 SWR 中已有的镜像，验证运行版本，失败则回滚（§4.9）。 |
 
 不引入 `cytoderm-governance` Python 模块。不做 env 透传 harness —— 单人开发直接改 Makefile 或 `.bazelrc.user`。
 
@@ -248,9 +248,12 @@ Stage 0 起还有 `nightly.yml`:
 
 并发:`concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`。
 
-**Stage 1b** 新增 `image-and-deploy.yml`(push 到 `main` 触发):
-1. `make image` —— `rules_oci` 构建 + `oci_push` 到 CCR/ACR。
-2. `make deploy` —— SSH 或 webhook 到国内云主机执行 `docker pull && systemctl restart`。
+**Stage 1b** 计划在 `ci.yml` 结束后触发 `image-and-deploy.yml`。下文两个 Make 目标目前都只是占位实现。
+
+1. **选定提交。** 检查 [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) 事件，仅接受本仓库 `master` 分支上由 push 触发且成功的 CI 运行。上面四项检查必须全部通过，检出该次运行的 `head_sha`。PR 和手动触发的 CI 均不得推送镜像或部署。
+2. **打包及验证。** 在 `MODULE.bazel` 中引入 `rules_oci`。按目标主机的 Linux 架构运行 `make image`。镜像包含二进制文件、运行库、`content/published_posts/`（索引和 HTML）与 `frontend/blog.css`。在没有源码且未挂载构建产物的环境中启动镜像，执行 §4.10 的检查。
+3. **推送镜像。** 用 `//crates/web-server:image_push` 将通过验证的镜像推送至 [SWR 私有仓库](https://support.huaweicloud.com/usermanual-swr/swr_01_0011.html)，记录提交 SHA 和不可变的镜像摘要。CI 拥有推送权限，主机仅有拉取权限。
+4. **部署与恢复。** 通过 §7 的上线前备案检查后再启用公网发布。部署独立于 CI 串行执行，跳过已过时的提交。`make deploy` 按记录的摘要拉取镜像，用 `docker compose up -d` 应用变更。核对运行中的镜像摘要并重新执行冒烟测试。失败时恢复上一版可用镜像并再次验证。首次发布失败则保持站点下线。
 
 **Stage 2+** 真要切版本时再加 `release.yml`(tag push 触发)。
 
@@ -270,6 +273,12 @@ Stage 0 起还有 `nightly.yml`:
 | 海内外回退 | Stage 4 若有国际读者,自己再发一份套 Cloudflare 的副本 |
 
 在 CI 中构建，为线上请求留出内存。在实例上实测延迟和带宽，监控月流量，限制日志和镜像占用的磁盘空间。保留当前镜像和上一版可用镜像，便于回滚。
+
+**运行配置与冒烟测试**
+
+- 本地默认监听 `127.0.0.1:8080`。新增 `BLOG_BIND_ADDR` 配置 IP 地址，沿用 `BLOG_PORT`。在 Compose 私有网络中监听 `0.0.0.0:8080`。Caddy 负责 HTTPS，阻止公网访问 `/metrics`。
+- 生产环境将 `BLOG_PUBLIC_ORIGIN` 设为 `https://<domain>`。验证 RSS 频道链接、订阅源自身链接、文章链接和 GUID 均使用该源地址。本地测试继续回退到实际监听地址和临时端口。
+- 独立运行镜像，检查 `/healthz`、`/`、一篇已发布文章、`/static/blog.css`、`/rss.xml` 和内部指标。启动 Caddy 后通过 HTTPS 复测阅读流程，确认代理阻止访问 `/metrics`。
 
 ### 4.11 可观测性
 - 日志:`tracing-subscriber` JSON → stdout → 云日志采集。
@@ -360,7 +369,7 @@ rust-blog/
 │   │   ├── redis/             # 后续
 │   │   └── object-store/      # 后续
 │   ├── web-api/
-│   ├── web-server/            # 单体 main()
+│   ├── web-server/            # 单体入口及 Stage 1b 的 image 和 image_push 目标
 │   ├── worker/                # Stage 2
 │   ├── content-build/         # 构建期 markdown → HTML 索引
 │   ├── tooling/
@@ -392,10 +401,9 @@ rust-blog/
 ├── bazel/
 │   ├── preset.bazelrc
 │   ├── ci.bazelrc
-│   ├── rust/
-│   │   ├── BUILD.bazel
-│   │   └── cargo-bazel-lock.json   # crate_universe lockfile
-│   └── oci/                   # rules_oci 镜像 target(Stage 1b)
+│   └── rust/
+│       ├── BUILD.bazel
+│       └── cargo-bazel-lock.json   # crate_universe 锁文件
 │
 ├── .ci/
 │   └── hooks/                 # pre-commit/pre-push 脚本(只关心 Rust)
@@ -415,7 +423,7 @@ scaffold 阶段已经完成。Stage 0 交付了 Stage 1a 可以继续往上搭�
 - [x] 根 `BUILD.bazel`、各 crate 的 `BUILD.bazel`、`bazel/rust/cargo-bazel-lock.json`。
 - [x] crate 骨架:`domain`、`ports`、`application`、`web-api`、`web-server`、`worker`、`content-build`、`loadtest`、`testkit`、`tooling/blog`、`adapters/{postgres,sqlite,redis,object-store}`。
 - [x] Cargo 与 Bazel 中已经体现六边形依赖方向:内圈 crate 不依赖 HTTP、SQL 或运行态 adapter。
-- [x] `Makefile` 入口:`fix`、`check`、`build`、`build-local`、`fbuild`、`repin`、`hooks-install`、`e2e`、`loadtest`、`image`、`deploy`。
+- [x] `Makefile` 提供 `fix`、`check`、`build`、`build-local`、`fbuild`、`repin`、`hooks-install`、`e2e` 和 `loadtest`，并为 `image` 和 `deploy` 预留占位目标。
 - [x] 本地校验 hooks:`.pre-commit-config.yaml`、`.pre-push-config.yaml`、`.ci/hooks/`。
 - [x] GitHub Actions:`ci.yml` 包含 `check` + `build-test`,`nightly.yml` 做安全检查。
 - [x] `content/{drafts,posts,assets}`、`frontend/`、`e2e/`、`ops/`、`specs/` 目录空壳。
@@ -472,9 +480,8 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 - [ ] 域名选定 + 备案完成(Stage 0 就启动 —— 这时应该已批)。
 - [ ] `MODULE.bazel` 加 `rules_oci`;创建 `//crates/web-server:image` + `image_push` target。
 - [ ] 验证 CI 可以向 SWR 私有仓库推送镜像，实例可以按摘要拉取同一镜像。
-- [ ] `ops/` 下写部署脚本(很可能是 systemd unit + `docker pull && systemctl restart`)。
-- [ ] HTTPS:云厂商提供证书或 Caddy。
-- [ ] `.github/workflows/` 加 `image-and-deploy.yml`(push main 触发)。
+- [ ] 使用 Compose 和 Caddy 在内网演练部署，模拟发布失败并验证回滚。
+- [ ] 按 §4.9 要求，仅在 `master` 的 push CI 成功后放行 `image-and-deploy.yml`。
 - [ ] footer 加备案号;验证显示。
 - [ ] 首次公开发布。
 
@@ -539,7 +546,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 ## 10. 约定
 
 - **Commit:** Conventional Commits(`feat(web-api):`、`chore(ci):`、`build(bazel):`、`docs(spec):`)。
-- **PR(或单人时直接 push main):** rebase + squash,PR 描述仅英文。
+- **PR** 以 `master` 为目标分支，使用英文描述。合并时采用 rebase 和 squash。单人开发也可直接推送到 `master`。
 - **Rust 风格:** rustfmt 默认 + clippy `pedantic`(去掉个别现实考量);CI 把 warning 当 error。
 - **BUILD 文件:** `BUILD.bazel`。
 - **Cargo 依赖:** 集中在 `[workspace.dependencies]`。
