@@ -1,6 +1,6 @@
 # Rust Blog —— 产品需求与技术规格说明书
 
-**当前进度** · [Stage 1a 已合并](https://github.com/floation-cutie/rust-blog/pull/6)，[`master` 上的 CI 已通过](https://github.com/floation-cutie/rust-blog/actions/runs/52147407285)。Stage 1b 处于规划阶段（§7）。[本地运行](README.md)
+**当前进度** · [Stage 1a 已合并](https://github.com/floation-cutie/rust-blog/pull/6)。Stage 1b 运行配置与 RSS 测试已完成（§7 第 2 步）。[本地运行](README.md)
 **负责人:** floation-cutie(唯一维护者)
 **工作目录:** `/home/cutie/Agent-Helper/rust-blog`
 **目标读者:** 全球程序员，尤其是 Rust 开发者
@@ -240,7 +240,7 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 Stage 1a 在面向 `master` 的 PR 和推送到 `master` 时运行四项检查。
 1. `check` 在 Linux x86_64 上运行 `make check`。
 2. `build-test` 依次运行 `make build` 和 `make db-test`。
-3. `e2e` 安装 Chromium 并运行 `make e2e`。Playwright 在 `127.0.0.1:18765` 启动服务。
+3. `e2e` 安装 Chromium 并运行 `make e2e`。Playwright 在本机回环地址的 `18765` 和 `18766` 端口分别验证本地和公网 RSS 源地址。
 4. `loadtest-smoke` 在临时本地端口运行 30 秒的 `make loadtest`，并上传 Goose 报告。
 
 Stage 0 起还有 `nightly.yml`:
@@ -279,7 +279,7 @@ Stage 0 起还有 `nightly.yml`:
 
 **运行配置与冒烟测试**
 
-- 本地默认监听 `127.0.0.1:8080`。新增 `BLOG_BIND_ADDR` 配置 IP 地址，沿用 `BLOG_PORT`。在 Compose 私有网络中监听 `0.0.0.0:8080`。Caddy 负责 HTTPS，阻止公网访问 `/metrics`。
+- `BLOG_BIND_ADDR` 和 `BLOG_PORT` 默认分别为 `127.0.0.1` 和 `8080`。在 Compose 私有网络中监听 `0.0.0.0:8080`，同时配置公网源地址。Caddy 负责 HTTPS，阻止公网访问 `/metrics`。
 - 生产环境将 `BLOG_PUBLIC_ORIGIN` 设为 `https://<domain>`。验证 RSS 频道链接、订阅源自身链接、文章链接和 GUID 均使用该源地址。本地测试继续回退到实际监听地址和临时端口。
 - 独立运行镜像，检查 `/healthz`、`/`、一篇已发布文章、`/static/blog.css`、`/rss.xml` 和内部指标。启动 Caddy 后通过 HTTPS 复测阅读流程，确认代理阻止访问 `/metrics`。
 
@@ -484,7 +484,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 **实施顺序** · 每一步单独提交一个 PR
 
 - [x] **1. 规格。** 选定 Flexus L 和 SWR（Q1），暂缓部署生产 Postgres（Q2），在中英文规格中明确发布验收条件。
-- [ ] **2. 运行配置。** 支持配置监听地址和公网源地址，测试本地默认行为与生产环境 RSS 链接（§4.10）。
+- [x] **2. 运行配置。** 支持配置监听地址和公网源地址，测试本地默认行为与生产环境 RSS 链接（§4.10）。
 - [ ] **3. 容器镜像。** 增加 Bazel OCI 目标，在没有 PostgreSQL 的环境中独立运行 Linux 镜像并通过冒烟测试。
 - [ ] **4. 基础设施。** 在 `image-and-deploy.yml`（§4.9）中添加镜像推送任务。验证 CI 可向 SWR 私有仓库推送镜像，主机可拉取镜像。在 `ops/deploy/` 下添加 Compose、Caddy 配置和部署脚本。在内网演练发布失败，确认回滚后由上一版镜像恢复服务，并核对摘要。
 - [ ] **5. 自动发布。** 增加部署任务和可配置的页脚备案号。验证 CI 失败、PR 和过时提交均无法触发部署。上线前检查全部通过后再启用公网发布。
@@ -754,4 +754,4 @@ commit 11  feat(tooling): add blog new and publish commands
 
 ---
 
-**下一步** · 实施 Stage 1b 运行配置与 RSS 测试（§7 第 2 步），同时确认域名和备案条件。
+**下一步** · 打包并独立测试 Linux 镜像（§7 第 3 步），同时确认域名和备案条件。
