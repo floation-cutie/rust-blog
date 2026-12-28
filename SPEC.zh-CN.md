@@ -1,9 +1,12 @@
 # Rust Blog —— 产品需求与技术规格说明书
 
-**当前进度** · Stage 1a 本地阅读流程已通过验收。[运行与测试说明](README.md) · [CI 结果](https://github.com/floation-cutie/rust-blog/actions/workflows/ci.yml)
+**当前进度** · [Stage 1a 已合并](https://github.com/floation-cutie/rust-blog/pull/6)，[`master` 上的 CI 已通过](https://github.com/floation-cutie/rust-blog/actions/runs/52147407285)。Stage 1b 处于规划阶段（§7）。[本地运行](README.md)
 **负责人:** floation-cutie(唯一维护者)
 **工作目录:** `/home/cutie/Agent-Helper/rust-blog`
 **目标读者:** 全球程序员，尤其是 Rust 开发者
+
+**v0.6 → v0.7**
+- Stage 1a 已完成。Stage 1b 明确了在华为云中国大陆区域首次上线的流程，涵盖提交验证、部署和回滚（§4.9–4.10、§7）。
 
 **v0.5 → v0.6 变化:**
 - Stage 0 标记为**已完成**:Bazel/Cargo workspace、Make 入口、校验 hooks、GitHub Actions、crate 骨架以及 content/frontend/e2e/ops 空壳都已经落地。
@@ -292,7 +295,7 @@ Stage 0 起还有 `nightly.yml`:
 - 管理员认证:`axum-login` + `argon2`;后续 TOTP。
 - 密钥放在国内云的 secret manager 或控制台 env var,不入 git。
 - `cargo-deny` 公开前拦 GPL/AGPL 传递依赖。
-- **备案合规**:ICP 备案过后,**首页与 footer 必须展示备案号**。
+- 备案材料和个人信息截图保存在仓库外。中国大陆上线须遵循[工信部《非经营性互联网信息服务备案管理办法》第五条和第十三条](https://www.miit.gov.cn/gyhxxhb/jgsj/cyzcyfgs/bmgz/xxtxl/art/2024/art_84a0cfa0ebd049bbbe751dca9a008e56.html)，按 §7 清单核验。
 
 ### 4.13 文章阅读、标签导航与搜索
 
@@ -395,7 +398,7 @@ rust-blog/
 │
 ├── ops/
 │   ├── README.md              # 部署说明(Stage 1b)
-│   ├── 备案/                  # ICP 备案截图、关键日期(个人记录)
+│   ├── deploy/                # Compose、Caddy 配置及回滚脚本（Stage 1b）
 │   └── grafana/               # 看板 + 告警(Stage 2)
 │
 ├── bazel/
@@ -428,11 +431,10 @@ scaffold 阶段已经完成。Stage 0 交付了 Stage 1a 可以继续往上搭�
 - [x] GitHub Actions:`ci.yml` 包含 `check` + `build-test`,`nightly.yml` 做安全检查。
 - [x] `content/{drafts,posts,assets}`、`frontend/`、`e2e/`、`ops/`、`specs/` 目录空壳。
 - [x] `specs/` 知识库已开始沉淀,包含 Stage 1a 架构说明和数据库选型学习笔记。
-- [ ] repo 外的 Stage 1b 准备继续并行:确定具体域名前缀,推进云账号和备案。这不阻塞 Stage 1a。
 
 **维护规则:** Stage 0 之后,每个 Stage 1a slice 都要保持 `make check`、`bazel build //...`、`bazel test //...` 可通过;如果某个 slice 明确采用红绿 TDD 步骤,红灯必须在同一 slice 内修回绿灯。
 
-### Stage 1a —— Localhost MVP(约 2 周)
+### Stage 1a —— 本地 MVP（已完成）
 
 Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支撑架构文档见 `specs/architecture/stage-1a-hexagonal-monolith.md`;数据库边界见 `specs/learning/database-selection.md`。
 
@@ -475,17 +477,29 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 
 **完成标准:** 浏览器打开 `http://localhost:8080`,看到三篇种子文章,能按 tag 导航,能阅读文章,能获取合法 RSS,`/metrics` 返回 Prometheus 格式。`make check`、`make build`、Playwright、Goose smoke 和 GitHub Actions 全绿。
 
-### Stage 1b —— 国内云部署 + 备案(主动工作约 2 周,被备案的 1–4 周等待 gate)
-- [x] 选定华为云 Flexus L 和 SWR（Q1）。暂缓部署生产 Postgres（Q2）。
-- [ ] 域名选定 + 备案完成(Stage 0 就启动 —— 这时应该已批)。
-- [ ] `MODULE.bazel` 加 `rules_oci`;创建 `//crates/web-server:image` + `image_push` target。
-- [ ] 验证 CI 可以向 SWR 私有仓库推送镜像，实例可以按摘要拉取同一镜像。
-- [ ] 使用 Compose 和 Caddy 在内网演练部署，模拟发布失败并验证回滚。
-- [ ] 按 §4.9 要求，仅在 `master` 的 push CI 成功后放行 `image-and-deploy.yml`。
-- [ ] footer 加备案号;验证显示。
-- [ ] 首次公开发布。
+### Stage 1b —— 中国大陆首次上线
 
-**完成标准:** 大陆网络下不挂 VPN 直接访问 `https://<你的域名>`,footer 上有备案号。
+预计投入约两周工程时间。域名和备案工作并行推进，实际上线日期取决于审批进度。
+
+**实施顺序** · 每一步单独提交一个 PR
+
+- [x] **1. 规格。** 选定 Flexus L 和 SWR（Q1），暂缓部署生产 Postgres（Q2），在中英文规格中明确发布验收条件。
+- [ ] **2. 运行配置。** 支持配置监听地址和公网源地址，测试本地默认行为与生产环境 RSS 链接（§4.10）。
+- [ ] **3. 容器镜像。** 增加 Bazel OCI 目标，在没有 PostgreSQL 的环境中独立运行 Linux 镜像并通过冒烟测试。
+- [ ] **4. 基础设施。** 在 `image-and-deploy.yml`（§4.9）中添加镜像推送任务。验证 CI 可向 SWR 私有仓库推送镜像，主机可拉取镜像。在 `ops/deploy/` 下添加 Compose、Caddy 配置和部署脚本。在内网演练发布失败，确认回滚后由上一版镜像恢复服务，并核对摘要。
+- [ ] **5. 自动发布。** 增加部署任务和可配置的页脚备案号。验证 CI 失败、PR 和过时提交均无法触发部署。上线前检查全部通过后再启用公网发布。
+
+**开放公网访问前**
+
+- [ ] 确定域名（Q3），确认[域名实名认证信息](https://support.huaweicloud.com/prepare-icp/icp_02_0002.html)与个人备案负责人（Q7）一致。核对 [Flexus L 备案条件](https://support.huaweicloud.com/prepare-icp/icp_02_0003.html)，包括中国大陆区域和累计购买时长至少三个月（含续费）。
+- [ ] 确认 ICP 备案已获批。在首页底部中央展示获批的备案号并链接至[工信部备案管理系统](https://beian.miit.gov.cn/)。先在内网验证页面上的链接。本地开发默认留空。
+- [ ] 将已备案域名的 DNS 解析到实例，启用 Caddy 证书签发与 HTTP 到 HTTPS 的重定向。
+
+**上线验收**
+
+- [ ] 在中国大陆网络下无需 VPN 即可通过 HTTPS 访问，验证备案链接及首页 → 文章 → 标签的阅读流程。复测 §4.10 各项，记录部署的提交 SHA、镜像摘要和回滚演练结果。
+
+**上线后** · 自网站开通之日起 30 日内完成[公安联网备案](https://support.huaweicloud.com/icp_faq/zh-cn_topic_0115816373.html)。
 
 ### Stage 2 —— 硬化(约 3 周)
 - [ ] 管理员认证(axum-login + argon2)。
@@ -514,7 +528,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 |---|---|---|
 | ~~Q1~~ | ~~Stage 1b 托管方案~~ | **华为云 Flexus L + SWR 私有仓库**（§4.10）。开通前确认区域和服务可用性。 |
 | ~~Q2~~ | ~~Stage 1b 生产数据库~~ | **暂缓部署。** 已发布的文章只需读取，CI 继续验证 PostgreSQL 迁移。 |
-| Q3 | **域名**(.com / .cn / .top —— 必须可备案,**不能** .io/.dev) | TLD 缺省:**.top**;具体域名前缀仍需在备案前确定 |
+| Q3 | **公网域名** | 具体域名待定。符合条件时优先考虑 `.top`，备案前核实域名及注册商资格。 |
 | ~~Q4~~ | ~~许可证与可见性~~ | **已解决:Stage 0 起 MIT 公开**(对上游提 PR 姿态更顺) |
 | ~~Q5~~ | ~~评论后端~~ | **已解决:Giscus**(GitHub Discussions backed;代价见 §9) |
 | ~~Q6~~ | ~~搜索后端~~ | **已解决:tantivy** v1 |
@@ -537,7 +551,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 | `crate_universe` 在非 root module 的 digest drift | foundation 已经踩过;真撞了上 foundation 的 PR #3866 patch。 |
 | WSL2 磁盘 I/O 拖慢 Bazel | 仓库放 Linux fs(`~/`),不在 `/mnt/c/`。BuildBuddy + disk cache。 |
 | `aspect_rules_js` 接 Playwright 初次易掉链子 | 镜像 Aspect 官方 example。 |
-| **备案周期不可预期** | Stage 0 就启动,与写代码并行。审批延误时 Stage 1a 待命,Stage 1b 等批。个人备案通常 7–20 工作日。 |
+| **备案审批延期** | 审批期间继续内网测试，通过 §7 上线前检查后再开放公网访问。 |
 | **Giscus 在大陆加载不稳定** | Giscus 会在每篇文章底部加载指向 `giscus.app` + `github.com` 的 iframe。从大陆访问可能慢或被阻断。缓解:`loading="lazy"`、footer fallback 文案(“如果评论区加载不出来,大概率需要科学上网”)、Stage 2 CSP `connect-src` / `frame-src` allow-list 包含两个域名。为了省掉自建评论的学习成本,接受这种降级。 |
 | 云免费额度限额 | 预算告警;Stage 2 升配。 |
 | 微服务过早拆 | Stage 3 只在确实有学习收益时做。 |
@@ -708,7 +722,7 @@ Stage 0 留下的是有意很薄的 skeleton:
 
 | 延后项 | 何时再看 |
 |---|---|
-| 具体公网域名前缀和备案号 | Stage 1b 准备,与 Stage 1a 并行。 |
+| 具体域名与 ICP 备案号 | Stage 1b 开放公网访问前（§7）。 |
 | `rules_oci` 镜像 target 与 registry push | Stage 1b。 |
 | 管理员认证、session、编辑 UI | Stage 2。 |
 | Giscus 评论 | Stage 2。 |
@@ -740,4 +754,4 @@ commit 11  feat(tooling): add blog new and publish commands
 
 ---
 
-**下一步:** Stage 1a 从基线验证开始,然后先做内容/领域纵切,不要先碰部署。并行确定备案用的具体域名前缀,避免 Stage 1b 被命名卡住。
+**下一步** · 实施 Stage 1b 运行配置与 RSS 测试（§7 第 2 步），同时确认域名和备案条件。

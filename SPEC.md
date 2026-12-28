@@ -1,9 +1,12 @@
 # Rust Blog — Product Requirements & Technical Spec
 
-**Current status** · Stage 1a passes local reading tests. [Run and test locally](README.md) · [CI results](https://github.com/floation-cutie/rust-blog/actions/workflows/ci.yml)
+**Current status** · [Stage 1a merged](https://github.com/floation-cutie/rust-blog/pull/6) and [CI passed on `master`](https://github.com/floation-cutie/rust-blog/actions/runs/52147407285). Stage 1b is in planning (§7). [Run locally](README.md)
 **Owner:** floation-cutie (sole maintainer)
 **Working directory:** `/home/cutie/Agent-Helper/rust-blog`
 **Target audience:** programmers worldwide, especially Rust developers
+
+**v0.6 → v0.7**
+- Stage 1a is complete. Stage 1b specifies the first mainland release on Huawei Cloud, from the tested commit to deployment and rollback (§§4.9–4.10, §7).
 
 **v0.5 → v0.6 changes:**
 - Stage 0 marked **complete**: Bazel/Cargo workspace, Make targets, validation hooks, GitHub Actions, crate skeletons, and content/frontend/e2e/ops shells now exist.
@@ -292,7 +295,7 @@ Build on CI to leave memory for serving requests. Measure latency and bandwidth 
 - Admin auth: `axum-login` + `argon2` (TOTP later).
 - Secrets in 国内云 secret manager (or env vars set via cloud console). Never committed.
 - `cargo-deny` blocks GPL/AGPL transitive deps before going public.
-- 备案 obligations: ICP filing keeps the site lawful; **the homepage and footer must show the 备案号 once approved**.
+- Keep filing documents and personal screenshots outside Git. For mainland launch, follow [MIIT rules, articles 5 and 13](https://www.miit.gov.cn/gyhxxhb/jgsj/cyzcyfgs/bmgz/xxtxl/art/2024/art_84a0cfa0ebd049bbbe751dca9a008e56.html) and the §7 checklist.
 
 ### 4.13 Reading, tag navigation and search
 
@@ -395,7 +398,7 @@ rust-blog/
 │
 ├── ops/
 │   ├── README.md              # deploy notes (Stage 1b)
-│   ├── 备案/                  # ICP filing artifacts (screenshots, dates) for personal record
+│   ├── deploy/                # Compose, Caddy and rollback scripts (Stage 1b)
 │   └── grafana/               # dashboards + alerts (Stage 2)
 │
 ├── bazel/
@@ -428,11 +431,10 @@ The scaffold phase is complete. Stage 0 produced the working monorepo shell that
 - [x] GitHub Actions `ci.yml` with `check` + `build-test`, plus `nightly.yml` for security checks.
 - [x] Repo shells for `content/{drafts,posts,assets}`, `frontend/`, `e2e/`, `ops/`, and `specs/`.
 - [x] Supporting knowledge-base docs under `specs/`, including Stage 1a architecture and database selection notes.
-- [ ] Off-repo Stage 1b preparation remains external: choose the exact domain label and keep 备案/account setup moving in parallel. This does not block Stage 1a.
 
 **Maintenance rule:** after Stage 0, every Stage 1a slice must preserve `make check`, `bazel build //...`, and `bazel test //...` unless a slice explicitly introduces a red/green TDD step before fixing it.
 
-### Stage 1a — Localhost MVP (~2 weeks)
+### Stage 1a — Localhost MVP (complete)
 
 Stage 1a turns the scaffold into a usable local blog. The supporting architecture document is `specs/architecture/stage-1a-hexagonal-monolith.md`; the database boundary is explained in `specs/learning/database-selection.md`.
 
@@ -475,17 +477,29 @@ Implementation order:
 
 **Exit:** open `http://localhost:8080` in a browser, see the three seed posts, navigate by tag, read a post, fetch valid RSS, and get Prometheus-format `/metrics`. `make check`, `make build`, Playwright, Goose smoke, and GitHub Actions are green.
 
-### Stage 1b — 国内云 deploy with 备案 (~2 weeks active, gated by 备案 1–4 weeks elapsed)
-- [x] Select Huawei Cloud Flexus L and SWR (Q1). Defer production Postgres (Q2).
-- [ ] Domain choice + 备案 complete (started in Stage 0 — should be approved by now).
-- [ ] Add `rules_oci` to `MODULE.bazel`; create `//crates/web-server:image` + `image_push` targets.
-- [ ] Verify that CI can push to private SWR and the instance can pull the same image by digest.
-- [ ] Rehearse a private deployment with Compose and Caddy, including a failed release and verified rollback.
-- [ ] Gate `image-and-deploy.yml` on successful `master` push CI per §4.9.
-- [ ] Add 备案号 to footer template; verify display.
-- [ ] First public release.
+### Stage 1b — First mainland release
 
-**Exit:** the blog is reachable at `https://<your-domain>` from a 大陆 connection without VPN; 备案号 visible in footer.
+Allow about two weeks of engineering time. Start domain and filing work in parallel. The launch date depends on approval.
+
+**Implementation order** · One PR per step
+
+- [x] **1. Specification.** Select Flexus L and SWR (Q1), defer production Postgres (Q2) and define the release checks in both specs.
+- [ ] **2. Runtime.** Configure the bind address and public origin. Test local defaults and production RSS links (§4.10).
+- [ ] **3. Container.** Add the Bazel OCI targets and prove the Linux image passes the standalone smoke tests without PostgreSQL.
+- [ ] **4. Infrastructure.** Add the image publishing job in `image-and-deploy.yml` (§4.9). Verify CI push and host pull against private SWR. Add Compose, Caddy and deployment scripts under `ops/deploy/`. Rehearse a failed release on a private network and verify that the previous digest serves the blog again.
+- [ ] **5. Delivery.** Add the deployment job and configurable ICP footer. Verify that failed CI, PRs and stale commits cannot deploy. Keep public delivery disabled until the pre-launch checks pass.
+
+**Before public access**
+
+- [ ] Choose the domain (Q3) and match its [verified registrant](https://support.huaweicloud.com/prepare-icp/icp_02_0002.html) to the individual filing applicant (Q7). Confirm the [Flexus L filing requirements](https://support.huaweicloud.com/prepare-icp/icp_02_0003.html). The instance must be in mainland China with at least three months of purchased service, counting renewals.
+- [ ] Confirm ICP approval. Configure the approved number in the center of the homepage footer and link it to [MIIT](https://beian.miit.gov.cn/). Verify the rendered link privately. Leave the field empty in local development.
+- [ ] Configure DNS for the approved domain and point it to the instance. Enable Caddy certificate issuance and HTTP-to-HTTPS redirects.
+
+**Release acceptance**
+
+- [ ] From a mainland connection without a VPN, verify HTTPS, the ICP link and the home → article → tag reading path. Repeat §4.10 checks and record the deployed SHA, digest and rollback result.
+
+**After launch** · Complete the [public security filing](https://support.huaweicloud.com/icp_faq/zh-cn_topic_0115816373.html) within 30 days of opening the site.
 
 ### Stage 2 — Hardening (~3 weeks)
 - [ ] Admin auth (axum-login + argon2).
@@ -514,7 +528,7 @@ Implementation order:
 |---|---|---|
 | ~~Q1~~ | ~~Stage 1b hosting~~ | **Huawei Cloud Flexus L + private SWR** (§4.10). Confirm region and availability before provisioning. |
 | ~~Q2~~ | ~~Stage 1b production database~~ | **Deferred.** The published catalog is read-only. Keep PostgreSQL migration coverage in CI. |
-| Q3 | **Domain name** (.com / .cn / .top — must be 备案-eligible, **not** .io/.dev) | TLD default: **.top**; exact domain label still TBD before 备案 |
+| Q3 | **Public domain** | Exact name pending. Prefer `.top` if eligible. Verify the domain and registrar before filing. |
 | ~~Q4~~ | ~~License & visibility~~ | **Resolved: MIT public from Stage 0** (helps with upstream PR posture) |
 | ~~Q5~~ | ~~Comments backend~~ | **Resolved: Giscus** (GitHub Discussions-backed; trade-off documented in §9) |
 | ~~Q6~~ | ~~Search backend~~ | **Resolved: tantivy** v1 |
@@ -537,7 +551,7 @@ Resolved earlier (no longer questions):
 | `crate_universe` digest drift on non-root modules | foundation has hit this; if we trip on it, apply foundation's PR #3866 patch. |
 | WSL2 disk I/O slows Bazel | Repo on Linux fs (`~/`), not `/mnt/c/`. BuildBuddy + disk cache. |
 | Playwright via `aspect_rules_js` flaky at first | Mirror Aspect's reference example. |
-| **备案 周期不可预期** | Start in Stage 0, parallel to coding. If approval slips, Stage 1a can sit ready; Stage 1b waits. Personal 备案 typical: 7–20 工作日. |
+| **Filing delays** | Continue private testing while approval is pending. Open public access only after the pre-launch checks in §7 pass. |
 | **Giscus 在 大陆 加载不稳定** | Giscus loads an iframe to `giscus.app` + `github.com` at the bottom of each post. From 大陆 these can be slow or blocked. Mitigation: `loading="lazy"`, a footer fallback message ("如果评论区加载不出来,大概率需要科学上网"), and Stage 2 CSP `connect-src` / `frame-src` allow-listing both domains. Acceptable degradation for the learning savings of not building comments ourselves. |
 | Cloud free-tier limits | Budget alerts; Stage 2 can resize. |
 | Premature microservice split | Stage 3 only when it serves learning. |
@@ -708,7 +722,7 @@ This is a good baseline: the dependency graph is already shaped correctly, but a
 
 | Deferred item | Revisit in |
 |---|---|
-| Exact public domain label and 备案 number | Stage 1b preparation, in parallel with Stage 1a. |
+| Exact domain and ICP number | Stage 1b, before public access (§7). |
 | `rules_oci` image targets and registry push | Stage 1b. |
 | Admin auth, sessions, and editing UI | Stage 2. |
 | Giscus comments | Stage 2. |
@@ -740,4 +754,4 @@ From commit 1 onward, each commit should include its own focused tests or verifi
 
 ---
 
-**Next:** start Stage 1a with baseline verification, then build the content/domain vertical slice before touching deployment. In parallel, pick the exact domain label for 备案 so Stage 1b does not wait on naming.
+**Next** · Implement Stage 1b runtime configuration and RSS tests (§7, step 2). In parallel, confirm the domain and filing prerequisites.
