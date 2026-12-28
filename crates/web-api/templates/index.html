@@ -7,6 +7,7 @@
     <li class="post-row">
       <article>
         <h2><a href="/posts/{{ post.slug() }}">{{ post.title() }}</a></h2>
+        {% let show_author = false %}
         {% include "meta.html" %}
         <p>{{ post.summary() }}</p>
         <a class="more" href="/posts/{{ post.slug() }}">Read more…<span class="sr-only"> {{ post.title() }}</span></a>

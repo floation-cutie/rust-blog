@@ -15,6 +15,8 @@ use rust_blog_domain::Post;
 use time::format_description::well_known::Rfc2822;
 use tower_http::trace::TraceLayer;
 
+const SITE_TITLE: &str = "Wesley's Blog";
+
 #[derive(Clone)]
 struct Site {
     app: BlogApplication,

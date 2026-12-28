@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>{% block title %}Wesley’s Notes{% endblock %}</title>
-  <link rel="alternate" type="application/rss+xml" title="Wesley’s Notes" href="/rss.xml">
+  <title>{% block title_prefix %}{% endblock %}{{ crate::SITE_TITLE }}</title>
+  <link rel="alternate" type="application/rss+xml" title="{{ crate::SITE_TITLE }}" href="/rss.xml">
   <script>
     try {
       if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark";
@@ -23,7 +23,7 @@
         <path fill="#352633" d="M4 7h2v2H4zm8 0h2v2h-2zm-4 3h2v1H8zm-1 1h1v1H7zm3 0h1v1h-1z"/>
         <path fill="#dc6346" d="M7 4h1v2H7zm3 0h1v2h-1zM0 10h3v1H0zm15 0h3v1h-3z"/>
       </svg>
-      Wesley’s Notes
+      {{ crate::SITE_TITLE }}
     </a>
     <nav class="flex items-center" aria-label="Main">
       <a href="/" {% block home_active %}{% endblock %}>Posts</a>
@@ -37,7 +37,7 @@
   </header>
   <main id="main" class="shell">{% block body %}{% endblock %}</main>
   <footer class="shell flex flex-wrap items-center">
-    <span>© Wesley</span>
+    <span class="credit">© Wesley · <span lang="zh-CN">Rust编程手记</span></span>
     <a href="/rss.xml" aria-label="RSS feed">RSS</a>
     <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
   </footer>
