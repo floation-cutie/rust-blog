@@ -211,6 +211,8 @@ test("every reading route reflows and preserves readable type", async ({ page })
     const response = await page.goto(path);
     expect(response.status(), path).toBe(path === "/missing" ? 404 : 200);
     await expect(page).toHaveTitle(path === "/" ? "Wesley's Blog" : / · Wesley's Blog$/);
+    await expect(page.locator('footer [lang="zh-CN"]')).toHaveText("Rust编程手记");
+    await expect(page.locator("header, main").filter({ hasText: "Rust编程手记" })).toHaveCount(0);
     for (const width of [320, 390, 768, 1024, 1440, 1840]) {
       await page.setViewportSize({ width, height: 900 });
       const label = `${path} at ${width}px`;
