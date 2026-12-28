@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { spawn } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { once } = require("node:events");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -51,6 +51,34 @@ test("only the private tab reloads a selected draft and survives invalid edits",
       child.kill();
       await exited;
     }
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("only manual promotion makes an independent post in the checkout", () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "blog-write-"));
+  try {
+    const root = path.join(home, "checkout");
+    const posts = path.join(root, "content/posts");
+    fs.mkdirSync(posts, { recursive: true });
+    const draft = path.join(home, ".local/share/rust-blog/drafts/example.md");
+    const post = path.join(posts, "example.md");
+    const run = action => spawnSync(path.resolve("crates/tooling/blog/bin"), [action], {
+      cwd: root, env: { ...process.env, HOME: home, SLUG: "example" },
+    }).status;
+    expect(run("new")).toBe(0);
+    expect(run("publish")).not.toBe(0);
+    expect(fs.readdirSync(posts)).toEqual([]);
+    fs.writeFileSync(draft, fs.readFileSync(draft, "utf8")
+      .replace("Untitled draft", "Reviewed")
+      .replace("Write a summary before publishing.", "Ready to read.")
+      .replace("Write your post here.", "Published version"));
+    expect(run("publish")).toBe(0);
+    expect(fs.readFileSync(draft, "utf8")).toContain("Published version");
+    fs.writeFileSync(draft, "A later private edit");
+    expect(fs.readFileSync(post, "utf8")).toContain("Published version");
+    expect(fs.readdirSync(posts)).toEqual(["example.md"]);
+  } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
 });

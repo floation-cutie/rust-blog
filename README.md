@@ -94,8 +94,21 @@ use the same renderer and templates as published posts. The selected draft
 never appears on the homepage, tag pages, normal article URLs or RSS.
 Neither command needs Docker, registry credentials or a cloud connection.
 
-Move a finished Markdown file to
-`content/posts/` with a YAML header like this one.
+Start an article with a lowercase, hyphenated slug. For example, run
+`make new SLUG=rust-build-notes` to create a private template. Replace its
+title, summary and body. Review it with `make preview SLUG=rust-build-notes`.
+
+When ready, run `make publish SLUG=rust-build-notes`. This **local** step
+writes a validated copy to `content/posts/rust-build-notes.md` with today's
+local date. It preserves the draft, rejects duplicate slugs and never
+overwrites an existing post. The draft and checkout must be on the same
+filesystem for atomic publication. Further edits to the draft stay private.
+
+Review the new file before you stage, commit or push it. A push makes the
+article visible on public GitHub. Only the usual reviewed merge and release
+deliver it to the blog. Never put private notes in the published copy.
+
+Here is an example of a finished post.
 
 ```markdown
 ---

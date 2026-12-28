@@ -166,7 +166,7 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 - frontmatter:`title`、`slug`、`date`、`tags`、`summary`(不再需要 `draft` 字段,目录决定状态)。
 - 构建期 Rust 二进制 `crates/content-build` 解析 + 渲染(comrak + syntect),产出索引(`content.index.bin`,bincode)+ 每篇 HTML 片段。Bazel `run_binary` 包一层确保缓存精确。
 - `web-server` 启动时一次性加载正式文章索引。独立的 `crates/tooling/blog` 本机预览程序用 `notify` 监听变更并复用渲染器。只有显式执行 `make preview SLUG=...` 才读取指定的一篇草稿。草稿使用随机的本地地址，不进入文章目录或订阅源。
-- `crates/tooling/blog` CLI(Stage 1a 末尾或 Stage 2 加,不阻塞 MVP)提供 `blog new <title>`(在仓库外写入私人模板)与 `blog publish <slug>`(草稿移到 posts,自动填日期)。借 YaeBlog 的 `dotnet run -- new/publish` 思路,用 `clap` 实现。
+- 本地 Rust 工具通过 `make new SLUG=...` 创建私人草稿。手动执行 `make publish SLUG=...` 后，工具校验内容、写入本地日期，再将独立副本放入 `content/posts/`。原稿保留，不覆盖已有文章，也不触发 Git 或部署。
 
 ### 4.5 数据库与存储
 - **Postgres 17** 保留在开发和 CI 环境中做迁移测试。Stage 1b 从内存读取编译好的文章，待功能需要持久化写入时再评估生产数据库（Q2）。
@@ -477,7 +477,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
    - [x] 用 Playwright 覆盖首页 → 文章 → 标签 → 同主题文章、标签目录和 RSS。在移动端禁用 JavaScript 后复测阅读路径（§4.13）。
    - [x] 增加 Goose 30s localhost 冒烟。
    - [x] 本地命令稳定后,在 `ci.yml` 增加 `e2e` 与 `loadtest-smoke` jobs。
-   - `crates/tooling/blog` 保持可选。只有当手工写种子文章/发布草稿在 Stage 1a 中形成真实摩擦时,再做 `blog new` / `blog publish`。
+   - [x] 本机创建、预览并手动发布单篇草稿，保留独立的 Git 审核步骤。
 
 **完成标准:** 浏览器打开 `http://localhost:8080`,看到三篇种子文章,能按 tag 导航,能阅读文章,能获取合法 RSS,`/metrics` 返回 Prometheus 格式。`make check`、`make build`、Playwright、Goose smoke 和 GitHub Actions 全绿。
 
@@ -734,7 +734,7 @@ Stage 0 留下的是有意很薄的 skeleton:
 | Giscus 评论 | Stage 2。 |
 | Tantivy 索引、模糊匹配与搜索界面 | Stage 2（§4.13）。 |
 | tonic/prost 抽 `search` 服务 | Stage 3。 |
-| `blog new` / `blog publish` CLI | 只有手工内容流程在 Stage 1a 尾部变痛时做;否则 Stage 2。 |
+| 本地写作工具 | 已实现，与生产部署分离（§4.4）。 |
 
 ### 14.6 推荐 commit 顺序
 
