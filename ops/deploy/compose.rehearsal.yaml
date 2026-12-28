@@ -1,0 +1,9 @@
+# Layer on top of the production routing and RSS settings for isolated tests.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1::80"
+      - "127.0.0.1::443"
+    volumes:
+      - ./Caddyfile.production:/etc/caddy/production:ro
+      - ./Caddyfile.rehearsal:/etc/caddy/Caddyfile:ro

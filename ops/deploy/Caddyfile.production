@@ -1,0 +1,4 @@
+wesleywang.top {
+	respond /metrics 404
+	reverse_proxy blog:8080
+}
