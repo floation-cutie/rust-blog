@@ -1,4 +1,4 @@
-load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load")
+load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load", "oci_push")
 load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_library", "rust_test")
 load("@tar.bzl", "mutate", "tar")
 
@@ -84,5 +84,12 @@ oci_load(
     name = "image_archive",
     image = ":image",
     repo_tags = ["rust-blog:local"],
+    tags = ["manual"],
+)
+
+# The publishing workflow supplies the private repository and commit tag.
+oci_push(
+    name = "image_push",
+    image = ":image",
     tags = ["manual"],
 )
