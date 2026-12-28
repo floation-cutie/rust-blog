@@ -498,6 +498,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 - [x] 注册域名 `wesleywang.top`（Q3）。
 - [ ] 确认[域名实名认证信息](https://support.huaweicloud.com/prepare-icp/icp_02_0002.html)与个人备案负责人（Q7）一致。核对 [Flexus L 备案条件](https://support.huaweicloud.com/prepare-icp/icp_02_0003.html)，包括中国大陆区域和累计购买时长至少三个月（含续费）。
 - [ ] 确认 ICP 备案已获批。在首页底部中央展示获批的备案号并链接至[工信部备案管理系统](https://beian.miit.gov.cn/)。先在内网验证页面上的链接。本地开发默认留空。
+- [x] 使用本地 CA 和测试备案号在回环地址演练正式域名路由及 RSS 源地址（`make deploy-test`）。公网证书签发和外网可达性另行验收。
 - [ ] 将已备案域名的 DNS 解析到实例，启用 Caddy 证书签发与 HTTP 到 HTTPS 的重定向。
 
 **上线验收**

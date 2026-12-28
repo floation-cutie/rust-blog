@@ -498,6 +498,7 @@ Allow about two weeks of engineering time. Start domain and filing work in paral
 - [x] Register `wesleywang.top` (Q3).
 - [ ] Match its [verified registrant](https://support.huaweicloud.com/prepare-icp/icp_02_0002.html) to the individual filing applicant (Q7). Confirm the [Flexus L filing requirements](https://support.huaweicloud.com/prepare-icp/icp_02_0003.html). The instance must be in mainland China with at least three months of purchased service, counting renewals.
 - [ ] Confirm ICP approval. Configure the approved number in the center of the homepage footer and link it to [MIIT](https://beian.miit.gov.cn/). Verify the rendered link privately. Leave the field empty in local development.
+- [x] Rehearse the production route and RSS origin on loopback using a local CA and synthetic filing (`make deploy-test`). This does not verify public issuance or reachability.
 - [ ] Configure DNS for the approved domain and point it to the instance. Enable Caddy certificate issuance and HTTP-to-HTTPS redirects.
 
 **Release acceptance**
