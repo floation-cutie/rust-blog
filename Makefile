@@ -75,7 +75,7 @@ image:
 
 image-test: image
 	docker load --input bazel-bin/crates/web-server/image_archive/tarball.tar
-	python3 ops/test_image.py
+	python3 -B -m ops.test_image
 
 deploy:
 	@echo "Stage 1b target: add ops deploy scripts before running make deploy."
