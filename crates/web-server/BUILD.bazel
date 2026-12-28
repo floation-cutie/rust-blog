@@ -18,6 +18,7 @@ rust_library(
         "@blog_crates//:serde",
         "@blog_crates//:tokio",
         "@blog_crates//:tracing",
+        "@blog_crates//:url",
     ],
 )
 

@@ -13,12 +13,14 @@ use rust_blog_domain::{CONTENT_INDEX_FILE, Post, PostMetadata};
 use rust_blog_ports::PostRepository;
 use serde::Deserialize;
 use tokio::net::TcpListener;
+use url::Url;
 
 #[derive(Deserialize)]
 #[serde(default)]
 struct Config {
     bind_addr: IpAddr,
     port: u16,
+    public_origin: Option<String>,
     content_dir: PathBuf,
     css: PathBuf,
 }
@@ -28,6 +30,7 @@ impl Default for Config {
         Self {
             bind_addr: Ipv4Addr::LOCALHOST.into(),
             port: 8080,
+            public_origin: None,
             content_dir: "content/published_posts".into(),
             css: "frontend/blog.css".into(),
         }
@@ -37,6 +40,25 @@ impl Default for Config {
 impl Config {
     fn socket_addr(&self) -> SocketAddr {
         SocketAddr::new(self.bind_addr, self.port)
+    }
+
+    fn rss_origin(&self, listen_addr: SocketAddr) -> Result<String> {
+        let Some(value) = self.public_origin.as_deref() else {
+            return Ok(format!("http://{listen_addr}"));
+        };
+
+        // Reject non-origin input before URL parsing can normalize it away.
+        let base = value.strip_suffix('/').unwrap_or(value);
+        let authority =
+            base.strip_prefix("https://").context("BLOG_PUBLIC_ORIGIN requires HTTPS")?;
+        ensure!(
+            !authority.contains(['/', '\\', '@', '?', '#'])
+                && !authority.contains(char::is_whitespace)
+                && !authority.ends_with(':'),
+            "BLOG_PUBLIC_ORIGIN must be an HTTPS origin with only a host and optional port"
+        );
+        let url = Url::parse(base).context("invalid BLOG_PUBLIC_ORIGIN")?;
+        Ok(url.origin().ascii_serialization())
     }
 }
 
@@ -84,7 +106,7 @@ pub async fn start(bind_override: Option<SocketAddr>) -> Result<(TcpListener, Ro
     let css = fs::read(&config.css).with_context(|| config.css.display().to_string())?;
     let listener = TcpListener::bind(bind_override.unwrap_or(config.socket_addr())).await?;
     let listen_addr = listener.local_addr()?;
-    let origin = format!("http://{listen_addr}");
+    let origin = config.rss_origin(listen_addr)?;
     let app = rust_blog_web_api::router(BlogApplication::new(catalog), origin.clone(), css.into())?;
     tracing::info!(%listen_addr, %origin, "blog ready");
     Ok((listener, app))
@@ -123,6 +145,34 @@ mod tests {
         let configured: Config = config.clone().extract().unwrap();
         assert_eq!(configured.socket_addr(), SocketAddr::from(([0, 0, 0, 0], 0)));
         assert!(config.merge(("bind_addr", "127.0.0.1:80")).extract::<Config>().is_err());
+    }
+
+    #[test]
+    fn rss_uses_the_bound_port_unless_a_public_origin_is_set() {
+        let bound = SocketAddr::from(([127, 0, 0, 1], 43210));
+        let mut config = Config { port: 0, ..Config::default() };
+        assert_eq!(config.rss_origin(bound).unwrap(), "http://127.0.0.1:43210");
+        config.public_origin = Some("https://Notes.Example.org:8443/".into());
+        assert_eq!(config.rss_origin(bound).unwrap(), "https://notes.example.org:8443");
+    }
+
+    #[test]
+    fn invalid_public_origins_fail_instead_of_falling_back_to_localhost() {
+        for value in [
+            "",
+            "example.org",
+            "http://example.org",
+            "https://",
+            "https:///example.org",
+            "https://user:password@example.org",
+            "https://example.org:99999",
+            "https://example.org/posts/..",
+            "https://example.org?x=1",
+            "https://example.org#part",
+        ] {
+            let config = Config { public_origin: Some(value.into()), ..Config::default() };
+            assert!(config.rss_origin(config.socket_addr()).is_err(), "{value}");
+        }
     }
 
     fn encoded(slug: &str) -> Vec<u8> {
