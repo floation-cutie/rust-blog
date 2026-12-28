@@ -1,6 +1,6 @@
 # Rust Blog —— 产品需求与技术规格说明书
 
-**当前进度** · Stage 1b 第 4 步已在 Flexus L 验证。第 5 步仍需用一次新的 master 提交验证自动更新。[内网发布指南](ops/deploy/README.md) · [本地运行](README.md)
+**当前进度** · Stage 1b 内网自动发布已在 Flexus L 验证。完成 §7 上线前检查前，保持公网访问关闭。[内网发布指南](ops/deploy/README.md) · [本地运行](README.md)
 **负责人:** floation-cutie(唯一维护者)
 **工作目录:** `/home/cutie/Agent-Helper/rust-blog`
 **目标读者:** 全球程序员，尤其是 Rust 开发者
@@ -269,7 +269,7 @@ Stage 0 起还有 `nightly.yml`:
 
 **Stage 1a:** 不部署。`bazel run //crates/web-server:bin`,浏览器 `http://localhost:8080`。
 
-**Stage 1b** 计划使用华为云中国大陆区域的 Flexus L 实例和容器镜像服务（SWR）私有仓库。目标套餐为 2 核、2 GB 内存、40 GB 磁盘、2 Mbps 带宽、每月 100 GB 流量。购买前确认区域、配额和备案资格。
+**Stage 1b** 使用华为云北京四的 Flexus L 实例和容器镜像服务（SWR）私有仓库。实例配置为 2 核、2 GB 内存、40 GB 磁盘、2 Mbps 带宽、每月 100 GB 流量。
 
 | 阶段 | 形态 |
 |---|---|
@@ -284,7 +284,7 @@ Stage 0 起还有 `nightly.yml`:
 
 - `BLOG_BIND_ADDR` 和 `BLOG_PORT` 默认分别为 `127.0.0.1` 和 `8080`。在 Compose 私有网络中监听 `0.0.0.0:8080`，同时配置公网源地址。Caddy 负责 HTTPS，阻止公网访问 `/metrics`。
 - 生产环境将 `BLOG_PUBLIC_ORIGIN` 设为 `https://<domain>`。验证 RSS 频道链接、订阅源自身链接、文章链接和 GUID 均使用该源地址。本地测试继续回退到实际监听地址和临时端口。
-- 备案获批前将 `BLOG_ICP_NUMBER` 留空。配置后验证首页页脚居中的备案号链接指向工信部。自动部署从主机的 `~/.config/rust-blog/icp-number` 读取备案号。
+- 备案获批前将 `BLOG_ICP_NUMBER` 留空。配置后验证首页页脚居中的备案号链接指向工信部。SSH 部署从 `~/.config/rust-blog/icp-number` 读取备案号，定时任务目前沿用上一次验证成功的备案号。上线前需统一配置来源。
 - 独立运行镜像，检查 `/healthz`、`/`、一篇已发布文章、`/static/blog.css`、`/rss.xml` 和内部指标。启动 Caddy 后通过 HTTPS 复测阅读流程，确认代理阻止访问 `/metrics`。
 
 ### 4.11 可观测性
@@ -491,11 +491,12 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 - [x] **2. 运行配置。** 支持配置监听地址和公网源地址，测试本地默认行为与生产环境 RSS 链接（§4.10）。
 - [x] **3. 容器镜像。** 增加 Bazel OCI 目标，在没有 PostgreSQL 的环境中独立运行 Linux 镜像并通过冒烟测试。
 - [x] **4. 基础设施。** 已验证 `e8f89ab` 的 [CI 推送](https://github.com/floation-cutie/rust-blog/actions/runs/52280170522)、Flexus L 从 SWR 私有仓库按摘要拉取镜像和回环 HTTPS 访问。`make deploy-test` 通过 HTTPS 验证首次发布失败后服务下线，以及替换失败后恢复上一版摘要。
-- [ ] **5. 自动发布。** 已实现内网部署任务和可配置的页脚备案号。本地测试已验证 CI 失败、PR 和过时提交均无法触发部署。完成第 4 步后，在内网主机上验证一次自动部署。上线前检查全部通过后再启用公网发布。
+- [x] **5. 内网自动发布。** Flexus L 的定时任务每五分钟检查一次镜像发布结果（§4.9）。主机已自动部署[测试文章](https://github.com/floation-cutie/rust-blog/actions/runs/52329985419) `2f1e76e` 和[撤回文章的版本](https://github.com/floation-cutie/rust-blog/actions/runs/52334010892) `dcda184`。撤回前后均通过回环 HTTPS 核对了首页、文章、标签和 RSS。撤回后，测试文章和专用标签均返回 404。两次均为成功发布，故障恢复由第 4 步验证。
 
 **开放公网访问前**
 
-- [ ] 确定域名（Q3），确认[域名实名认证信息](https://support.huaweicloud.com/prepare-icp/icp_02_0002.html)与个人备案负责人（Q7）一致。核对 [Flexus L 备案条件](https://support.huaweicloud.com/prepare-icp/icp_02_0003.html)，包括中国大陆区域和累计购买时长至少三个月（含续费）。
+- [x] 注册域名 `wesleywang.top`（Q3）。
+- [ ] 确认[域名实名认证信息](https://support.huaweicloud.com/prepare-icp/icp_02_0002.html)与个人备案负责人（Q7）一致。核对 [Flexus L 备案条件](https://support.huaweicloud.com/prepare-icp/icp_02_0003.html)，包括中国大陆区域和累计购买时长至少三个月（含续费）。
 - [ ] 确认 ICP 备案已获批。在首页底部中央展示获批的备案号并链接至[工信部备案管理系统](https://beian.miit.gov.cn/)。先在内网验证页面上的链接。本地开发默认留空。
 - [ ] 将已备案域名的 DNS 解析到实例，启用 Caddy 证书签发与 HTTP 到 HTTPS 的重定向。
 
@@ -530,9 +531,9 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 
 | ID | 问题 | 缺省 |
 |---|---|---|
-| ~~Q1~~ | ~~Stage 1b 托管方案~~ | **华为云 Flexus L + SWR 私有仓库**（§4.10）。开通前确认区域和服务可用性。 |
+| ~~Q1~~ | ~~Stage 1b 托管方案~~ | **华为云 Flexus L + SWR 私有仓库**（§4.10）。已在北京四开通。 |
 | ~~Q2~~ | ~~Stage 1b 生产数据库~~ | **暂缓部署。** 已发布的文章只需读取，CI 继续验证 PostgreSQL 迁移。 |
-| Q3 | **公网域名** | 具体域名待定。符合条件时优先考虑 `.top`，备案前核实域名及注册商资格。 |
+| ~~Q3~~ | **公网域名** | 已在阿里云注册 `wesleywang.top`。ICP 审批和启用 DNS 解析单独验收（§7）。 |
 | ~~Q4~~ | ~~许可证与可见性~~ | **已解决:Stage 0 起 MIT 公开**(对上游提 PR 姿态更顺) |
 | ~~Q5~~ | ~~评论后端~~ | **已解决:Giscus**(GitHub Discussions backed;代价见 §9) |
 | ~~Q6~~ | ~~搜索后端~~ | **已解决:tantivy** v1 |
@@ -758,4 +759,4 @@ commit 11  feat(tooling): add blog new and publish commands
 
 ---
 
-**下一步** · 等 master 有新的镜像发布后，在 Flexus L 验证自动部署（§7 第 5 步）。上线前检查通过前保持公网访问关闭。
+**下一步** · 在内网验证备案链接和正式域名配置。通过 §7 的上线前检查前，保持公网访问关闭。
