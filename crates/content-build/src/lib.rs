@@ -74,7 +74,11 @@ fn contents(root: Node<'_>) -> Result<String> {
     ))
 }
 
-pub fn build(output: &Path, sources: Vec<PathBuf>) -> Result<()> {
+/// Feed the same validated, ordered HTML to the release writer or an in-memory preview.
+pub fn render(
+    sources: Vec<PathBuf>,
+    mut emit: impl FnMut(PostMetadata, String) -> Result<()>,
+) -> Result<()> {
     let posts = collect(sources)?;
     let mut options = Options::default();
     options.extension.header_id_prefix = Some(SECTION_PREFIX.into());
@@ -88,8 +92,6 @@ pub fn build(output: &Path, sources: Vec<PathBuf>) -> Result<()> {
     let mut plugins = Plugins::default();
     plugins.render.codefence_syntax_highlighter = Some(&highlighter);
 
-    fs::create_dir_all(output)?;
-    let mut index = Vec::with_capacity(posts.len());
     for (meta, markdown) in posts {
         let arena = Arena::new();
         let root = parse_document(&arena, &markdown, &options);
@@ -97,9 +99,19 @@ pub fn build(output: &Path, sources: Vec<PathBuf>) -> Result<()> {
         format_html_with_plugins(root, &options, &mut body, &plugins)?;
         ensure!(!body.trim().is_empty(), "empty rendered post '{}'", meta.slug);
         let html = format!(r#"{}<div class="prose">{body}</div>"#, contents(root)?);
+        emit(meta, html)?;
+    }
+    Ok(())
+}
+
+pub fn build(output: &Path, sources: Vec<PathBuf>) -> Result<()> {
+    fs::create_dir_all(output)?;
+    let mut index = Vec::with_capacity(sources.len());
+    render(sources, |meta, html| {
         fs::write(output.join(format!("{}.html", meta.slug)), html)?;
         index.push(meta);
-    }
+        Ok(())
+    })?;
     let encoded = bincode_next::serde::encode_to_vec(index, bincode_next::config::standard())?;
     fs::write(output.join(CONTENT_INDEX_FILE), encoded)?;
     Ok(())
@@ -171,6 +183,13 @@ mod tests {
         assert!(html.starts_with(r#"<div class="prose">"#));
         assert!(html.contains(r#"<span class="syn-"#));
         assert!(!html.contains("style=") && !html.contains("<script>"));
+        let mut preview = Vec::new();
+        render(reverse.clone(), |meta, body| {
+            preview.push((meta.slug, body));
+            Ok(())
+        })?;
+        assert_eq!(preview[0], ("second".into(), fs::read_to_string(dir.join("second.html"))?));
+        assert_eq!(preview[1], ("first".into(), html.clone()));
         let index = fs::read(dir.join(CONTENT_INDEX_FILE))?;
         build(&dir, reverse)?;
         assert_eq!(index, fs::read(dir.join(CONTENT_INDEX_FILE))?);
