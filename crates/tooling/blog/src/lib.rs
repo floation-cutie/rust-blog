@@ -1,4 +1,5 @@
 //! Local authoring only. This binary is never linked into web-server.
+mod author;
 mod watch;
 
 use std::{
@@ -54,7 +55,7 @@ fn sources(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(posts)
 }
 
-fn private_file(slug: &str) -> Result<PathBuf> {
+fn private_file(slug: &str, create: bool) -> Result<PathBuf> {
     ensure!(
         slug.split('-').all(|part| !part.is_empty()
             && part.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())),
@@ -63,8 +64,12 @@ fn private_file(slug: &str) -> Result<PathBuf> {
     let home = PathBuf::from(env::var_os("HOME").context("missing HOME")?);
     let dir = home.join(".local/share/rust-blog/drafts");
     ensure!(dir.is_absolute() && !dir.is_symlink(), "expected a private directory");
+    if create {
+        use std::os::unix::fs::DirBuilderExt;
+        fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir)?;
+    }
     let dir = dir.canonicalize().context("create ~/.local/share/rust-blog/drafts first")?;
-    ensure!(!dir.starts_with(env::current_dir()?), "keep drafts outside the checkout");
+    ensure!(!dir.ancestors().any(|p| p.join(".git").exists()), "keep drafts outside Git");
     Ok(dir.join(format!("{slug}.md")))
 }
 
@@ -148,7 +153,8 @@ async fn dispatch(app: Router, version: String, host: &str, request: Request) ->
 pub async fn run() -> Result<()> {
     let draft = match env::args().nth(1).as_deref() {
         Some("dev") => None,
-        Some("preview") => Some(private_file(&env::var("SLUG").context("set SLUG")?)?),
+        Some("new") => return author::new(&env::var("SLUG").context("set SLUG")?),
+        Some("preview") => Some(private_file(&env::var("SLUG").context("set SLUG")?, false)?),
         _ => anyhow::bail!("use make dev or make preview SLUG=..."),
     };
     let port = match env::var("RUST_BLOG_PREVIEW_PORT") {
