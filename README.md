@@ -68,6 +68,9 @@ no mounts or database.
 Run `make deploy-test` to exercise a private registry, Caddy HTTPS and
 automatic rollback on loopback. See the [private release guide](ops/deploy/README.md)
 for the separate switches for SWR publishing and private host deployment.
+For local tooling changes, include `[skip swr]` in the final merge commit
+message. All CI jobs still run. Publication skips this revision and the host
+keeps its current image until the next successful unmarked release.
 
 ## Write an article
 
