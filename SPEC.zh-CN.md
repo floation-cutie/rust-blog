@@ -45,7 +45,7 @@
 - **G4.** 现代 E2E(Playwright)+ 压测(Goose)是 CI 一等公民。
 - **G5.** 面向微服务:先单体;边界清晰,后续抽取是机械重构。
 - **G6.** 第一天就有可观测性。
-- **G7.** 部署到**国内云**,TLS + 轻 CDN(Cloudflare 或腾讯 EdgeOne 免费档)+ 备案过的自定义域名。
+- **G7.** 在中国大陆使用已完成 ICP 备案的自定义域名，通过 HTTPS 提供博客服务。Stage 3 再评估 CDN（§4.10）。
 - **G8.** 本地 pre-commit + pre-push 闸门,与 CI 同形。
 - **G9.** Stage 0 起就有完整 GitHub Actions CI(校验,即使还没有部署目标)。
 
@@ -165,7 +165,7 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 - `crates/tooling/blog` CLI(Stage 1a 末尾或 Stage 2 加,不阻塞 MVP)提供 `blog new <title>`(在 `content/drafts/<slug>.md` 写模板)与 `blog publish <slug>`(草稿移到 posts,自动填日期)。借 YaeBlog 的 `dotnet run -- new/publish` 思路,用 `clap` 实现。
 
 ### 4.5 数据库与存储
-- **Postgres 17** 生产(形态待定,见 Q2)。
+- **Postgres 17** 保留在开发和 CI 环境中做迁移测试。Stage 1b 从内存读取编译好的文章，待功能需要持久化写入时再评估生产数据库（Q2）。
 - **SQLite** 仅 dev/CI 冒烟(feature gate)。
 - **Redis** 后续(计数/令牌桶)。
 - **对象存储** 后续(图片资源,腾讯云 COS 或阿里云 OSS)。
@@ -260,16 +260,16 @@ Stage 0 起还有 `nightly.yml`:
 
 **Stage 1a:** 不部署。`bazel run //crates/web-server:bin`,浏览器 `http://localhost:8080`。
 
-**Stage 1b:** 国内云轻量 + 容器镜像仓库 + 备案过的 .com/.cn/.top 域名。见 Q1、Q2、Q3。
+**Stage 1b** 计划使用华为云中国大陆区域的 Flexus L 实例和容器镜像服务（SWR）私有仓库。目标套餐为 2 核、2 GB 内存、40 GB 磁盘、2 Mbps 带宽、每月 100 GB 流量。购买前确认区域、配额和备案资格。
 
 | 阶段 | 形态 |
 |---|---|
-| Stage 1b | **腾讯云轻量** + **CCR** 镜像仓库 + **域名备案**(`.top` / `.com` / `.cn`) |
-| Stage 2(可选) | 同厂商升配,Postgres 迁到托管 RDS |
+| Stage 1b | 用 Docker Compose 在同一台主机上运行 Caddy 和预构建的 Rust 应用。只有 Caddy 对外开放 Web 端口（80 和 443）。 |
+| Stage 2 | 会话或审计日志等功能需要持久化时，根据内存和备份需求比较同机 Postgres 与托管 RDS。 |
 | Stage 3+ | 前面套 **腾讯 EdgeOne** 或 **阿里云 DCDN** 做 CDN + WAF |
 | 海内外回退 | Stage 4 若有国际读者,自己再发一份套 Cloudflare 的副本 |
 
-YaeBlog(`github.com/jackfiled/YaeBlog`,rrricardo.top)就是这种部署形态的活样本 —— 腾讯云 CCR + 备案过的 .top 域名,大陆访问正常。
+在 CI 中构建，为线上请求留出内存。在实例上实测延迟和带宽，监控月流量，限制日志和镜像占用的磁盘空间。保留当前镜像和上一版可用镜像，便于回滚。
 
 ### 4.11 可观测性
 - 日志:`tracing-subscriber` JSON → stdout → 云日志采集。
@@ -323,7 +323,7 @@ HTTP ──► web-api (axum)  ──► application ──► domain (纯)
 边界守护:clippy `disallowed_modules` + `make check` 时一个简短 grep 检查 `Cargo.toml`。
 
 ### 5.2 微服务抽取(Stage 3,只在确有学习收益时做)
-- v1 单体:`web-server` 链接 `web-api + application + adapters/postgres`。
+- v1 单体由 `web-server` 将 `web-api` 和 `application` 接到内存中的文章目录。需要持久化写入时再接入 `adapters/postgres`。
 - v2:后台任务 → `worker` binary。
 - v3:抽一个服务(很可能是 **`search`** —— `comments` 已交给 Giscus)为 `tonic` gRPC binary;单体通过新 `adapters/grpc-search` crate 调用。proto 放服务自己的 crate 下(例如 `crates/search-service/proto/`),**不**放顶层 `idl/`。
 
@@ -468,10 +468,10 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 **完成标准:** 浏览器打开 `http://localhost:8080`,看到三篇种子文章,能按 tag 导航,能阅读文章,能获取合法 RSS,`/metrics` 返回 Prometheus 格式。`make check`、`make build`、Playwright、Goose smoke 和 GitHub Actions 全绿。
 
 ### Stage 1b —— 国内云部署 + 备案(主动工作约 2 周,被备案的 1–4 周等待 gate)
-- [ ] 决定 Q1(云厂商)和 Q2(Postgres 形态)。
+- [x] 选定华为云 Flexus L 和 SWR（Q1）。暂缓部署生产 Postgres（Q2）。
 - [ ] 域名选定 + 备案完成(Stage 0 就启动 —— 这时应该已批)。
 - [ ] `MODULE.bazel` 加 `rules_oci`;创建 `//crates/web-server:image` + `image_push` target。
-- [ ] 配置镜像仓库(腾讯云 CCR 或阿里云 ACR)。
+- [ ] 验证 CI 可以向 SWR 私有仓库推送镜像，实例可以按摘要拉取同一镜像。
 - [ ] `ops/` 下写部署脚本(很可能是 systemd unit + `docker pull && systemctl restart`)。
 - [ ] HTTPS:云厂商提供证书或 Caddy。
 - [ ] `.github/workflows/` 加 `image-and-deploy.yml`(push main 触发)。
@@ -505,8 +505,8 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 
 | ID | 问题 | 缺省 |
 |---|---|---|
-| ~~Q1~~ | ~~Stage 1b 云厂商~~ | **已解决:腾讯云轻量**(对照 YaeBlog,撞坑时少一个未知数) |
-| ~~Q2~~ | ~~Stage 1b Postgres 形态~~ | **已解决:同机 docker compose** 起步(简单可逆);流量上来再迁 RDS |
+| ~~Q1~~ | ~~Stage 1b 托管方案~~ | **华为云 Flexus L + SWR 私有仓库**（§4.10）。开通前确认区域和服务可用性。 |
+| ~~Q2~~ | ~~Stage 1b 生产数据库~~ | **暂缓部署。** 已发布的文章只需读取，CI 继续验证 PostgreSQL 迁移。 |
 | Q3 | **域名**(.com / .cn / .top —— 必须可备案,**不能** .io/.dev) | TLD 缺省:**.top**;具体域名前缀仍需在备案前确定 |
 | ~~Q4~~ | ~~许可证与可见性~~ | **已解决:Stage 0 起 MIT 公开**(对上游提 PR 姿态更顺) |
 | ~~Q5~~ | ~~评论后端~~ | **已解决:Giscus**(GitHub Discussions backed;代价见 §9) |
@@ -549,14 +549,14 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 
 GitHub 给的免费东西(我们用):
 - **GitHub Actions** —— CI 分钟(public repo 无限,private 2000 分钟/月)。
-- **GHCR**(GitHub Container Registry)—— public repo 免费存镜像。我们可以作为 **副镜像仓库** 与 CCR/ACR 并存做备份。
+- **GHCR** 可作为后续镜像备份选项。Stage 1b 只使用 SWR 私有仓库。
 - **GitHub Codespaces** —— 60 小时/月 2-core 云端 dev 环境(WSL2 磁盘 I/O 慢时备用)。
 
 GitHub **不**提供(我们接受花点小钱):
 - 长驻容器运行时 —— GitHub 不托管运行中的 Rust HTTP 服务。
 - GitHub Pages 能免费托管静态文件,但 **仅限静态** —— 我们走这条等于砍掉 axum / sqlx / `/metrics` / 动态特性。**不选。** 真把成本当主导约束时可以重新考虑,但那意味着放弃学习目标。
 
-Stage 1b 净支出估算:¥30–60/月(国内云轻量小规格 + 域名年费摊销)。
+估算 Stage 1b 成本时，购买前核对 Flexus L 活动价与续费价、域名注册与续费、SWR 费用和超额流量费用。
 
 ## 12. 从 `cytoderm-foundation` 借了什么(没借什么)
 

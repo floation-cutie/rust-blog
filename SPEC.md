@@ -45,7 +45,7 @@ A personal blog about Rust and programming, written primarily in English for rea
 - **G4.** Modern E2E (Playwright) + load test (Goose) as first-class CI targets.
 - **G5.** Microservice-ready: monolith first; clean boundaries so extraction is a syntactic refactor.
 - **G6.** Observability from day one.
-- **G7.** Public deployment on **国内云** with TLS, CDN-light (Cloudflare or Tencent EdgeOne free tier), and a 备案过的自定义域名.
+- **G7.** Serve the blog over HTTPS on a custom domain with ICP approval in mainland China. Revisit a CDN at Stage 3 (§4.10).
 - **G8.** Local pre-commit + pre-push gates aligned with CI.
 - **G9.** Full GitHub Actions CI from Stage 0 (validation), even before any deploy exists.
 
@@ -165,7 +165,7 @@ axum 0.8 + tokio + tower / tower-http + sqlx (Postgres 17) + tracing + tracing-o
 - A `crates/tooling/blog` CLI (Stage 1a tail, or Stage 2 — not blocking MVP) provides `blog new <title>` (creates `content/drafts/<slug>.md` with template frontmatter) and `blog publish <slug>` (moves draft → posts, sets date). Lifted from YaeBlog's `dotnet run -- new/publish` pattern, ported via `clap`.
 
 ### 4.5 Database & storage
-- **Postgres 17** in prod (form TBD — see Q2).
+- **Postgres 17** stays in development and CI for migration tests. The Stage 1b reader serves the compiled catalog from memory. Revisit production storage when a feature needs durable writes (Q2).
 - **SQLite** allowed for local dev / CI smoke (feature-gated).
 - **Redis** later (counters / token buckets).
 - **Object storage** later (image assets, 腾讯云 COS or 阿里云 OSS).
@@ -260,16 +260,16 @@ No multi-arch matrix. No `release/*` or `freeze/*` branches. No cosign/SBOM in S
 
 **Stage 1a:** no deploy. `bazel run //crates/web-server:bin`, browse to `http://localhost:8080`.
 
-**Stage 1b:** 国内云轻量 + container registry + 备案 over .com/.cn/.top domain. See Q1, Q2, Q3.
+**Stage 1b** targets a Huawei Cloud Flexus L instance in mainland China and a private image repository in Huawei Cloud SWR. The proposed plan has 2 vCPUs, 2 GB RAM, a 40 GB disk, 2 Mbps bandwidth and 100 GB of monthly traffic. Confirm the region, quota and filing eligibility before buying.
 
 | Stage | Form |
 |---|---|
-| Stage 1b | **腾讯云轻量** + **CCR** image registry + **域名备案** (`.top` / `.com` / `.cn`) |
-| Stage 2 (alternative) | same provider, larger instance, Postgres moved to managed RDS |
+| Stage 1b | Docker Compose runs Caddy and the prebuilt Rust application on one host. Only Caddy publishes web ports (80 and 443). |
+| Stage 2 | When features such as sessions or audit logs need storage, compare same-host Postgres and managed RDS against memory and backup needs. |
 | Stage 3+ | introduce **Tencent EdgeOne** or **Aliyun DCDN** in front for CDN + WAF |
 | Cross-strait fallback | self-deploy a Cloudflare-fronted copy at Stage 4 if international readers appear |
 
-YaeBlog (`github.com/jackfiled/YaeBlog`, rrricardo.top) is the live reference for this shape — Tencent CCR + 备案过的 .top domain, runs in 大陆 fine.
+Build on CI to leave memory for serving requests. Measure latency and bandwidth on the instance, monitor monthly traffic and cap log and image storage. Keep the current and previous working images for rollback.
 
 ### 4.11 Observability
 - Logs: `tracing-subscriber` JSON → stdout → cloud log shipper.
@@ -323,7 +323,7 @@ HTTP ──► web-api (axum)  ──► application ──► domain (pure)
 Boundary enforcement via clippy `disallowed_modules` + a small `make check` grep over `Cargo.toml`s.
 
 ### 5.2 Microservice extraction (Stage 3, only if it serves learning)
-- v1 monolith: `web-server` links `web-api + application + adapters/postgres`.
+- v1 monolith: `web-server` wires `web-api` and `application` to the in-memory post catalog. Add `adapters/postgres` when a write path needs it.
 - v2: background work → `worker` binary.
 - v3: extract one service (likely **`search`** — `comments` is owned by Giscus now) as a `tonic` gRPC binary; monolith reaches it via a new `adapters/grpc-search` crate. Protos live with the service crate (e.g. `crates/search-service/proto/`), **not** in a top-level `idl/`.
 
@@ -468,10 +468,10 @@ Implementation order:
 **Exit:** open `http://localhost:8080` in a browser, see the three seed posts, navigate by tag, read a post, fetch valid RSS, and get Prometheus-format `/metrics`. `make check`, `make build`, Playwright, Goose smoke, and GitHub Actions are green.
 
 ### Stage 1b — 国内云 deploy with 备案 (~2 weeks active, gated by 备案 1–4 weeks elapsed)
-- [ ] Resolve Q1 (cloud provider) and Q2 (Postgres form).
+- [x] Select Huawei Cloud Flexus L and SWR (Q1). Defer production Postgres (Q2).
 - [ ] Domain choice + 备案 complete (started in Stage 0 — should be approved by now).
 - [ ] Add `rules_oci` to `MODULE.bazel`; create `//crates/web-server:image` + `image_push` targets.
-- [ ] Container registry config (Tencent CCR or Aliyun ACR).
+- [ ] Verify that CI can push to private SWR and the instance can pull the same image by digest.
 - [ ] `ops/` deploy scripts (likely a systemd unit + `docker pull && systemctl restart`).
 - [ ] HTTPS via cloud-provided cert or Caddy.
 - [ ] Add `image-and-deploy.yml` to `.github/workflows/` (triggered on push to `main`).
@@ -505,8 +505,8 @@ Implementation order:
 
 | ID | Question | Default |
 |---|---|---|
-| ~~Q1~~ | ~~Stage 1b cloud provider~~ | **Resolved: 腾讯云轻量** (mirrors YaeBlog; one fewer unknown when stuck) |
-| ~~Q2~~ | ~~Stage 1b Postgres form~~ | **Resolved: same-host docker compose** for v1 (simple + reversible); migrate to managed RDS in Stage 2 if traffic warrants |
+| ~~Q1~~ | ~~Stage 1b hosting~~ | **Huawei Cloud Flexus L + private SWR** (§4.10). Confirm region and availability before provisioning. |
+| ~~Q2~~ | ~~Stage 1b production database~~ | **Deferred.** The published catalog is read-only. Keep PostgreSQL migration coverage in CI. |
 | Q3 | **Domain name** (.com / .cn / .top — must be 备案-eligible, **not** .io/.dev) | TLD default: **.top**; exact domain label still TBD before 备案 |
 | ~~Q4~~ | ~~License & visibility~~ | **Resolved: MIT public from Stage 0** (helps with upstream PR posture) |
 | ~~Q5~~ | ~~Comments backend~~ | **Resolved: Giscus** (GitHub Discussions-backed; trade-off documented in §9) |
@@ -549,14 +549,14 @@ Resolved earlier (no longer questions):
 
 What GitHub gives us for free (we use):
 - **GitHub Actions** — CI minutes (unlimited on public repos; 2000 min/month on private).
-- **GHCR** (GitHub Container Registry) — free image storage on public repos. We may use it as a **secondary** registry alongside CCR/ACR for backup.
+- **GHCR** is an optional future mirror. Stage 1b uses private SWR as its only image registry.
 - **GitHub Codespaces** — 60 hrs/month of 2-core dev environment (useful if WSL2 disk I/O hurts).
 
 What GitHub does **not** offer (and we accept paying small money for):
 - An always-on container runtime — GitHub does not host running Rust HTTP servers.
 - GitHub Pages does serve static files for free, but it's **static-only** — it would force us to abandon axum / sqlx / `/metrics` / dynamic features. **Not chosen.** If cost was the dominant constraint we would reconsider, but that means abandoning the learning goal.
 
-Net spend estimate for Stage 1b: ¥30–60/month (国内云轻量小规格 + 域名年费摊销).
+For the Stage 1b budget, check the Flexus L offer and renewal rate, domain registration and renewal, SWR fees and traffic overages before purchase.
 
 ## 12. What we borrow from `cytoderm-foundation` (and what we don't)
 
