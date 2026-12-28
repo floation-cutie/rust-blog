@@ -2,6 +2,7 @@
 
 from html import unescape
 from http.client import HTTPException
+import re
 import time
 from xml.etree import ElementTree
 
@@ -49,16 +50,23 @@ def check_server(connection, origin, *, behind_proxy=False, icp_number=""):
     self_link = channel.find("{http://www.w3.org/2005/Atom}link[@rel='self']")
     if self_link is None or self_link.get("href") != origin + "/rss.xml":
         raise RuntimeError("RSS self link does not use the public origin")
-    item = channel.find("item")
-    if item is None:
+    items = channel.findall("item")
+    if not items:
         raise RuntimeError("The image contains no published posts")
-    link = item.findtext("link", "")
-    if not link.startswith(origin + "/posts/") or item.findtext("guid") != link:
-        raise RuntimeError("Invalid article URL or GUID in RSS")
-    path = link.removeprefix(origin)
+    for item in items:
+        link = item.findtext("link", "")
+        if not link.startswith(origin + "/posts/") or item.findtext("guid") != link:
+            raise RuntimeError("Invalid article URL or GUID in RSS")
+    path = items[0].findtext("link").removeprefix(origin)
     if f'href="{path}"'.encode() not in home:
         raise RuntimeError(f"Missing article link on the home page for {path}")
-    get(connection, path, "text/html")
+    article = get(connection, path, "text/html")
+    tag = re.search(rb'href="(/tags/[a-z0-9-]+)"', article)
+    if not tag:
+        raise RuntimeError(f"Missing tag link on {path}")
+    archive = get(connection, tag[1].decode("ascii"), "text/html")
+    if f'href="{path}"'.encode() not in archive:
+        raise RuntimeError(f"Missing article link in tag archive for {path}")
     if behind_proxy:
         try:
             connection.request("GET", "/metrics")
@@ -68,4 +76,4 @@ def check_server(connection, origin, *, behind_proxy=False, icp_number=""):
             connection.close()
     elif b"blog_posts " not in get(connection, "/metrics", "text/plain"):
         raise RuntimeError("Missing blog_posts metric")
-    print(f"Server passed health, home, CSS, RSS, {path} and metrics checks")
+    print(f"Server passed health, home, CSS, RSS, {path}, tag and metrics checks")

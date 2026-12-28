@@ -8,8 +8,9 @@ are off by default. Neither switch opens public web ports.
 ## Test without Huawei Cloud
 
 From the repository root run `make deploy-test` with Bazel, Python 3.9+, Docker
-and Docker Compose v2 or newer. ARM hosts need Linux/amd64 emulation. This
-builds and tests the standalone image, pushes it to a temporary loopback
+and Docker Compose with [`!override` support](https://docs.docker.com/reference/compose-file/merge/).
+ARM hosts need Linux/amd64 emulation. The test builds the standalone
+image, checks it, pushes it to a temporary loopback
 registry and pulls it by digest. The test creates a second image with an
 invalid content directory and checks both failure paths.
 
@@ -22,6 +23,39 @@ The rehearsal uses a unique Compose project and temporary ports. On macOS
 a second registry endpoint serves the same volume on Docker Desktop's VM
 loopback. The test removes its containers, volumes and registry references.
 The regular `rust-blog:local` image stays available.
+
+## Rehearse the domain without publishing it
+
+`make deploy-test` also starts a separate project using the tested digest
+and a synthetic filing. It layers `compose.production.yaml` and then
+`compose.rehearsal.yaml` over the private base. The harness checks that the
+only published ports are ephemeral IPv4 loopback ports before starting.
+Caddy imports the production route under [local_certs](https://caddyserver.com/docs/caddyfile/options#local-certs).
+The client trusts only that project's CA for these requests. It connects to
+127.0.0.1 with the real Host and TLS name, without changing DNS or following
+redirects. It checks the HTTP redirect, the filing link, RSS channel and
+item URLs, article GUIDs, home → article → tag navigation, health, CSS and
+the denial of access to metrics.
+
+## Production acceptance after approval
+
+Keep the default Compose file and the timer on the private project.
+The production overlay requires an explicit `BLOG_PUBLISH_IP` and
+`BLOG_ICP_NUMBER` alongside the verified digest. It replaces the private
+port mapping with HTTP and HTTPS and uses [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https).
+Applying that overlay without the rehearsal overlay is a separate launch
+decision. Wait for approval, verify the real filing link privately and
+confirm DNS, firewall and certificate readiness first.
+
+At launch use a separate project and persistent Caddy volumes. Read the
+approved number from the same host file used for private verification. The
+chosen address must allow loopback checks as well as the approved traffic.
+After issuance, run `python3 -B -m ops.deploy.domain` on the host. It checks
+the real domain over loopback on ports 80 and 443 using system trust.
+The private release verifier continues to expect localhost. Never point
+the private timer at the production project. Verify public reachability
+separately from a mainland connection, record the SHA and digest and keep
+the last verified release available for recovery.
 
 ## Enable private SWR publishing
 

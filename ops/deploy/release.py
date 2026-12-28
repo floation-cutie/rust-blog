@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from dataclasses import dataclass
 import fcntl
+from functools import partial
 from http.client import HTTPSConnection
 import os
 from pathlib import Path
@@ -27,6 +28,18 @@ class ReleaseRejected(RuntimeError):
 
 def docker(*args, **kwargs):
     return subprocess.check_output(["docker", *args], text=True, **kwargs).strip()
+
+
+def local_ca(compose):
+    # Caddy creates its local CA on first boot. Trust it only for this request set.
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            return compose("exec", "-T", "caddy", "cat", ROOT_CA, stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.3)
 
 
 @dataclass
@@ -54,17 +67,7 @@ class Site:
 
     def verify(self, image, icp_number):
         self.verify_image(image)
-        # Caddy creates its local CA on first boot. Trust it only for this request set.
-        deadline = time.monotonic() + 10
-        while True:
-            try:
-                ca = self.compose(image, "exec", "-T", "caddy", "cat", ROOT_CA,
-                                  stderr=subprocess.PIPE)
-                break
-            except subprocess.CalledProcessError:
-                if time.monotonic() >= deadline:
-                    raise
-                time.sleep(0.3)
+        ca = local_ca(partial(self.compose, image))
         tls = ssl.create_default_context(cadata=ca)
         check_server(HTTPSConnection("localhost", self.port, timeout=3, context=tls),
                      f"https://localhost:{self.port}", behind_proxy=True, icp_number=icp_number)

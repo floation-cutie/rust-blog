@@ -1,0 +1,12 @@
+# Explicit overlay for an approved launch. Never loaded by make deploy or the timer.
+services:
+  blog:
+    environment:
+      BLOG_PUBLIC_ORIGIN: https://wesleywang.top
+      BLOG_ICP_NUMBER: "${BLOG_ICP_NUMBER:?Set the approved filing number}"
+  caddy:
+    ports: !override
+      - "${BLOG_PUBLISH_IP:?Choose a bind address explicitly}:80:80"
+      - "${BLOG_PUBLISH_IP:?Choose a bind address explicitly}:443:443"
+    volumes:
+      - ./Caddyfile.production:/etc/caddy/Caddyfile:ro
