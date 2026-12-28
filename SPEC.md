@@ -29,7 +29,7 @@
 - `rules_oci` moved out of Stage 0 into Stage 1b. Stage 1a uses only `bazel run`.
 - §11 — GitHub free-hosting boundary.
 - Deploy target reframed for 国内 audience: 腾讯云/阿里云轻量 + CCR/ACR + 备案过的域名 (YaeBlog is the reference shape).
-- `content/drafts/` + `content/posts/` split (YaeBlog pattern).
+- Keep local drafts outside Git and published Markdown under `content/posts/`.
 - `crates/tooling/blog` CLI plan (`new`/`publish` subcommands).
 - References: YaeBlog and implfuture "2022" added.
 
@@ -162,11 +162,11 @@ axum 0.8 + tokio + tower / tower-http + sqlx (Postgres 17) + tracing + tracing-o
 | Frontmatter | **gray_matter** |
 
 ### 4.4 Content pipeline
-- `content/drafts/*.md` for unpublished, `content/posts/*.md` for live (YaeBlog pattern — physical separation beats `draft: true` frontmatter).
+- Private drafts live in `~/.local/share/rust-blog/drafts/`. Only `content/posts/*.md` enters the release build.
 - Frontmatter: `title`, `slug`, `date`, `tags`, `summary` (no `draft` field needed since location implies state).
 - Build-time Rust binary `crates/content-build` parses, renders (comrak + syntect), and emits a content index (`content.index.bin` via bincode) + per-post HTML fragments. Bazel `run_binary` wraps it for caching.
-- Runtime: `web-server` loads the index once at startup; dev mode adds `notify`-backed reloader behind a `dev` feature flag.
-- A `crates/tooling/blog` CLI (Stage 1a tail, or Stage 2 — not blocking MVP) provides `blog new <title>` (creates `content/drafts/<slug>.md` with template frontmatter) and `blog publish <slug>` (moves draft → posts, sets date). Lifted from YaeBlog's `dotnet run -- new/publish` pattern, ported via `clap`.
+- `web-server` loads the published index once at startup. A separate loopback binary in `crates/tooling/blog` uses `notify` and the shared renderer for live preview. Only an explicit `make preview SLUG=...` reads a single draft. The draft is available at a random local URL and excluded from the catalog and feeds.
+- A `crates/tooling/blog` CLI (Stage 1a tail, or Stage 2 — not blocking MVP) provides `blog new <title>` (creates a private template outside Git) and `blog publish <slug>` (moves draft → posts, sets date). Lifted from YaeBlog's `dotnet run -- new/publish` pattern, ported via `clap`.
 
 ### 4.5 Database & storage
 - **Postgres 17** stays in development and CI for migration tests. The Stage 1b reader serves the compiled catalog from memory. Revisit production storage when a feature needs durable writes (Q2).
@@ -385,7 +385,7 @@ rust-blog/
 │   └── loadtest/              # goose
 │
 ├── content/
-│   ├── drafts/                # unpublished markdown
+│   ├── drafts/                # ignored legacy location
 │   ├── posts/                 # live markdown
 │   └── assets/                # small inline images/SVGs
 │
@@ -453,7 +453,7 @@ Implementation order:
    - [x] Expand `Post` from the Stage 0 slug/title stub to the Stage 1a read model: `slug`, `title`, `date`, `tags`, `summary`, rendered HTML path/body reference, and canonical URL data needed by RSS.
    - [x] Define the application-facing post catalog/repository port for `list_posts`, `get_post_by_slug`, and `list_posts_by_tag`.
    - [x] Implement `content-build`: parse `content/posts/*.md` frontmatter, reject invalid or duplicate slugs, render Markdown with `comrak`, highlight code with `syntect`, and emit a deterministic index plus per-post HTML fragments.
-   - [x] Add three real seed posts under `content/posts/`; keep `content/drafts/` for unpublished work.
+   - [x] Add three real seed posts under `content/posts/`; keep drafts out of the release.
 
 3. **Application layer and runtime content adapter**
    - [x] Add use cases in `application` for home page listing, post detail, tag filtering, RSS feed data, health, and metrics surface data.

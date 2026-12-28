@@ -81,6 +81,19 @@ directory is ignored. The guards reject its files even if force-added or
 deleted in a later commit. CI can block a merge only after upload. Never
 bypass the guards or copy unpublished text into a tracked file.
 
+Run `make dev` from the checkout root for published posts on
+`http://127.0.0.1:8081/`. To view one private file named `my-post.md`, run
+`make preview SLUG=my-post` and open the random URL printed in the terminal.
+Keep that URL private. It works only on loopback, on port 8082, for this
+session. Use Ctrl+C to stop it. The slug must match the filename.
+
+Saving Markdown or CSS refreshes the browser after the in-memory snapshot
+is ready. Rust and template edits trigger a Bazel rebuild and restart the
+preview. Failed edits leave the last working snapshot in place. Previews
+use the same renderer and templates as published posts. The selected draft
+never appears on the homepage, tag pages, normal article URLs or RSS.
+Neither command needs Docker, registry credentials or a cloud connection.
+
 Move a finished Markdown file to
 `content/posts/` with a YAML header like this one.
 
