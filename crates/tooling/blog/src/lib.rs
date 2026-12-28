@@ -1,4 +1,6 @@
 //! Local authoring only. This binary is never linked into web-server.
+mod watch;
+
 use std::{
     env, fs,
     net::Ipv4Addr,
@@ -8,7 +10,7 @@ use std::{
 use anyhow::{Context, Result, anyhow, ensure};
 use axum::{
     Router,
-    body::Bytes,
+    body::{Body, Bytes, to_bytes},
     extract::Request,
     http::{StatusCode, header},
     response::{IntoResponse, Response},
@@ -112,11 +114,30 @@ impl Preview {
     }
 }
 
-async fn dispatch(app: Router, host: &str, request: Request) -> Response {
+async fn dispatch(app: Router, version: String, host: &str, request: Request) -> Response {
     if request.headers().get(header::HOST).and_then(|value| value.to_str().ok()) != Some(host) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let mut response = app.oneshot(request).await.unwrap();
+    let mut response = if request.uri().path() == "/__dev/version" {
+        version.clone().into_response()
+    } else {
+        app.oneshot(request).await.unwrap()
+    };
+    if response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .is_some_and(|v| v.as_bytes().starts_with(b"text/html"))
+    {
+        let body = std::mem::take(response.body_mut());
+        let bytes = to_bytes(body, usize::MAX).await.unwrap();
+        let script = format!(
+            r#"<script data-version="{version}">{}</script></body>"#,
+            include_str!("reload.js")
+        );
+        *response.body_mut() =
+            Body::from(String::from_utf8_lossy(&bytes).replace("</body>", &script));
+        response.headers_mut().remove(header::CONTENT_LENGTH);
+    }
     let headers = response.headers_mut();
     headers.insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
     headers.insert(header::REFERRER_POLICY, "no-referrer".parse().unwrap());
@@ -130,16 +151,31 @@ pub async fn run() -> Result<()> {
         Some("preview") => Some(private_file(&env::var("SLUG").context("set SLUG")?)?),
         _ => anyhow::bail!("use make dev or make preview SLUG=..."),
     };
-    let port = if draft.is_some() { 8082 } else { 8081 };
+    let port = match env::var("RUST_BLOG_PREVIEW_PORT") {
+        Ok(value) => value.parse::<u16>()?,
+        Err(_) if draft.is_some() => 8082,
+        Err(_) => 8081,
+    };
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
-    let route = if draft.is_some() { format!("/__draft/{}", token()?) } else { "/".into() };
+    let route = if let Some(path) = &draft {
+        ensure!(path.is_file() && !path.is_symlink(), "draft not found or not a regular file");
+        let id = env::var("RUST_BLOG_PREVIEW_ID")
+            .ok()
+            .filter(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+            .unwrap_or(token()?);
+        format!("/__draft/{id}")
+    } else {
+        "/".into()
+    };
     let preview = Preview { host: listener.local_addr()?.to_string(), draft, route };
-    let app = preview.snapshot(Path::new(POSTS), fs::read(CSS)?.into())?;
-    println!("Local preview only: http://{}{}", preview.host, preview.route);
+    let host = preview.host.clone();
+    let url = format!("http://{}{}", host, preview.route);
+    let current = watch::start(preview)?;
+    println!("Local preview only: {url}");
     let service = Router::new().fallback(move |request: Request| {
-        let app = app.clone();
-        let host = preview.host.clone();
-        async move { dispatch(app, &host, request).await }
+        let (app, version) = current.read().unwrap().clone();
+        let host = host.clone();
+        async move { dispatch(app, version, &host, request).await }
     });
     axum::serve(listener, service).await?;
     Ok(())
@@ -167,12 +203,13 @@ mod tests {
             Preview { host: host.into(), draft: Some(path.clone()), route: "/private".into() };
         let app = preview.snapshot(&posts, Bytes::new())?;
         for url in ["/", "/rss.xml", "/tags", "/tags/rust", "/posts/example", "/private"] {
-            let response = dispatch(app.clone(), host, request(host, url)).await;
+            let response = dispatch(app.clone(), "test".into(), host, request(host, url)).await;
             assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
             let body = to_bytes(response.into_body(), usize::MAX).await?;
             assert_eq!(String::from_utf8(body.to_vec())?.contains("Example"), url == "/private");
         }
-        let forbidden = dispatch(app, host, request("example.org", "/private")).await;
+        let forbidden =
+            dispatch(app, "test".into(), host, request("example.org", "/private")).await;
         assert_eq!(forbidden.status(), StatusCode::FORBIDDEN);
         fs::write(&path, "invalid")?;
         assert!(preview.snapshot(&posts, Bytes::new()).is_err());

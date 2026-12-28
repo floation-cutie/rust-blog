@@ -13,9 +13,11 @@ bin.playwright_test(
     ],
     data = [
         "playwright.config.cjs",
+        "preview.spec.cjs",
         "reading.spec.cjs",
         "//:node_modules/@playwright/test",
         "//content:published",
+        "//crates/tooling/blog:bin",
         "//crates/web-server:bin",
         "//frontend:style",
     ],

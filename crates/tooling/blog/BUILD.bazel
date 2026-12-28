@@ -2,7 +2,11 @@ load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_library", "rust_test")
 
 rust_library(
     name = "blog_lib",
-    srcs = ["src/lib.rs"],
+    srcs = [
+        "src/lib.rs",
+        "src/watch.rs",
+    ],
+    compile_data = ["src/reload.js"],
     crate_name = "rust_blog_tooling_blog",
     edition = "2024",
     deps = [
@@ -25,6 +29,7 @@ rust_binary(
     srcs = ["src/main.rs"],
     crate_name = "rust_blog_tooling_blog_bin",
     edition = "2024",
+    visibility = ["//e2e:__pkg__"],
     deps = [
         ":blog_lib",
         "@blog_crates//:anyhow",

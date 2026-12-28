@@ -28,7 +28,7 @@ help:
 	@printf "  make deploy-test    Rehearse publishing and rollback on loopback.\n"
 
 dev preview:
-	$(BAZEL_CMD) build --config=dev //crates/tooling/blog:bin //frontend:style
+	$(BAZEL_CMD) build --config=dev //crates/tooling/blog:bin //frontend:compile_style
 	@bazel-bin/crates/tooling/blog/bin $@
 
 fix:
