@@ -269,7 +269,7 @@ No multi-arch matrix. No `release/*` or `freeze/*` branches. No cosign/SBOM in S
 
 **Stage 1a:** no deploy. `bazel run //crates/web-server:bin`, browse to `http://localhost:8080`.
 
-**Stage 1b** targets a Huawei Cloud Flexus L instance in mainland China and a private image repository in Huawei Cloud SWR. The proposed plan has 2 vCPUs, 2 GB RAM, a 40 GB disk, 2 Mbps bandwidth and 100 GB of monthly traffic. Confirm the region, quota and filing eligibility before buying.
+**Stage 1b** uses Huawei Cloud Flexus L in Beijing 4 and private SWR. The instance has 2 vCPUs, 2 GB RAM, a 40 GB disk, 2 Mbps bandwidth and 100 GB of monthly traffic.
 
 | Stage | Form |
 |---|---|
@@ -284,7 +284,7 @@ Build on CI to leave memory for serving requests. Measure latency and bandwidth 
 
 - `BLOG_BIND_ADDR` and `BLOG_PORT` default to `127.0.0.1` and `8080`. In Compose, bind to `0.0.0.0:8080` on the private network and set the public origin. Caddy handles HTTPS and must block public access to `/metrics`.
 - Set `BLOG_PUBLIC_ORIGIN` to `https://<domain>` in production. Verify the RSS channel, self link, item URLs and GUIDs use that origin. Preserve the bound address and ephemeral port fallback for local tests.
-- Leave `BLOG_ICP_NUMBER` blank until approval. When configured, verify the centered homepage footer link to MIIT. Automatic delivery reads the number from `~/.config/rust-blog/icp-number` on the host.
+- Leave `BLOG_ICP_NUMBER` blank until approval. When configured, verify the centered homepage footer link to MIIT. The SSH receiver reads `~/.config/rust-blog/icp-number`. The timer currently reuses the last verified number. Align these sources before launch.
 - Check `/healthz`, `/`, a published article, `/static/blog.css`, `/rss.xml` and internal metrics on the standalone image. Once Caddy is running, repeat the reader checks over HTTPS and confirm the proxy blocks `/metrics`.
 
 ### 4.11 Observability
@@ -495,7 +495,8 @@ Allow about two weeks of engineering time. Start domain and filing work in paral
 
 **Before public access**
 
-- [ ] Choose the domain (Q3) and match its [verified registrant](https://support.huaweicloud.com/prepare-icp/icp_02_0002.html) to the individual filing applicant (Q7). Confirm the [Flexus L filing requirements](https://support.huaweicloud.com/prepare-icp/icp_02_0003.html). The instance must be in mainland China with at least three months of purchased service, counting renewals.
+- [x] Register `wesleywang.top` (Q3).
+- [ ] Match its [verified registrant](https://support.huaweicloud.com/prepare-icp/icp_02_0002.html) to the individual filing applicant (Q7). Confirm the [Flexus L filing requirements](https://support.huaweicloud.com/prepare-icp/icp_02_0003.html). The instance must be in mainland China with at least three months of purchased service, counting renewals.
 - [ ] Confirm ICP approval. Configure the approved number in the center of the homepage footer and link it to [MIIT](https://beian.miit.gov.cn/). Verify the rendered link privately. Leave the field empty in local development.
 - [ ] Configure DNS for the approved domain and point it to the instance. Enable Caddy certificate issuance and HTTP-to-HTTPS redirects.
 
@@ -530,9 +531,9 @@ Allow about two weeks of engineering time. Start domain and filing work in paral
 
 | ID | Question | Default |
 |---|---|---|
-| ~~Q1~~ | ~~Stage 1b hosting~~ | **Huawei Cloud Flexus L + private SWR** (§4.10). Confirm region and availability before provisioning. |
+| ~~Q1~~ | ~~Stage 1b hosting~~ | **Huawei Cloud Flexus L + private SWR** (§4.10). Provisioned in Beijing 4. |
 | ~~Q2~~ | ~~Stage 1b production database~~ | **Deferred.** The published catalog is read-only. Keep PostgreSQL migration coverage in CI. |
-| Q3 | **Public domain** | Exact name pending. Prefer `.top` if eligible. Verify the domain and registrar before filing. |
+| ~~Q3~~ | **Public domain** | Registered `wesleywang.top` with Alibaba Cloud. ICP approval and DNS activation remain separate checks (§7). |
 | ~~Q4~~ | ~~License & visibility~~ | **Resolved: MIT public from Stage 0** (helps with upstream PR posture) |
 | ~~Q5~~ | ~~Comments backend~~ | **Resolved: Giscus** (GitHub Discussions-backed; trade-off documented in §9) |
 | ~~Q6~~ | ~~Search backend~~ | **Resolved: tantivy** v1 |

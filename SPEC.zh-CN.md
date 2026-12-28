@@ -269,7 +269,7 @@ Stage 0 起还有 `nightly.yml`:
 
 **Stage 1a:** 不部署。`bazel run //crates/web-server:bin`,浏览器 `http://localhost:8080`。
 
-**Stage 1b** 计划使用华为云中国大陆区域的 Flexus L 实例和容器镜像服务（SWR）私有仓库。目标套餐为 2 核、2 GB 内存、40 GB 磁盘、2 Mbps 带宽、每月 100 GB 流量。购买前确认区域、配额和备案资格。
+**Stage 1b** 使用华为云北京四的 Flexus L 实例和容器镜像服务（SWR）私有仓库。实例配置为 2 核、2 GB 内存、40 GB 磁盘、2 Mbps 带宽、每月 100 GB 流量。
 
 | 阶段 | 形态 |
 |---|---|
@@ -284,7 +284,7 @@ Stage 0 起还有 `nightly.yml`:
 
 - `BLOG_BIND_ADDR` 和 `BLOG_PORT` 默认分别为 `127.0.0.1` 和 `8080`。在 Compose 私有网络中监听 `0.0.0.0:8080`，同时配置公网源地址。Caddy 负责 HTTPS，阻止公网访问 `/metrics`。
 - 生产环境将 `BLOG_PUBLIC_ORIGIN` 设为 `https://<domain>`。验证 RSS 频道链接、订阅源自身链接、文章链接和 GUID 均使用该源地址。本地测试继续回退到实际监听地址和临时端口。
-- 备案获批前将 `BLOG_ICP_NUMBER` 留空。配置后验证首页页脚居中的备案号链接指向工信部。自动部署从主机的 `~/.config/rust-blog/icp-number` 读取备案号。
+- 备案获批前将 `BLOG_ICP_NUMBER` 留空。配置后验证首页页脚居中的备案号链接指向工信部。SSH 部署从 `~/.config/rust-blog/icp-number` 读取备案号，定时任务目前沿用上一次验证成功的备案号。上线前需统一配置来源。
 - 独立运行镜像，检查 `/healthz`、`/`、一篇已发布文章、`/static/blog.css`、`/rss.xml` 和内部指标。启动 Caddy 后通过 HTTPS 复测阅读流程，确认代理阻止访问 `/metrics`。
 
 ### 4.11 可观测性
@@ -495,7 +495,8 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 
 **开放公网访问前**
 
-- [ ] 确定域名（Q3），确认[域名实名认证信息](https://support.huaweicloud.com/prepare-icp/icp_02_0002.html)与个人备案负责人（Q7）一致。核对 [Flexus L 备案条件](https://support.huaweicloud.com/prepare-icp/icp_02_0003.html)，包括中国大陆区域和累计购买时长至少三个月（含续费）。
+- [x] 注册域名 `wesleywang.top`（Q3）。
+- [ ] 确认[域名实名认证信息](https://support.huaweicloud.com/prepare-icp/icp_02_0002.html)与个人备案负责人（Q7）一致。核对 [Flexus L 备案条件](https://support.huaweicloud.com/prepare-icp/icp_02_0003.html)，包括中国大陆区域和累计购买时长至少三个月（含续费）。
 - [ ] 确认 ICP 备案已获批。在首页底部中央展示获批的备案号并链接至[工信部备案管理系统](https://beian.miit.gov.cn/)。先在内网验证页面上的链接。本地开发默认留空。
 - [ ] 将已备案域名的 DNS 解析到实例，启用 Caddy 证书签发与 HTTP 到 HTTPS 的重定向。
 
@@ -530,9 +531,9 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 
 | ID | 问题 | 缺省 |
 |---|---|---|
-| ~~Q1~~ | ~~Stage 1b 托管方案~~ | **华为云 Flexus L + SWR 私有仓库**（§4.10）。开通前确认区域和服务可用性。 |
+| ~~Q1~~ | ~~Stage 1b 托管方案~~ | **华为云 Flexus L + SWR 私有仓库**（§4.10）。已在北京四开通。 |
 | ~~Q2~~ | ~~Stage 1b 生产数据库~~ | **暂缓部署。** 已发布的文章只需读取，CI 继续验证 PostgreSQL 迁移。 |
-| Q3 | **公网域名** | 具体域名待定。符合条件时优先考虑 `.top`，备案前核实域名及注册商资格。 |
+| ~~Q3~~ | **公网域名** | 已在阿里云注册 `wesleywang.top`。ICP 审批和启用 DNS 解析单独验收（§7）。 |
 | ~~Q4~~ | ~~许可证与可见性~~ | **已解决:Stage 0 起 MIT 公开**(对上游提 PR 姿态更顺) |
 | ~~Q5~~ | ~~评论后端~~ | **已解决:Giscus**(GitHub Discussions backed;代价见 §9) |
 | ~~Q6~~ | ~~搜索后端~~ | **已解决:tantivy** v1 |
