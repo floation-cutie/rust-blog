@@ -71,7 +71,14 @@ for the separate switches for SWR publishing and private host deployment.
 
 ## Write an article
 
-Keep drafts in `content/drafts/`. Move a finished Markdown file to
+Keep private drafts **outside Git** in `~/.local/share/rust-blog/drafts/`.
+Run `make drafts-install` once per clone to install native commit and push
+guards (also included in `make hooks-install`). The old `content/drafts/`
+directory is ignored. The guards reject its files even if force-added or
+deleted in a later commit. CI can block a merge only after upload. Never
+bypass the guards or copy unpublished text into a tracked file.
+
+Move a finished Markdown file to
 `content/posts/` with a YAML header like this one.
 
 ```markdown

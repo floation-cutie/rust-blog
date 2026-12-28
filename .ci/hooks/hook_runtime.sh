@@ -11,13 +11,13 @@ fi
 
 starlark_files() {
   find "${repo_root}" \
-    \( -path "${repo_root}/target" -o -path "${repo_root}/bazel-*" -o -path "${repo_root}/.cache" -o -path "${repo_root}/node_modules" -o -path "${repo_root}/.pnpm-store" \) -prune \
+    \( -path "${repo_root}/content/drafts" -o -path "${repo_root}/target" -o -path "${repo_root}/bazel-*" -o -path "${repo_root}/.cache" -o -path "${repo_root}/node_modules" -o -path "${repo_root}/.pnpm-store" \) -prune \
     -o \( -name 'BUILD.bazel' -o -name 'MODULE.bazel' -o -name '*.bzl' \) -print
 }
 
 text_files() {
   find "${repo_root}" \
-    \( -path "${repo_root}/target" -o -path "${repo_root}/bazel-*" -o -path "${repo_root}/.cache" -o -path "${repo_root}/node_modules" -o -path "${repo_root}/.pnpm-store" -o -path "${repo_root}/.git" \) -prune \
+    \( -path "${repo_root}/content/drafts" -o -path "${repo_root}/target" -o -path "${repo_root}/bazel-*" -o -path "${repo_root}/.cache" -o -path "${repo_root}/node_modules" -o -path "${repo_root}/.pnpm-store" -o -path "${repo_root}/.git" \) -prune \
     -o -type f -print
 }
 
@@ -28,7 +28,7 @@ toml_files() {
     done
   else
     find "${repo_root}" \
-      \( -path "${repo_root}/target" -o -path "${repo_root}/bazel-*" -o -path "${repo_root}/.cache" -o -path "${repo_root}/node_modules" -o -path "${repo_root}/.pnpm-store" \) -prune \
+      \( -path "${repo_root}/content/drafts" -o -path "${repo_root}/target" -o -path "${repo_root}/bazel-*" -o -path "${repo_root}/.cache" -o -path "${repo_root}/node_modules" -o -path "${repo_root}/.pnpm-store" \) -prune \
       -o -name '*.toml' -type f -print
   fi
 }
