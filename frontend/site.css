@@ -38,7 +38,6 @@ a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 .shell { width: min(90%, 30rem + 42vw, 78rem); margin-inline: auto; }
 main { padding-block: clamp(1.75rem, 3.5vw, 3.75rem) clamp(2.5rem, 5vw, 5rem); }
 footer { gap: .5rem 1rem; padding-block: 1.5rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: var(--small); }
-footer a:last-child { margin-left: auto; }
 @media (max-width: 28rem) {
   footer .credit { flex-basis: 100%; }
 }

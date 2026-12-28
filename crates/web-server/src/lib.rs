@@ -21,6 +21,7 @@ struct Config {
     bind_addr: IpAddr,
     port: u16,
     public_origin: Option<String>,
+    icp_number: String,
     content_dir: PathBuf,
     css: PathBuf,
 }
@@ -31,6 +32,7 @@ impl Default for Config {
             bind_addr: Ipv4Addr::LOCALHOST.into(),
             port: 8080,
             public_origin: None,
+            icp_number: String::new(),
             content_dir: "content/published_posts".into(),
             css: "frontend/blog.css".into(),
         }
@@ -107,7 +109,12 @@ pub async fn start(bind_override: Option<SocketAddr>) -> Result<(TcpListener, Ro
     let listener = TcpListener::bind(bind_override.unwrap_or(config.socket_addr())).await?;
     let listen_addr = listener.local_addr()?;
     let origin = config.rss_origin(listen_addr)?;
-    let app = rust_blog_web_api::router(BlogApplication::new(catalog), origin.clone(), css.into())?;
+    let app = rust_blog_web_api::router(
+        BlogApplication::new(catalog),
+        origin.clone(),
+        css.into(),
+        config.icp_number,
+    )?;
     tracing::info!(%listen_addr, %origin, "blog ready");
     Ok((listener, app))
 }

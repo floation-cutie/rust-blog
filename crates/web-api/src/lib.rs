@@ -21,6 +21,7 @@ const SITE_TITLE: &str = "Wesley's Blog";
 struct Site {
     app: BlogApplication,
     origin: String,
+    icp_number: String,
     metrics: Registry,
 }
 
@@ -28,6 +29,7 @@ pub fn router(
     app: BlogApplication,
     origin: String,
     css: Bytes,
+    icp_number: String,
 ) -> Result<Router, prometheus::Error> {
     let metrics = Registry::new();
     let count = IntGauge::new("blog_posts", "Number of published articles")?;
@@ -64,13 +66,14 @@ pub fn router(
         )
         .fallback(async || error_page(StatusCode::NOT_FOUND))
         .layer(trace)
-        .with_state(Site { app, origin, metrics }))
+        .with_state(Site { app, origin, icp_number, metrics }))
 }
 
 #[derive(Template)]
 #[template(path = "index.html")]
 struct Index<'a> {
     posts: &'a [Post],
+    icp_number: &'a str,
 }
 
 #[derive(Template)]
@@ -133,7 +136,7 @@ fn error_page(status: StatusCode) -> Response {
 }
 
 async fn home(State(site): State<Site>) -> Response {
-    page(Index { posts: site.app.list_posts() })
+    page(Index { posts: site.app.list_posts(), icp_number: site.icp_number.trim() })
 }
 
 async fn article(State(site): State<Site>, Path(slug): Path<String>) -> Response {
