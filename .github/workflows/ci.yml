@@ -15,7 +15,6 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      CARGO_DENY_VERSION: 0.19.6
       CARGO_NEXTEST_VERSION: 0.9.104
       TAPLO_CLI_VERSION: 0.10.0
       TYPOS_CLI_VERSION: 1.37.0
@@ -38,7 +37,7 @@ jobs:
             ~/.cargo/bin/typos
             ~/.cargo/.crates.toml
             ~/.cargo/.crates2.json
-          key: cargo-tools-${{ runner.os }}-rust-1.96.0-deny-${{ env.CARGO_DENY_VERSION }}-nextest-${{ env.CARGO_NEXTEST_VERSION }}-taplo-${{ env.TAPLO_CLI_VERSION }}-typos-${{ env.TYPOS_CLI_VERSION }}
+          key: cargo-tools-${{ runner.os }}-rust-1.96.0-deny-${{ hashFiles('.ci/install-cargo-deny.sh') }}-nextest-${{ env.CARGO_NEXTEST_VERSION }}-taplo-${{ env.TAPLO_CLI_VERSION }}-typos-${{ env.TYPOS_CLI_VERSION }}
       - name: Install cargo tools
         run: |
           set -euo pipefail
@@ -55,7 +54,7 @@ jobs:
             fi
           }
 
-          install_if_missing cargo-deny cargo-deny "${CARGO_DENY_VERSION}"
+          bash .ci/install-cargo-deny.sh
           install_if_missing typos typos-cli "${TYPOS_CLI_VERSION}"
           install_if_missing taplo taplo-cli "${TAPLO_CLI_VERSION}"
           install_if_missing cargo-nextest cargo-nextest "${CARGO_NEXTEST_VERSION}"
