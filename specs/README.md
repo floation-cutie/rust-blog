@@ -24,6 +24,7 @@
 
 ## 当前入口
 
+- [写作与发布指南](usage/writing-and-publishing.md) — 创建私人草稿、实时预览、转稿、构建与提交文章。
 - [Stage 1a 架构:六边形模块化单体](architecture/stage-1a-hexagonal-monolith.md)
 - [Bazel 在本项目中的作用](tooling/bazel.md)
 - [Rust Blog 数据库选型学习笔记](learning/database-selection.md)
