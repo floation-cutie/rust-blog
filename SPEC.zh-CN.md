@@ -29,7 +29,7 @@
 - `rules_oci` 从 Stage 0 移到 Stage 1b。Stage 1a 只用 `bazel run`。
 - 新增 §11 —— GitHub 免费托管边界。
 - 部署目标按大陆读者重写:腾讯云/阿里云轻量 + CCR/ACR + 备案过的域名(YaeBlog 是参照样本)。
-- 草稿放在 Git 仓库外，正式文章放在 `content/posts/`。
+- 草稿放在 Git 忽略的 `content/drafts/`，正式文章放在 `content/posts/`。
 - 新增 `crates/tooling/blog` CLI 规划(`new` / `publish`)。
 - References 更新:加入 YaeBlog 与 implfuture「2022」。
 
@@ -162,7 +162,7 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 | Frontmatter | **gray_matter** |
 
 ### 4.4 内容流水线
-- 私人草稿保存在 `~/.local/share/rust-blog/drafts/`，发布构建只读取 `content/posts/*.md`。
+- 私人草稿保存在 `content/drafts/`，保留 Git 忽略规则和提交、推送检查。预览和转稿仍支持 `~/.local/share/rust-blog/drafts/` 中的旧稿。两个目录中存在同名草稿时停止操作。发布构建只读取 `content/posts/*.md`。
 - frontmatter:`title`、`slug`、`date`、`tags`、`summary`(不再需要 `draft` 字段,目录决定状态)。
 - 构建期 Rust 二进制 `crates/content-build` 解析 + 渲染(comrak + syntect),产出索引(`content.index.bin`,bincode)+ 每篇 HTML 片段。Bazel `run_binary` 包一层确保缓存精确。
 - `web-server` 启动时一次性加载正式文章索引。独立的 `crates/tooling/blog` 本机预览程序用 `notify` 监听变更并复用渲染器。只有显式执行 `make preview SLUG=...` 才读取指定的一篇草稿。草稿使用随机的本地地址，不进入文章目录或订阅源。
@@ -385,7 +385,7 @@ rust-blog/
 │   └── loadtest/              # goose
 │
 ├── content/
-│   ├── drafts/                # 已忽略的旧目录
+│   ├── drafts/                # Git 忽略的私人 Markdown 草稿
 │   ├── posts/                 # 正式 markdown
 │   └── assets/                # 小张内联图片/SVG
 │

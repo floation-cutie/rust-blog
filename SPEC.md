@@ -29,7 +29,7 @@
 - `rules_oci` moved out of Stage 0 into Stage 1b. Stage 1a uses only `bazel run`.
 - §11 — GitHub free-hosting boundary.
 - Deploy target reframed for 国内 audience: 腾讯云/阿里云轻量 + CCR/ACR + 备案过的域名 (YaeBlog is the reference shape).
-- Keep local drafts outside Git and published Markdown under `content/posts/`.
+- Keep local drafts in the Git-ignored `content/drafts/` directory and published Markdown under `content/posts/`.
 - `crates/tooling/blog` CLI plan (`new`/`publish` subcommands).
 - References: YaeBlog and implfuture "2022" added.
 
@@ -162,7 +162,7 @@ axum 0.8 + tokio + tower / tower-http + sqlx (Postgres 17) + tracing + tracing-o
 | Frontmatter | **gray_matter** |
 
 ### 4.4 Content pipeline
-- Private drafts live in `~/.local/share/rust-blog/drafts/`. Only `content/posts/*.md` enters the release build.
+- Private drafts live in `content/drafts/`. Keep the Git ignore rule and commit and push guards. Preview and publication also accept existing files in `~/.local/share/rust-blog/drafts/`. Reject duplicate names across the two locations. Only `content/posts/*.md` enters the release build.
 - Frontmatter: `title`, `slug`, `date`, `tags`, `summary` (no `draft` field needed since location implies state).
 - Build-time Rust binary `crates/content-build` parses, renders (comrak + syntect), and emits a content index (`content.index.bin` via bincode) + per-post HTML fragments. Bazel `run_binary` wraps it for caching.
 - `web-server` loads the published index once at startup. A separate loopback binary in `crates/tooling/blog` uses `notify` and the shared renderer for live preview. Only an explicit `make preview SLUG=...` reads a single draft. The draft is available at a random local URL and excluded from the catalog and feeds.
@@ -385,7 +385,7 @@ rust-blog/
 │   └── loadtest/              # goose
 │
 ├── content/
-│   ├── drafts/                # ignored legacy location
+│   ├── drafts/                # private Markdown ignored by Git
 │   ├── posts/                 # live markdown
 │   └── assets/                # small inline images/SVGs
 │

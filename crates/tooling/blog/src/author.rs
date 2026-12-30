@@ -70,8 +70,8 @@ fn promote(draft: &Path, posts: &Path, slug: &str, date: &str) -> Result<()> {
     ensure!(posts.symlink_metadata()?.is_dir(), "expected a regular posts directory");
     let text = dated(&fs::read_to_string(draft)?, date)?;
     // Validate the exact bytes being promoted. A concurrent editor save must
-    // never change the candidate or the finished post. Keep it outside Git
-    // until a no-clobber link makes the complete file visible in one step.
+    // never change the candidate or the finished post. Keep it beside the
+    // private source until a no-clobber link exposes the complete file.
     let candidate = draft.with_file_name(format!(".publish-{}", token()?));
     write_new(&candidate, &text)?;
     let result = (|| -> Result<()> {

@@ -8,7 +8,7 @@ BAZEL_CMD = $(BAZEL) $(if $(BAZEL_OUTPUT_USER_ROOT),--output_user_root="$(BAZEL_
 
 help:
 	@printf "Available targets:\n"
-	@printf "  make new SLUG=x     Create a private draft outside the checkout.\n"
+	@printf "  make new SLUG=x     Create a private draft in the ignored content/drafts/ directory.\n"
 	@printf "  make publish SLUG=x Prepare a validated post for Git review.\n"
 	@printf "  make dev            Preview published posts on 127.0.0.1:8081.\n"
 	@printf "  make preview SLUG=x Preview one private draft on loopback.\n"

@@ -62,15 +62,41 @@ fn private_file(slug: &str, create: bool) -> Result<PathBuf> {
         "use SLUG=lowercase-words"
     );
     let home = PathBuf::from(env::var_os("HOME").context("missing HOME")?);
-    let dir = home.join(".local/share/rust-blog/drafts");
-    ensure!(dir.is_absolute() && !dir.is_symlink(), "expected a private directory");
-    if create {
-        use std::os::unix::fs::DirBuilderExt;
-        fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir)?;
+    let drafts = env::current_dir()?.join("content/drafts");
+    let legacy = home.join(".local/share/rust-blog/drafts");
+    draft_path(&drafts, &legacy, slug, create)
+}
+
+fn draft_path(drafts: &Path, legacy: &Path, slug: &str, create: bool) -> Result<PathBuf> {
+    let file = format!("{slug}.md");
+    let local = drafts.join(&file);
+    let old = legacy.join(&file);
+    ensure!(legacy.is_absolute() && !legacy.is_symlink(), "expected a private directory");
+    ensure!(
+        !drafts.is_symlink() && !drafts.parent().is_some_and(Path::is_symlink),
+        "content and content/drafts must be real directories"
+    );
+    ensure!(!local.is_symlink() && !old.is_symlink(), "expected a regular draft");
+
+    // Never silently publish one of two drafts with the same name.
+    if old.try_exists()? {
+        ensure!(
+            !local.try_exists()?,
+            "{file} exists in content/drafts and ~/.local/share/rust-blog/drafts. Choose one before continuing."
+        );
+        ensure!(!create, "draft already exists at {}", old.display());
+        let dir = legacy.canonicalize()?;
+        ensure!(
+            !dir.ancestors().any(|p| p.join(".git").exists()),
+            "keep legacy drafts outside Git"
+        );
+        return Ok(dir.join(file));
     }
-    let dir = dir.canonicalize().context("create ~/.local/share/rust-blog/drafts first")?;
-    ensure!(!dir.ancestors().any(|p| p.join(".git").exists()), "keep drafts outside Git");
-    Ok(dir.join(format!("{slug}.md")))
+    if create && !drafts.try_exists()? {
+        use std::os::unix::fs::DirBuilderExt;
+        fs::DirBuilder::new().mode(0o700).create(drafts)?;
+    }
+    Ok(local)
 }
 
 fn token() -> Result<String> {
@@ -192,6 +218,51 @@ pub async fn run() -> Result<()> {
 mod tests {
     use super::*;
     use axum::body::{Body, to_bytes};
+
+    #[test]
+    fn local_drafts_coexist_with_legacy_drafts_without_shadowing_them() -> Result<()> {
+        let root = env::temp_dir().join(token()?);
+        let drafts = root.join("checkout/content/drafts");
+        let legacy = root.join("legacy");
+        fs::create_dir_all(drafts.parent().unwrap())?;
+        fs::create_dir_all(&legacy)?;
+        let resolve = |create| draft_path(&drafts, &legacy, "example", create);
+        let local = drafts.join("example.md");
+        let old = legacy.join("example.md");
+
+        assert_eq!(resolve(true)?, local);
+        assert!(drafts.is_dir());
+        fs::write(&old, "Private")?;
+        assert_eq!(resolve(false)?, old.canonicalize()?);
+        assert!(resolve(true).is_err());
+        fs::write(&local, "Another draft")?;
+        assert!(resolve(false).is_err());
+        assert!(resolve(true).is_err());
+        fs::remove_file(old)?;
+        assert_eq!(resolve(false)?, local);
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+
+    #[test]
+    fn refuse_links_from_the_draft_directory_into_posts() -> Result<()> {
+        use std::os::unix::fs::symlink;
+        let root = env::temp_dir().join(token()?);
+        let drafts = root.join("content/drafts");
+        let posts = root.join("content/posts");
+        fs::create_dir_all(&posts)?;
+        let resolve = |create| draft_path(&drafts, &root.join("legacy"), "example", create);
+        symlink(&posts, &drafts)?;
+        assert!(resolve(true).is_err());
+        assert!(resolve(false).is_err());
+        fs::remove_file(&drafts)?;
+        fs::create_dir(&drafts)?;
+        symlink(posts.join("example.md"), drafts.join("example.md"))?;
+        assert!(resolve(true).is_err());
+        assert!(resolve(false).is_err());
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
 
     fn request(host: &str, path: &str) -> Request {
         Request::builder().uri(path).header(header::HOST, host).body(Body::empty()).unwrap()

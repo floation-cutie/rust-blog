@@ -37,8 +37,18 @@ class DraftGuard(unittest.TestCase):
     def test_ignored_or_forced(self):
         (self.drafts / "private.md").write_text("Synthetic")
         self.git("check-ignore", "-q", "content/drafts/private.md")
+        self.git("add", "content")
+        self.git("diff", "--cached", "--exit-code")
         self.git("add", "-f", "content")
         self.git("commit", "-qm", "Forced", blocked=True)
+
+    def test_push_blocks_a_draft_even_after_removing_it_from_the_index(self):
+        (self.drafts / "private.md").write_text("Synthetic")
+        self.git("add", "-f", "content/drafts/private.md")
+        self.git("commit", "--no-verify", "-qm", "Bypass commit hook")
+        self.git("rm", "--cached", "content/drafts/private.md")
+        self.git("commit", "-qm", "Remove draft from tip")
+        self.git("push", "./remote", "HEAD:refs/heads/topic", blocked=True)
 
     def test_push_checks_earlier_commits_even_on_new_branches(self):
         self.git("push", "./remote", "HEAD:refs/heads/clean")
