@@ -8,7 +8,7 @@ const path = require("node:path");
 test("only the private tab reloads a selected draft and survives invalid edits", async ({ page }) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "blog-preview-"));
   const root = path.join(home, "checkout");
-  const drafts = path.join(home, ".local/share/rust-blog/drafts");
+  const drafts = path.join(root, "content/drafts");
   for (const dir of ["crates", "content/posts", "frontend", "bazel-bin/frontend"]) {
     fs.mkdirSync(path.join(root, dir), { recursive: true });
   }
@@ -61,7 +61,7 @@ test("only manual promotion makes an independent post in the checkout", () => {
     const root = path.join(home, "checkout");
     const posts = path.join(root, "content/posts");
     fs.mkdirSync(posts, { recursive: true });
-    const draft = path.join(home, ".local/share/rust-blog/drafts/example.md");
+    const draft = path.join(root, "content/drafts/example.md");
     const post = path.join(posts, "example.md");
     const run = action => spawnSync(path.resolve("crates/tooling/blog/bin"), [action], {
       cwd: root, env: { ...process.env, HOME: home, SLUG: "example" },
