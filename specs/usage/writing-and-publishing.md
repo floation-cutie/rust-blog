@@ -8,7 +8,7 @@
 
 | 我想做什么 | 运行什么 | 去哪里看 |
 | --- | --- | --- |
-| 新建私人草稿 | `make new SLUG=rust-ownership` | 终端打印的 Markdown 文件路径 |
+| 新建私人草稿 | `make new SLUG=rust-ownership` | `content/drafts/rust-ownership.md` |
 | 边写边看草稿 | `make preview SLUG=rust-ownership` | 终端打印的完整私有链接，默认端口 8082 |
 | 修改已有文章、检查首页和标签 | `make dev` | [本地博客](http://127.0.0.1:8081/) |
 | 将草稿转成待审文章 | `make publish SLUG=rust-ownership` | `content/posts/rust-ownership.md`，仅本地副本 |
@@ -17,15 +17,17 @@
 
 ## 第一次写作
 
-### 草稿到底存在哪里？
+### 在 VS Code 中直接写笔记
+
+用 VS Code 打开 `rust-blog` 文件夹，在“终端 → 新建终端”中运行命令。在左侧资源管理器展开 `content`，日常写作使用 `drafts`，准备公开后才编辑 `posts`。
 
 | 目录 | 用途 |
 | --- | --- |
-| `~/.local/share/rust-blog/drafts/` | 你自己的草稿目录。`make new` 在这里创建文件，`make preview` 和 `make publish` 从这里读取原稿。 |
-| `content/drafts/` | 仓库保留的旧目录。`.gitkeep` 只用于保留目录，写作命令不会读取这里的笔记。 |
+| `content/drafts/` | 当前项目中的私人笔记。新草稿默认放在这里，Git 只跟踪 `.gitkeep` 占位文件。 |
 | `content/posts/` | 准备公开的文章。整站预览和正式构建都从这里读取 Markdown。 |
+| `~/.local/share/rust-blog/drafts/` | 旧版草稿。已有笔记仍可预览和转稿，工具不会自动搬迁。 |
 
-把原稿放在仓库外，可以避免误提交到公开的 GitHub 仓库。旧目录虽然由 [Git 忽略](../../.gitignore)，但强制添加仍能绕过忽略规则。每份新克隆的仓库执行一次 `make drafts-install`，在提交和推送时[拦截旧目录中的草稿](../../.ci/hooks/drafts.py)。已执行过 `make hooks-install` 可以跳过。
+每份新克隆的仓库执行一次 `make drafts-install`。已执行过 `make hooks-install` 可以跳过。项目的 [Git 忽略规则](../../.gitignore) 让普通提交跳过草稿，[本地钩子](../../.ci/hooks/drafts.py) 在提交和推送时拦截强制添加的草稿。不要绕过检查。
 
 ### 1. 创建并打开草稿
 
@@ -33,19 +35,19 @@
 make new SLUG=rust-ownership
 ```
 
-用你喜欢的 Markdown 编辑器打开终端打印的文件。安装了 VS Code 的 `code` 命令时，可以直接打开这篇草稿。
+点击左侧的 `content/drafts/rust-ownership.md`。安装了 VS Code 的 `code` 命令时，也可以从终端在当前窗口打开它。
 
 ```sh
-code ~/.local/share/rust-blog/drafts/rust-ownership.md
+code -r content/drafts/rust-ownership.md
 ```
 
-也可以在 macOS 上用 Finder 打开草稿目录，再选择编辑器。
+想确认文件确实被 Git 忽略，可以运行下面的命令。输出应包含 `.gitignore` 和 `/content/drafts/`。如果没有输出，先检查忽略规则和 Git 暂存区再继续。
 
 ```sh
-open ~/.local/share/rust-blog/drafts/
+git check-ignore -v content/drafts/rust-ownership.md
 ```
 
-草稿保存在本机、Git 仓库之外。关掉预览不会丢失已保存的修改。Git 不会备份这个目录，重要笔记请另行备份。
+**Git 不会备份草稿。** 关闭预览不会丢失已保存的修改，但删除项目目录或清理被 Git 忽略的文件会丢失笔记。重要笔记请单独备份。开启多个工作区时，请回到创建草稿的那一份项目中写作。
 
 ### 2. 开启实时预览
 
@@ -57,7 +59,7 @@ make preview SLUG=rust-ownership
 
 保持终端运行，在编辑器里保存文件（macOS 按 `Cmd+S`）。浏览器开启 JavaScript 后会自动刷新。可以把编辑器和浏览器并排放置，写完一小段就看排版，无需手动构建。
 
-按 `Ctrl+C` 停止预览。下次继续写同一篇时，重新运行上面的 `make preview`，打开新链接即可。忘记文章标识时，运行 `ls ~/.local/share/rust-blog/drafts/`，取文件名去掉 `.md` 的部分。
+按 `Ctrl+C` 停止预览。下次继续写同一篇时，重新运行上面的 `make preview`，打开新链接即可。忘记文章标识时，查看 `content/drafts/` 下的文件名，去掉 `.md` 即可。
 
 ### 3. 填写 Markdown
 
@@ -164,5 +166,6 @@ git push -u origin post/rust-ownership
 | 草稿链接打不开 | 使用当前终端打印的新链接，包括随机路径。不要把 `127.0.0.1` 改成 `localhost`。 |
 | 端口被占用 | 用 `Ctrl+C` 停掉旧预览，或运行 `RUST_BLOG_PREVIEW_PORT=8091 make dev`。同时预览另一篇草稿可用 `RUST_BLOG_PREVIEW_PORT=8092 make preview SLUG=another-post`，换成已有的草稿标识。 |
 | 转稿提示占位文字或标识不匹配 | 替换模板里的标题、摘要和正文。检查文件名、`slug` 和命令中的 `SLUG` 是否一致。 |
+| 新旧目录都有同名草稿 | 先比较内容并备份，再将其中一份改名并同步修改它的 `slug`。工具遇到同名原稿会停止，避免误发。 |
 | 同名文章已存在 | `make publish` 不覆盖已有文件。修订时直接编辑 `content/posts/` 中的文章，新文章请另选唯一标识。 |
 | 转稿提示跨文件系统错误 | 草稿目录和项目目录需要位于同一文件系统。检查项目是否放在另一个磁盘或挂载卷上。 |
