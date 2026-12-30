@@ -74,12 +74,13 @@ keeps its current image until the next successful unmarked release.
 
 ## Write an article
 
-Keep private drafts **outside Git** in `~/.local/share/rust-blog/drafts/`.
-Run `make drafts-install` once per clone to install native commit and push
-guards (also included in `make hooks-install`). The old `content/drafts/`
-directory is ignored. The guards reject its files even if force-added or
-deleted in a later commit. CI can block a merge only after upload. Never
-bypass the guards or copy unpublished text into a tracked file.
+Open the project in your editor and write in `content/drafts/`. Git ignores
+the notes in this directory. Only the empty `.gitkeep` placeholder is tracked.
+Run `make drafts-install` once per clone to install commit and push guards
+(also included in `make hooks-install`). They reject force-added drafts,
+including drafts deleted in a later commit. CI only runs after upload.
+Keep a separate private backup before removing a checkout or cleaning
+ignored files. Never bypass the guards.
 
 Run `make dev` from the checkout root for published posts on
 `http://127.0.0.1:8081/`. To view one private file named `my-post.md`, run
@@ -95,8 +96,13 @@ never appears on the homepage, tag pages, normal article URLs or RSS.
 Neither command needs Docker, registry credentials or a cloud connection.
 
 Start an article with a lowercase, hyphenated slug. For example, run
-`make new SLUG=rust-build-notes` to create a private template. Replace its
-title, summary and body. Review it with `make preview SLUG=rust-build-notes`.
+`make new SLUG=rust-build-notes` to create `content/drafts/rust-build-notes.md`.
+Replace its title, summary and body. Review it with `make preview SLUG=rust-build-notes`.
+
+Existing drafts in `~/.local/share/rust-blog/drafts/` still work with preview
+and publication. No files move automatically. New drafts cannot reuse an
+existing name. If the same file name exists in both locations, compare the
+drafts and resolve the conflict before previewing or publishing.
 
 When ready, run `make publish SLUG=rust-build-notes`. This **local** step
 writes a validated copy to `content/posts/rust-build-notes.md` with today's
