@@ -319,7 +319,7 @@ Build on CI to leave memory for serving requests. Measure latency and bandwidth 
 
 - Provide a visible search form that submits a GET request such as `/search?q=axum&tag=rust`. Omit `tag` for site-wide search. On a tag page, preserve the selected tag and let readers clear it. Keep the filter exact even when correcting a query typo. Show a clear empty state when nothing matches.
 - Support form submission without JavaScript. Enhance it with HTMX live results after 250–300 ms of idle time, wait for IME composition to finish, and let `Ctrl+K` / `⌘K` focus the field.
-- Build a separate Tantivy index from published Markdown in the Bazel content pipeline. Ship it with the matching content index, keyed by slug. Open it once in the server process. Keep ordinary page requests independent of search queries.
+- Build a separate Tantivy index from published Markdown in the Bazel content pipeline. Ship it with the matching content index, keyed by slug. Open it once per content snapshot and switch both indexes together (§4.14). Keep ordinary page requests independent of search queries.
 - Index titles, tags, summaries and plain-text bodies. Start with relative weights of 10, 8, 4 and 1 respectively. Use the same Chinese and English tokenization at build and query time. Evaluate `tantivy-jieba` with mixed-language examples.
 - Try exact terms first and prefix matches while typing. If those yield no hits, use `FuzzyTermQuery` on title and tag terms for Latin words of at least four letters. Allow one edit, including a swap of adjacent letters. Limit concurrent searches and return the top 10 results. Tune these defaults against relevance and latency tests.
 
@@ -343,6 +343,16 @@ Git remains the source of truth. Package `content.index.bin`, one HTML fragment 
 - PRs validate only. Publish from a successful push to this repository's current `master` after checking the exact SHA and every required job for its path. Bind the content digest to the tested image digest. Reuse an image only when its build inputs still match. If an earlier program update failed or was skipped, fall back to the full path. A skipped job never counts as a successful publication.
 
 Use a [GitHub Actions artifact](https://docs.github.com/en/rest/actions/artifacts) for initial delivery. Identify it by the successful publication run, artifact ID and digest. Retain verified copies on the host for restarts and rollback after expiry. Huawei Cloud OBS is an optional later transport.
+
+#### Activation and recovery on Flexus L
+
+1. **Stage on the host.** Keep the five-minute timer initially. Serialize updates with the deployment lock. Require a successful artifact upload for the current `master` SHA. When shipping a new image, also require its SWR push to succeed. For a private repository, provision read-only access to contents and Actions for this repository on the host. Keep credentials outside the image, snapshot and logs.
+2. **Verify before loading.** Check the archive against the digest from the trusted run. Extract into a fresh, size-limited directory. Reject escaping paths, links, missing or extra files, invalid metadata, checksum failures and incompatible formats. Check the image digest and branch tip again before activation. Leave the active version untouched on failure.
+3. **Load in the background.** Mount the parent content directory read-only. It contains immutable `releases/<digest>/` directories and a `current` pointer. The host replaces the pointer atomically. A single worker in `web-server` checks it independently of HTTP requests, resolves the directory once and loads the whole catalog off the request threads. Discard a superseded candidate before swapping.
+4. **Switch in memory.** Each request holds one shared, immutable snapshot for its lifetime. Swap only the catalog reference under a short lock. Never hold the lock across I/O, rendering or an await. Existing requests finish on the previous version. New requests use the new one for home, articles, tag counts, tag lists and RSS. Keep the router and request counters alive. Update the post gauge and expose the loaded digest only to the host. No draft routes or forced browser refresh in production.
+5. **Confirm or restore.** Require the loaded digest to match within a bounded timeout, then probe the changed routes over private HTTPS. Record the verified image digest, content digest and filing number together. On rejection, timeout or failed probes, restore and verify the previous pointer and in-memory snapshot. Restore the matching image and filing number if they changed. Suppress repeated activation of the same rejected release.
+
+Keep the last two verified releases locally. On restart, recover the last confirmed pair before retrying pending work. An expired artifact or an outage delays updates without erasing the running version. If the first release fails, stay offline. Bootstrap the first external snapshot from the same commit as its image and verify privately before enabling automatic updates.
 
 ## 5. Architecture
 
