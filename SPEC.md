@@ -336,6 +336,12 @@ Build on CI to leave memory for serving requests. Measure latency and bandwidth 
 
 Git remains the source of truth. Package `content.index.bin`, one HTML fragment per slug and `manifest.json`. Record the source commit, format version and each payload file's path, size and SHA-256 in the manifest. Exclude drafts, Markdown sources and credentials. The server must declare which format versions it can read.
 
+#### Bundle format v1
+
+- [`make content-bundle`](README.md#build-a-content-bundle) checks the tracked post set and builds a deterministic, uncompressed tar of at most 128 MiB. The first member is compact UTF-8 `manifest.json` (up to 1 MiB), followed by `content.index.bin` (up to 16 MiB) and the HTML files in index order. Use regular files with fixed GNU headers, mode 0644 and zero UID, GID and mtime.
+- The manifest contains `format_version` (1), `source_commit` (40 lowercase hex digits) and `files` in payload order. Each record contains `path`, `size` in bytes and `sha256` in lowercase hex. The release ID is the SHA-256 of the complete tar, including the manifest. Preserve the exact bytes.
+- The standalone tool checks the expected release ID and commit before staging. Only the host may change `current`. The server accepts v1 for mounted releases and rechecks the canonical manifest, file set, catalog and reconstructed tar digest at startup and on each candidate change. Requests read the in-memory catalog. Fixed catalogs still use their original format.
+
 #### Choosing a release
 
 - Classify the whole change, including both sides of renames. Only changes confined to regular files matching `content/posts/*.md` qualify for the content path. Keep the draft history guard. Validate frontmatter, unique slugs, rendering, index consistency and reader routes including tags and RSS. Skip image builds in both CI and publication, including the one inside `make deploy-test`.
@@ -563,7 +569,7 @@ Keep the Stage 1b launch checklist intact. Use separate PRs in this order.
 
 - [x] Load and swap immutable catalogs in `web-server` under concurrent reads.
 - [x] Separate the application image from its read-only content mount and test the pair with `make app-image-test`. Keep publishing the bundled image until the host supports both paths.
-- [ ] Build versioned content bundles and verify the manifest and rejected inputs.
+- [x] Build versioned content bundles and verify the manifest and rejected inputs.
 - [ ] Split CI and publication. Prove that post-only edits build no image and mixed changes run all four jobs.
 - [ ] Rehearse initial delivery, hot reload and rollback on private Flexus L. Attach the §4.14 measurements before enabling automatic updates.
 

@@ -149,6 +149,43 @@ index plus one HTML fragment per article under
 and then by slug. The server reads posts from memory. The RSS feed contains
 the latest 20 posts.
 
+### Build a content bundle
+
+Run `make content-bundle` from a clean checkout. It builds the compiler
+output and the native release tool with Bazel, writes and verifies
+`.cache/content/<commit>.tar` and prints `source_commit`, `archive` and
+`sha256`. No Docker build or upload runs. The command rejects edits to
+tracked files and extra Markdown under `content/posts/`, including ignored
+posts. Private notes in `content/drafts/` stay outside the bundle.
+
+For delivery, obtain both the expected commit and the **tar file's digest**
+from a trusted publication run. A checksum supplied only by the download
+cannot establish its origin. Use a verifier built for the host platform.
+
+For a local rehearsal, run `make content-bundle`, then set the shell variable
+`EXPECTED_SHA256` to the printed digest before running these commands.
+
+```sh
+commit=$(git rev-parse HEAD)
+archive=".cache/content/$commit.tar"
+tool=bazel-bin/crates/content-bundle/bin
+"$tool" verify "$archive" "${EXPECTED_SHA256:?Set EXPECTED_SHA256}" "$commit"
+CONTENT_ROOT=$(mktemp -d) &&
+  chmod 755 "$CONTENT_ROOT" &&
+  "$tool" stage "$archive" "$EXPECTED_SHA256" "$commit" "$CONTENT_ROOT"
+```
+
+`stage` verifies again before writing under `releases/<sha256>/` and
+leaves `current` untouched. A retry checks the existing directory and
+refuses to overwrite damaged files. Serialize writers to this trusted
+root. Make sure the container user (UID 65532) can read the staged files.
+For the **first** snapshot in that new local directory, create the pointer
+after staging succeeds.
+
+```sh
+ln -s "releases/$EXPECTED_SHA256" "$CONTENT_ROOT/current"
+```
+
 ### Reload compiled posts
 
 `make app-image` builds the server and stylesheet without compiling or
@@ -162,11 +199,12 @@ To use your own verified snapshots, set `BLOG_CONTENT_ROOT` to a trusted
 parent directory mounted read-only in the container. Mount the parent so
 the server sees replacements of the link inside it.
 Its `current` symlink must point to `releases/<digest>` using a relative path.
-Each immutable release contains `content.index.bin` and one `<slug>.html` per
-post as regular files. The digest is a 64-character lowercase SHA-256 hex
-identifier supplied by the host. The server checks the catalog structure and
-trusts the host to verify the digest before staging a release. Automated
-delivery and manifest verification are pending in [SPEC §4.14](SPEC.md#414-independent-post-releases-and-hot-reload-planned).
+Each release needs a v1 `manifest.json`, `content.index.bin` and one
+`<slug>.html` per post. The worker checks the files and reconstructs the
+tar digest before serving the snapshot. Repack older mounted snapshots
+that lack a manifest. Fixed `BLOG_CONTENT_DIR` catalogs and bundled
+images still work without one. Automated delivery is pending in
+[SPEC §4.14](SPEC.md#414-independent-post-releases-and-hot-reload-planned).
 
 With `CONTENT_ROOT` set to the absolute path of that directory on the host,
 run the following commands. The application image requires external content.
@@ -214,6 +252,7 @@ See [local database instructions](ops/README.md) for the optional development se
 
 - `crates/domain`, `crates/ports` and `crates/application` model published posts and reading operations.
 - `crates/content-build` compiles Markdown into a snapshot. It stays outside the serving binary.
+- `crates/content-bundle` packages compiled posts and shares the release verifier with the server.
 - `crates/web-server` loads the snapshot, assembles the application and handles shutdown.
 - `crates/web-api` owns the HTTP routes, templates, `/healthz` and Prometheus `/metrics`.
 - `frontend/` contains the stylesheet source. Bazel resolves the JavaScript tools from `pnpm-lock.yaml`.
