@@ -16,7 +16,21 @@ use rust_blog_web_api::Snapshot;
 use super::Catalog;
 
 fn target(root: &Path) -> Result<String> {
-    let link = fs::read_link(root.join("current")).context("cannot read current content link")?;
+    let current = root.join("current");
+    let link = match fs::read_link(&current) {
+        // Docker Desktop can cache the old directory entry after the host
+        // replaces the symlink. Refresh that entry and retry readlink once.
+        Err(error) if error.kind() == std::io::ErrorKind::InvalidInput => {
+            for entry in fs::read_dir(root)? {
+                if entry?.file_name() == "current" {
+                    break;
+                }
+            }
+            fs::read_link(&current)
+        }
+        result => result,
+    }
+    .context("cannot read current content link")?;
     let digest = link
         .to_str()
         .and_then(|path| path.strip_prefix("releases/"))
@@ -74,7 +88,7 @@ pub(super) fn watch(root: PathBuf) -> Result<impl Fn() -> Arc<Snapshot> + Send +
                 Err(error) => {
                     let message = format!("{error:#}");
                     if last_error.as_ref() != Some(&message) {
-                        tracing::warn!(%message, "keeping previous content");
+                        tracing::warn!(error = %message, "keeping previous content");
                         last_error = Some(message);
                     }
                 }
@@ -110,6 +124,12 @@ mod tests {
         let original = load(&root, &seen)?;
         let current = RwLock::new(original.clone());
         refresh(&root, &mut seen, &current)?;
+        assert!(Arc::ptr_eq(&original, &current.read().unwrap()));
+
+        // A genuine non-link must still fail after refreshing the directory entry.
+        fs::remove_file(root.join("current"))?;
+        fs::write(root.join("current"), format!("releases/{seen}"))?;
+        assert!(refresh(&root, &mut seen, &current).is_err());
         assert!(Arc::ptr_eq(&original, &current.read().unwrap()));
 
         for link in ["../private", "/tmp/posts", "releases/../drafts", "releases/short"] {

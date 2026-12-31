@@ -557,12 +557,12 @@ Allow about two weeks of engineering time. Start domain and filing work in paral
 
 **After launch** · Complete the [public security filing](https://support.huaweicloud.com/icp_faq/zh-cn_topic_0115816373.html) within 30 days of opening the site.
 
-### Independent post releases (§4.14, planned)
+### Independent post releases (§4.14, in progress)
 
 Keep the Stage 1b launch checklist intact. Use separate PRs in this order.
 
-- [ ] Load and swap immutable catalogs in `web-server` under concurrent reads.
-- [ ] Separate the image from its read-only content mount and test the pair.
+- [x] Load and swap immutable catalogs in `web-server` under concurrent reads.
+- [x] Separate the application image from its read-only content mount and test the pair with `make app-image-test`. Keep publishing the bundled image until the host supports both paths.
 - [ ] Build versioned content bundles and verify the manifest and rejected inputs.
 - [ ] Split CI and publication. Prove that post-only edits build no image and mixed changes run all four jobs.
 - [ ] Rehearse initial delivery, hot reload and rollback on private Flexus L. Attach the §4.14 measurements before enabling automatic updates.
