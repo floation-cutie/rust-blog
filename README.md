@@ -71,7 +71,7 @@ Run `make deploy-test` to exercise a private registry, Caddy HTTPS and
 automatic rollback on loopback. See the [private release guide](ops/deploy/README.md)
 for the separate switches for SWR publishing and private host deployment.
 For local tooling changes, include `[skip swr]` in the final merge commit
-message. All CI jobs still run. Publication skips this revision and the host
+message. CI still validates the selected path. Publication skips this revision and the host
 keeps its current image until the next successful unmarked release.
 
 ## Write an article
@@ -158,6 +158,13 @@ output and the native release tool with Bazel, writes and verifies
 tracked files and extra Markdown under `content/posts/`, including ignored
 posts. Private notes in `content/drafts/` stay outside the bundle.
 
+Use `make content-test` to stage and read the archive with the native server.
+CI uses this check for post-only changes. It skips Docker, including the
+image builds inside `make deploy-test`. With the current host, a post-only
+release produces a preview artifact and leaves the running site unchanged.
+See [release modes](ops/deploy/README.md#post-releases) for the switch
+to paired releases and the full-build fallback.
+
 For delivery, obtain both the expected commit and the **tar file's digest**
 from a trusted publication run. A checksum supplied only by the download
 cannot establish its origin. Use a verifier built for the host platform.
@@ -189,7 +196,7 @@ ln -s "releases/$EXPECTED_SHA256" "$CONTENT_ROOT/current"
 ### Reload compiled posts
 
 `make app-image` builds the server and stylesheet without compiling or
-packaging posts. The current SWR workflow still publishes `make image`,
+packaging posts. The default full release still publishes `make image`,
 which adds a single layer of compiled posts to that same application image.
 Use `make app-image-test` to try an edit and rollback with a temporary
 read-only mount. The test stages two snapshots and removes the container
@@ -238,6 +245,7 @@ does not trigger a reload.
 | `make e2e` | Desktop and mobile reading, navigation without JavaScript, theme persistence, missing pages and RSS |
 | `make db-test` | PostgreSQL 17 in a temporary Docker container, migrations and counter updates |
 | `make loadtest` | A 30-second Goose smoke test on a temporary local port, with a report in `loadtest.html` |
+| `make content-test` | Build, verify, stage and smoke-test the current commit's posts on loopback without Docker |
 | `make image-test` | Build and load `rust-blog:local`, check the standalone server on a temporary loopback port and remove the container (Docker and Python 3.9+) |
 | `make app-image-test` | Check the application image has no Bazel content dependencies and exercise a mounted edit and rollback in one process |
 | `make deploy-test` | Test both images, then rehearse a failed first deployment and a failed replacement of the bundled image in a temporary Compose project |

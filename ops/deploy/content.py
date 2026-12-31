@@ -1,5 +1,6 @@
 """Build and verify a full release from a clean checkout without building an image."""
 
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -54,6 +55,16 @@ def pack(tool, compiled, commit, archive):
     ).strip()
     subprocess.run([tool, "verify", archive, digest, commit], check=True)
     return digest
+
+
+def current_bundle():
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    archive = Path(".cache/content") / f"{commit}.tar"
+    sha = hashlib.sha256()
+    with archive.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            sha.update(chunk)
+    return commit, archive, sha.hexdigest()
 
 
 def main(bazel):

@@ -243,9 +243,9 @@ No `cytoderm-governance` Python module. No env-threading harness — solo dev ed
 
 **Validation** runs in `ci.yml` using a disposable loopback registry.
 
-Pull requests to `master` and pushes to `master` currently run four jobs. The proposed split for post edits is in §4.14.
+For PRs and pushes to `master`, `changes` checks draft history and the complete Git range. Regular post-only changes run `content-test` (`make content-test`) against a staged archive and native server, including tags and RSS. Full changes and manual runs use the four jobs below. See §4.14 for compatibility and recovery.
 1. `check` runs `make check` on Linux x86_64.
-2. `build-test` runs `make build`, `make db-test` and `make deploy-test` (includes `make image-test`).
+2. `build-test` runs `make content-bundle`, `make build`, `make db-test` and `make deploy-test` including the matching mounted archive.
 3. `e2e` installs Chromium and runs `make e2e`. Playwright checks local and public RSS origins on loopback ports `18765` and `18766`.
 4. `loadtest-smoke` runs `make loadtest` for 30 seconds on a temporary local port and uploads the Goose report.
 
@@ -259,7 +259,7 @@ Concurrency: `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: tr
 
 **Stage 1b** uses `image-and-deploy.yml` after `ci.yml` completes. Publishing requires `SWR_PUBLISH_ENABLED=true`. For the private preview enable the host's `rust-blog-poll.timer` after a verified manual release. Leave `PRIVATE_DEPLOY_ENABLED` unset. That switch enables the alternative SSH receiver. Choose only one deployment method.
 
-1. **Select the commit.** Require a successful [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) for a push to this repository’s `master`. All four jobs above must pass. Check out that run’s `head_sha`. PRs and manual CI runs cannot publish images or deploy.
+1. **Select the commit.** Require a successful [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) for a push to this repository’s current `master`. Require `changes` and every job for the selected path to pass in the triggering attempt. Check out its `head_sha`. PRs and manual runs cannot publish. The following steps describe the default full release.
 2. **Package and test.** Run `make image-test` for Linux/amd64. The image includes the binary, runtime libraries, `content/published_posts/` (index and HTML) and `frontend/blog.css`. The checks in §4.10 run as a non-root user with a read-only filesystem, no mounts and no database.
 3. **Publish once.** Push the tested image with `//crates/web-server:image_push` to [private SWR](https://support.huaweicloud.com/usermanual-swr/swr_01_0011.html). Record the commit SHA and immutable image digest. Give CI push access and the host pull-only access.
 4. **Deploy and recover.** Serialize deployments separately from CI. The host checks the public Actions run and SWR push step for the current `master` commit, resolves the commit tag in the verified private repository and pulls by digest. Recheck the tip before switching images. Keep the host scripts and loopback Compose configuration fixed. Verify the running image and repeat the HTTPS smoke tests. On failure restore the previous digest and filing number and verify them again. If the first release fails, keep the site offline. Public access requires the checks in §7.
@@ -343,6 +343,8 @@ Git remains the source of truth. Package `content.index.bin`, one HTML fragment 
 - The standalone tool checks the expected release ID and commit before staging. Only the host may change `current`. The server accepts v1 for mounted releases and rechecks the canonical manifest, file set, catalog and reconstructed tar digest at startup and on each candidate change. Requests read the in-memory catalog. Fixed catalogs still use their original format.
 
 #### Choosing a release
+
+The [publication workflow](ops/deploy/README.md#post-releases) defaults to bundled images for full changes and preview artifacts for post-only pushes. Previews leave the host unchanged. With `POST_RELEASES_ENABLED=true`, publish a tested application and matching tar together, then reuse the image for compatible post-only changes. A missing compatible record at push time requires full CI. Keep this switch off until the receiver is ready.
 
 - Classify the whole change, including both sides of renames. Only changes confined to regular files matching `content/posts/*.md` qualify for the content path. Keep the draft history guard. Validate frontmatter, unique slugs, rendering, index consistency and reader routes including tags and RSS. Skip image builds in both CI and publication, including the one inside `make deploy-test`.
 - For program changes, mixed changes, an unknown base or an incompatible format, run all four §4.9 jobs. Test the new image with its matching snapshot mounted read-only and publish the pair together. Keep the current image-only workflow until the host supports both paths.
@@ -570,7 +572,7 @@ Keep the Stage 1b launch checklist intact. Use separate PRs in this order.
 - [x] Load and swap immutable catalogs in `web-server` under concurrent reads.
 - [x] Separate the application image from its read-only content mount and test the pair with `make app-image-test`. Keep publishing the bundled image until the host supports both paths.
 - [x] Build versioned content bundles and verify the manifest and rejected inputs.
-- [ ] Split CI and publication. Prove that post-only edits build no image and mixed changes run all four jobs.
+- [x] Split CI and publication. Prove that post-only edits build no image and mixed changes run all four jobs.
 - [ ] Rehearse initial delivery, hot reload and rollback on private Flexus L. Attach the §4.14 measurements before enabling automatic updates.
 
 ### Stage 2 — Hardening (~3 weeks)
