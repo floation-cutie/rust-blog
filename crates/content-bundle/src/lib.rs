@@ -3,7 +3,13 @@
 mod stage;
 mod verify;
 
-use std::{collections::BTreeSet, fs, io::Write, path::Path};
+use std::{
+    collections::BTreeSet,
+    ffi::{OsStr, OsString},
+    fs,
+    io::Write,
+    path::Path,
+};
 
 use anyhow::{Context, Result, anyhow, ensure};
 use rust_blog_domain::{CONTENT_INDEX_FILE, Post, PostMetadata};
@@ -51,11 +57,14 @@ impl Payload {
         Ok(Self { index, posts })
     }
 
-    fn from_dir(dir: &Path) -> Result<Self> {
-        Self::read(|name| {
-            let path = dir.join(name);
-            fs::read(&path).with_context(|| format!("cannot load {}", path.display()))
-        })
+    fn from_checked_dir(dir: &Path, mut names: BTreeSet<OsString>) -> Result<Self> {
+        // Count alone misses case-only substitutions on case-insensitive hosts.
+        let payload = Self::read(|name| {
+            ensure!(names.remove(OsStr::new(name)), "missing {name}");
+            Ok(fs::read(dir.join(name))?)
+        })?;
+        ensure!(names.is_empty(), "unexpected content files");
+        Ok(payload)
     }
 
     fn files(&self) -> impl Iterator<Item = (String, &[u8])> {
@@ -66,7 +75,11 @@ impl Payload {
 
 /// Fixed catalogs include Bazel runfiles, which may be symlinks.
 pub fn load_posts(dir: &Path) -> Result<Vec<Post>> {
-    Ok(Payload::from_dir(dir)?.posts)
+    let payload = Payload::read(|name| {
+        let path = dir.join(name);
+        fs::read(&path).with_context(|| format!("cannot load {}", path.display()))
+    })?;
+    Ok(payload.posts)
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
@@ -112,9 +125,7 @@ impl Bundle {
     }
 
     pub fn pack(dir: &Path, commit: &str) -> Result<Self> {
-        let count = check_directory(dir)?;
-        let payload = Payload::from_dir(dir)?;
-        ensure!(count == 1 + payload.posts.len(), "unexpected files in compiled content");
+        let payload = Payload::from_checked_dir(dir, check_directory(dir)?)?;
         Self::new(payload, commit)
     }
 
@@ -142,19 +153,30 @@ impl Bundle {
     }
 }
 
-fn check_directory(dir: &Path) -> Result<usize> {
+fn check_directory(dir: &Path) -> Result<BTreeSet<OsString>> {
     ensure!(dir.symlink_metadata()?.is_dir(), "expected a regular directory");
     let mut remaining = MAX_ARCHIVE;
-    let mut count = 0;
+    let mut names = BTreeSet::new();
     for entry in fs::read_dir(dir)? {
-        let meta = entry?.metadata()?;
+        let entry = entry?;
+        let name = entry.file_name();
+        let meta = entry.metadata()?;
         ensure!(meta.is_file(), "expected regular content files");
         #[cfg(unix)]
         ensure!(std::os::unix::fs::MetadataExt::nlink(&meta) == 1, "unexpected hard link");
-        remaining = remaining.checked_sub(meta.len()).context("oversized content")?;
-        count += 1;
+        if name == CONTENT_INDEX_FILE {
+            ensure!(meta.len() <= MAX_INDEX as u64, "oversized index");
+        } else if name == MANIFEST {
+            ensure!(meta.len() <= MAX_MANIFEST as u64, "oversized manifest");
+        }
+        // Account for at least one tar header even for empty files.
+        remaining = remaining
+            .checked_sub(512)
+            .and_then(|n| n.checked_sub(meta.len()))
+            .context("oversized content")?;
+        names.insert(name);
     }
-    Ok(count)
+    Ok(names)
 }
 
 #[cfg(test)]

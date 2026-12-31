@@ -44,12 +44,10 @@ impl Bundle {
 
     /// Verify the exact bytes that the worker will publish, even after a restart.
     pub fn load_release(dir: &Path, digest: &str) -> Result<Vec<Post>> {
-        let count = check_directory(dir)?;
-        let path = dir.join(MANIFEST);
-        ensure!(path.metadata()?.len() <= MAX_MANIFEST as u64, "oversized manifest");
-        let manifest = fs::read(path)?;
-        let payload = Payload::from_dir(dir)?;
-        ensure!(count == 2 + payload.posts.len(), "unexpected files in release");
+        let mut names = check_directory(dir)?;
+        ensure!(names.remove(OsStr::new(MANIFEST)), "missing manifest");
+        let manifest = fs::read(dir.join(MANIFEST))?;
+        let payload = Payload::from_checked_dir(dir, names)?;
         Ok(Self::checked(payload, &manifest, digest, None)?.payload.posts)
     }
 

@@ -56,6 +56,28 @@ mod tests {
     use std::{io::Cursor, os::unix::fs::symlink};
 
     #[test]
+    fn reject_misnamed_files_and_oversized_inputs_before_reading() -> Result<()> {
+        let dir = std::env::temp_dir().join(format!("blog-limits-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        let index = dir.join(CONTENT_INDEX_FILE);
+        fs::write(&index, encoded(&["rust"]))?;
+        fs::write(dir.join("Rust.html"), "rust")?;
+        assert!(Bundle::pack(&dir, &"a".repeat(40)).is_err());
+        for (path, limit) in [
+            (MANIFEST, MAX_MANIFEST as u64),
+            (CONTENT_INDEX_FILE, MAX_INDEX as u64),
+            ("rust.html", MAX_ARCHIVE),
+        ] {
+            let file = dir.join(path);
+            File::create(&file)?.set_len(limit + 1)?;
+            assert!(check_directory(&dir).is_err());
+            fs::remove_file(file)?;
+        }
+        fs::remove_dir_all(dir)?;
+        Ok(())
+    }
+
+    #[test]
     fn verify_before_staging_and_never_change_current() -> Result<()> {
         let root = std::env::temp_dir().join(format!("blog-stage-{}", std::process::id()));
         let compiled = root.join("compiled");
