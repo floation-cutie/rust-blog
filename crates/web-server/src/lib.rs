@@ -1,17 +1,16 @@
 mod reload;
 
 use std::{
-    collections::BTreeSet,
     fs,
     net::{IpAddr, Ipv4Addr, SocketAddr},
     path::{Path, PathBuf},
 };
 
-use anyhow::{Context, Result, anyhow, ensure};
+use anyhow::{Context, Result, ensure};
 use axum::Router;
 use figment::{Figment, providers::Env};
 use rust_blog_application::BlogApplication;
-use rust_blog_domain::{CONTENT_INDEX_FILE, Post, PostMetadata};
+use rust_blog_domain::Post;
 use rust_blog_ports::PostRepository;
 use serde::Deserialize;
 use tokio::net::TcpListener;
@@ -78,30 +77,7 @@ impl PostRepository for Catalog {
 
 impl Catalog {
     fn load(dir: &Path) -> Result<Self> {
-        let index = fs::read(dir.join(CONTENT_INDEX_FILE))
-            .with_context(|| format!("cannot load article index from {}", dir.display()))?;
-        Self::decode(&index, |slug| {
-            let path = dir.join(format!("{slug}.html"));
-            fs::read_to_string(&path).with_context(|| path.display().to_string())
-        })
-    }
-
-    fn decode(index: &[u8], read_html: impl Fn(&str) -> Result<String>) -> Result<Self> {
-        let (entries, used): (Vec<PostMetadata>, _) = bincode_next::serde::decode_from_slice(
-            index,
-            bincode_next::config::standard().with_limit::<{ 16 * 1024 * 1024 }>(),
-        )?;
-        ensure!(used == index.len(), "trailing data in content index");
-        let mut posts = Vec::with_capacity(entries.len());
-        let mut slugs = BTreeSet::new();
-        for meta in entries {
-            // Validate before using a decoded slug in a filesystem path.
-            meta.validate().map_err(|e| anyhow!(e))?;
-            ensure!(slugs.insert(meta.slug.clone()), "duplicate slug {}", meta.slug);
-            let html = read_html(&meta.slug)?;
-            posts.push(Post::new(meta, html).map_err(|e| anyhow!(e))?);
-        }
-        Ok(Self(posts))
+        Ok(Self(rust_blog_content_bundle::load_posts(dir)?))
     }
 }
 
@@ -160,6 +136,7 @@ async fn shutdown() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rust_blog_domain::PostMetadata;
 
     #[test]
     fn bind_address_and_port_are_independent() {
@@ -210,16 +187,5 @@ mod tests {
         };
         bincode_next::serde::encode_to_vec([meta].as_slice(), bincode_next::config::standard())
             .unwrap()
-    }
-
-    #[test]
-    fn load_only_valid_indexed_fragments() {
-        let catalog =
-            Catalog::decode(&encoded("rust"), |slug| Ok(format!("<p>{slug}</p>"))).unwrap();
-        let app = BlogApplication::new(catalog);
-        assert_eq!(app.list_posts_by_tag("rust")[0].html(), "<p>rust</p>");
-        assert!(Catalog::decode(&encoded("../bad"), |_| panic!("invalid path read")).is_err());
-        assert!(Catalog::decode(&encoded("missing"), |_| anyhow::bail!("missing")).is_err());
-        assert!(Catalog::decode(&[1, 2, 3], |_| panic!("bad index")).is_err());
     }
 }

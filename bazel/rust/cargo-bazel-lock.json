@@ -1,5 +1,5 @@
 {
-  "checksum": "bc377359c22d3ecb6b1813e51bfba8fb75a2b9569e23a8e5e15c8b06630f5133",
+  "checksum": "b1c6de011d4678dc6b05199026214af0cb0674af0eb939f3d9b5ecd71a7527cf",
   "crates": {
     "adler2 2.0.1": {
       "name": "adler2",
@@ -18860,6 +18860,52 @@
       ],
       "license_file": null
     },
+    "rust-blog-content-bundle 0.1.0": {
+      "name": "rust-blog-content-bundle",
+      "version": "0.1.0",
+      "package_url": null,
+      "repository": null,
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rust_blog_content_bundle",
+            "crate_root": "src/lib.rs",
+            "srcs": {
+              "allow_empty": true,
+              "include": [
+                "**/*.rs"
+              ]
+            }
+          }
+        }
+      ],
+      "library_target_name": "rust_blog_content_bundle",
+      "common_attrs": {
+        "compile_data_glob": [
+          "**"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "anyhow 1.0.105",
+              "target": "anyhow"
+            },
+            {
+              "id": "bincode-next 3.2.1",
+              "target": "bincode_next"
+            }
+          ],
+          "selects": {}
+        },
+        "edition": "2024",
+        "version": "0.1.0"
+      },
+      "license": "MIT",
+      "license_ids": [
+        "MIT"
+      ],
+      "license_file": null
+    },
     "rust-blog-domain 0.1.0": {
       "name": "rust-blog-domain",
       "version": "0.1.0",
@@ -19194,10 +19240,6 @@
               "target": "axum"
             },
             {
-              "id": "bincode-next 3.2.1",
-              "target": "bincode_next"
-            },
-            {
               "id": "figment 0.10.19",
               "target": "figment"
             },
@@ -19220,6 +19262,15 @@
             {
               "id": "url 2.5.9",
               "target": "url"
+            }
+          ],
+          "selects": {}
+        },
+        "deps_dev": {
+          "common": [
+            {
+              "id": "bincode-next 3.2.1",
+              "target": "bincode_next"
             }
           ],
           "selects": {}
@@ -30313,6 +30364,7 @@
     "rust-blog-adapters-sqlite 0.1.0": "crates/adapters/sqlite",
     "rust-blog-application 0.1.0": "crates/application",
     "rust-blog-content-build 0.1.0": "crates/content-build",
+    "rust-blog-content-bundle 0.1.0": "crates/content-bundle",
     "rust-blog-domain 0.1.0": "crates/domain",
     "rust-blog-loadtest 0.1.0": "crates/loadtest",
     "rust-blog-ports 0.1.0": "crates/ports",

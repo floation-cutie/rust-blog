@@ -3041,6 +3041,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rust-blog-content-bundle"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bincode-next",
+ "rust-blog-domain",
+]
+
+[[package]]
 name = "rust-blog-domain"
 version = "0.1.0"
 dependencies = [
@@ -3116,6 +3125,7 @@ dependencies = [
  "bincode-next",
  "figment",
  "rust-blog-application",
+ "rust-blog-content-bundle",
  "rust-blog-domain",
  "rust-blog-ports",
  "rust-blog-web-api",

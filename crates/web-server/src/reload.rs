@@ -103,7 +103,8 @@ mod tests {
     use std::{os::unix::fs::symlink, time::Instant};
 
     use super::*;
-    use crate::{CONTENT_INDEX_FILE, tests::encoded};
+    use crate::tests::encoded;
+    use rust_blog_domain::CONTENT_INDEX_FILE;
 
     fn point(root: &Path, link: &str) -> Result<()> {
         symlink(link, root.join("next"))?;
