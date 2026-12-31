@@ -11,6 +11,7 @@ use std::{
 
 use anyhow::{Context, Result, ensure};
 use rust_blog_application::BlogApplication;
+use rust_blog_content_bundle::Bundle;
 use rust_blog_web_api::Snapshot;
 
 use super::Catalog;
@@ -44,14 +45,8 @@ fn target(root: &Path) -> Result<String> {
 fn load(root: &Path, digest: &str) -> Result<Arc<Snapshot>> {
     let releases = root.join("releases");
     let dir = releases.join(digest);
-    ensure!(
-        releases.symlink_metadata()?.is_dir() && dir.symlink_metadata()?.is_dir(),
-        "release directories cannot be links"
-    );
-    for entry in fs::read_dir(&dir)? {
-        ensure!(entry?.file_type()?.is_file(), "expected regular content files");
-    }
-    let app = BlogApplication::new(Catalog::load(&dir)?);
+    ensure!(releases.symlink_metadata()?.is_dir(), "releases cannot be a link");
+    let app = BlogApplication::new(Catalog(Bundle::load_release(&dir, digest)?));
     Ok(Arc::new(Snapshot::new(app, Some(digest))?))
 }
 
@@ -100,7 +95,7 @@ pub(super) fn watch(root: PathBuf) -> Result<impl Fn() -> Arc<Snapshot> + Send +
 
 #[cfg(all(test, unix))]
 mod tests {
-    use std::{os::unix::fs::symlink, time::Instant};
+    use std::{io::Cursor, os::unix::fs::symlink, time::Instant};
 
     use super::*;
     use crate::tests::encoded;
@@ -112,16 +107,27 @@ mod tests {
         Ok(())
     }
 
+    fn publish(root: &Path, slug: &str) -> Result<String> {
+        let dir = root.join(format!("compiled-{slug}"));
+        fs::create_dir(&dir)?;
+        fs::write(dir.join(CONTENT_INDEX_FILE), encoded(slug))?;
+        fs::write(dir.join(format!("{slug}.html")), slug)?;
+        let commit = "a".repeat(40);
+        let bundle = Bundle::pack(&dir, &commit)?;
+        let digest = bundle.digest()?;
+        let mut bytes = Vec::new();
+        bundle.write(&mut bytes)?;
+        Bundle::stage(Cursor::new(bytes), &digest, &commit, root)?;
+        point(root, &format!("releases/{digest}"))?;
+        Ok(digest)
+    }
+
     #[test]
     fn invalid_releases_leave_the_previous_snapshot_live() -> Result<()> {
         let root = std::env::temp_dir().join(format!("blog-invalid-{}", std::process::id()));
         fs::create_dir(&root)?;
-        let mut seen = "a".repeat(64);
+        let mut seen = publish(&root, "first")?;
         let first = root.join("releases").join(&seen);
-        fs::create_dir_all(&first)?;
-        fs::write(first.join(CONTENT_INDEX_FILE), encoded("first"))?;
-        fs::write(first.join("first.html"), "first")?;
-        point(&root, &format!("releases/{seen}"))?;
         let original = load(&root, &seen)?;
         let current = RwLock::new(original.clone());
         refresh(&root, &mut seen, &current)?;
@@ -137,15 +143,27 @@ mod tests {
             point(&root, link)?;
             assert!(refresh(&root, &mut seen, &current).is_err());
         }
-        for (letter, data) in [("b", vec![1]), ("c", encoded("missing")), ("d", encoded("link"))] {
-            let name = format!("releases/{}", letter.repeat(64));
-            let dir = root.join(&name);
-            fs::create_dir(&dir)?;
-            fs::write(dir.join(CONTENT_INDEX_FILE), data)?;
-            if letter == "d" {
-                symlink(first.join("first.html"), dir.join("link.html"))?;
+        for slug in ["index", "missing", "link", "extra", "body", "manifest", "moved"] {
+            let id = publish(&root, slug)?;
+            let dir = root.join("releases").join(&id);
+            let html = dir.join(format!("{slug}.html"));
+            match slug {
+                "index" => fs::write(dir.join(CONTENT_INDEX_FILE), [1])?,
+                "missing" => fs::remove_file(html)?,
+                "link" => {
+                    fs::remove_file(&html)?;
+                    symlink(first.join("first.html"), html)?;
+                }
+                "extra" => fs::write(dir.join("extra.md"), "unexpected")?,
+                "body" => fs::write(html, "edit")?,
+                "manifest" => fs::remove_file(dir.join("manifest.json"))?,
+                "moved" => {
+                    let wrong = format!("releases/{}", "b".repeat(64));
+                    fs::rename(dir, root.join(&wrong))?;
+                    point(&root, &wrong)?;
+                }
+                _ => unreachable!(),
             }
-            point(&root, &name)?;
             assert!(watch(root.clone()).is_err());
             assert!(refresh(&root, &mut seen, &current).is_err());
             refresh(&root, &mut seen, &current)?; // Do not retry the same bad release.
@@ -159,18 +177,10 @@ mod tests {
     fn worker_replaces_the_snapshot_while_a_reader_holds_the_old_one() -> Result<()> {
         let root = std::env::temp_dir().join(format!("blog-worker-{}", std::process::id()));
         fs::create_dir(&root)?;
-        let publish = |letter: &str| -> Result<()> {
-            let name = format!("releases/{}", letter.repeat(64));
-            let dir = root.join(&name);
-            fs::create_dir_all(&dir)?;
-            fs::write(dir.join(CONTENT_INDEX_FILE), encoded(letter))?;
-            fs::write(dir.join(format!("{letter}.html")), letter)?;
-            point(&root, &name)
-        };
-        publish("a")?;
+        publish(&root, "a")?;
         let read = watch(root.clone())?;
         let held = read();
-        publish("b")?;
+        publish(&root, "b")?;
         let deadline = Instant::now() + Duration::from_secs(5);
         while Arc::ptr_eq(&held, &read()) {
             ensure!(Instant::now() < deadline, "timed out waiting for reload");
