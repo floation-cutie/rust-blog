@@ -123,6 +123,8 @@ jobs:
       - name: Check migrations in PostgreSQL 17
         run: make db-test
       - name: Test the Linux image and rehearse private rollback
+        env:
+          TEST_RELEASE_BUNDLE: "1"
         run: make deploy-test
 
   e2e:

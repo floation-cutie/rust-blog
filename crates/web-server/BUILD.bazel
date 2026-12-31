@@ -138,3 +138,9 @@ oci_push(
     image = ":image",
     tags = ["manual"],
 )
+
+oci_push(
+    name = "app_image_push",
+    image = ":app_image",
+    tags = ["manual"],
+)

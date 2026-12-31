@@ -1,13 +1,14 @@
 """Check an immutable content mount, a hot edit and rollback in one container."""
 
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import time
 
-from ops.deploy.content import COMPILED, pack
+from ops.deploy.content import COMPILED, current_bundle, pack
 from ops.smoke import check_server, get
 from ops.test_image import ORIGIN, docker, running_image
 
@@ -53,8 +54,13 @@ def main():
             shutil.copyfile(source, edited / source.name)
         with (edited / article.name).open("ab") as body:
             body.write(MARKER)
-        # Synthetic commits, real content digests and manifests.
-        original = stage(root, COMPILED, "a" * 40)
+        # CI mounts the exact release archive. Local image tests also work
+        # on an uncommitted checkout by generating a disposable fixture.
+        if os.environ.get("TEST_RELEASE_BUNDLE") == "1":
+            commit, archive, original = current_bundle()
+            subprocess.run([TOOL, "stage", archive, original, commit, root], check=True)
+        else:
+            original = stage(root, COMPILED, "a" * 40)
         updated = stage(root, edited, "b" * 40)
         activate(root, original)
         with running_image(
