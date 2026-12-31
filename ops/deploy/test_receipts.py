@@ -3,7 +3,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from ops.deploy.receipts import artifact_name, reusable_image, upload
+from ops.deploy.publication import PUSH_STEP
+from ops.deploy.receipts import artifact_name, reusable_image, upload, verified_pair
 
 
 REPO = "example/blog"
@@ -18,8 +19,11 @@ class ReceiptTests(unittest.TestCase):
                         path=".github/workflows/image-and-deploy.yml", event="workflow_run",
                         head_repository={"full_name": REPO}, status="completed", conclusion="success")
         self.job = dict(name="publish-pair", head_sha="b" * 40, conclusion="success",
-                        steps=[dict(name="Upload verified posts", conclusion="success")])
-        self.artifact = dict(name=artifact_name(SWR, 2, IMAGE, "c" * 64), expired=False)
+                        steps=[dict(name="Upload verified posts", conclusion="success"),
+                               dict(name="Build and test the image before accessing SWR", conclusion="success"),
+                               dict(name=PUSH_STEP, conclusion="success")])
+        self.artifact = dict(name=artifact_name(SWR, 2, IMAGE, "c" * 64), expired=False,
+                             id=13, digest="sha256:" + "d" * 64)
 
     def lookup(self, same=True, swr=SWR):
         responses = [{"workflow_runs": [self.run]}, {"jobs": [self.job]},
@@ -39,10 +43,26 @@ class ReceiptTests(unittest.TestCase):
             (self.run, "head_repository", {"full_name": "other/blog"}),
             (self.job, "name", "publish"), (self.job, "head_sha", REVISION),
             (self.job["steps"][0], "conclusion", "skipped"),
+            (self.job["steps"][2], "conclusion", "skipped"),
+            (self.artifact, "digest", None),
             (self.artifact, "expired", True), (self.artifact, "name", "unknown"),
         ]:
             with self.subTest(field=field), patch.dict(record, {field: value}):
                 self.assertIsNone(self.lookup())
+
+    def test_receipt_requires_one_live_archive_and_matching_push_evidence(self):
+        replies = {"actions/runs/47/attempts/2/jobs": {"jobs": [self.job]},
+                   "actions/runs/47/artifacts": {"artifacts": [self.artifact]}}
+        def receipt():
+            return verified_pair(self.run, REPO, SWR, replies.__getitem__)
+        pair = receipt()
+        self.assertTrue(pair.pushed)
+        self.assertEqual((pair.artifact, pair.image, pair.content), (13, SWR + "@" + IMAGE, "c" * 64))
+        for step in self.job["steps"][1:]:
+            step["conclusion"] = "skipped"
+        self.assertFalse(receipt().pushed)
+        replies["actions/runs/47/artifacts"]["artifacts"].append(self.artifact)
+        self.assertIsNone(receipt())
 
     @patch("ops.deploy.receipts.current_bundle")
     def test_upload_binds_exact_tar_and_distinguishes_preview(self, bundle):
