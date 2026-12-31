@@ -151,14 +151,33 @@ the latest 20 posts.
 
 ### Reload compiled posts
 
-The bundled image still uses a fixed catalog by default. To test reload on
-Unix, set `BLOG_CONTENT_ROOT` to a trusted, read-only parent directory.
+`make app-image` builds the server and stylesheet without compiling or
+packaging posts. The current SWR workflow still publishes `make image`,
+which adds a single layer of compiled posts to that same application image.
+Use `make app-image-test` to try an edit and rollback with a temporary
+read-only mount. The test stages two snapshots and removes the container
+when it finishes.
+
+To use your own verified snapshots, set `BLOG_CONTENT_ROOT` to a trusted
+parent directory mounted read-only in the container. Mount the parent so
+the server sees replacements of the link inside it.
 Its `current` symlink must point to `releases/<digest>` using a relative path.
 Each immutable release contains `content.index.bin` and one `<slug>.html` per
 post as regular files. The digest is a 64-character lowercase SHA-256 hex
 identifier supplied by the host. The server checks the catalog structure and
 trusts the host to verify the digest before staging a release. Automated
 delivery and manifest verification are pending in [SPEC §4.14](SPEC.md#414-independent-post-releases-and-hot-reload-planned).
+
+With `CONTENT_ROOT` set to the absolute path of that directory on the host,
+run the following commands. The application image requires external content.
+
+```sh
+make app-image
+docker load --input bazel-bin/crates/web-server/app_image_archive/tarball.tar
+docker run --rm --platform linux/amd64 --read-only -p 127.0.0.1:8080:8080 \
+  --mount "type=bind,src=${CONTENT_ROOT:?Set CONTENT_ROOT},dst=/content,readonly" \
+  -e BLOG_CONTENT_ROOT=/content rust-blog:app-local
+```
 
 Stage the full release first, then atomically rename a new symlink over
 `current`. A background worker checks the link once a second. Requests in
@@ -182,7 +201,8 @@ does not trigger a reload.
 | `make db-test` | PostgreSQL 17 in a temporary Docker container, migrations and counter updates |
 | `make loadtest` | A 30-second Goose smoke test on a temporary local port, with a report in `loadtest.html` |
 | `make image-test` | Build and load `rust-blog:local`, check the standalone server on a temporary loopback port and remove the container (Docker and Python 3.9+) |
-| `make deploy-test` | Run `make image-test`, then test a failed first deployment and a failed replacement in a temporary Compose project |
+| `make app-image-test` | Check the application image has no Bazel content dependencies and exercise a mounted edit and rollback in one process |
+| `make deploy-test` | Test both images, then rehearse a failed first deployment and a failed replacement of the bundled image in a temporary Compose project |
 
 The browser suite uses two loopback servers on ports `18765` and `18766`
 to verify local and public RSS URLs without contacting the public domain. Linux machines
