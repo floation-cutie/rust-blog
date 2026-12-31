@@ -1,4 +1,4 @@
-.PHONY: help new publish dev preview fix check build build-local fbuild repin drafts-install hooks-install browser-install e2e db-test loadtest image image-test deploy deploy-test
+.PHONY: help new publish dev preview fix check build build-local fbuild repin drafts-install hooks-install browser-install e2e db-test loadtest app-image image image-test deploy deploy-test
 
 BAZEL ?= bazel
 CARGO ?= cargo
@@ -24,7 +24,8 @@ help:
 	@printf "  make e2e            Test the reading flow in Chromium.\n"
 	@printf "  make db-test        Test PostgreSQL migrations with Docker.\n"
 	@printf "  make loadtest       Run the 30-second local Goose smoke test.\n"
-	@printf "  make image          Build the Linux/amd64 release image and its digest.\n"
+	@printf "  make app-image      Build the Linux/amd64 server and CSS without posts.\n"
+	@printf "  make image          Build the bundled Linux/amd64 release and its digest.\n"
 	@printf "  make image-test     Load the image in Docker and test the standalone server.\n"
 	@printf "  make deploy         Deploy BLOG_IMAGE by digest on private localhost HTTPS.\n"
 	@printf "  make deploy-test    Rehearse publishing and rollback on loopback.\n"
@@ -89,6 +90,10 @@ db-test:
 
 loadtest:
 	$(BAZEL_CMD) run //crates/loadtest:goose_bin -- "$(CURDIR)/loadtest.html"
+
+app-image:
+	$(BAZEL_CMD) build --config=image --output_groups=+tarball \
+		//crates/web-server:app_image //crates/web-server:app_image.digest //crates/web-server:app_image_archive
 
 image:
 	$(BAZEL_CMD) build --config=image --output_groups=+tarball \

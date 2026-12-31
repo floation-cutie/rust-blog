@@ -27,6 +27,13 @@ rust_library(
     ],
 )
 
+SERVER_DEPS = [
+    ":web_server_lib",
+    "@blog_crates//:anyhow",
+    "@blog_crates//:tokio",
+    "@blog_crates//:tracing-subscriber",
+]
+
 rust_binary(
     name = "bin",
     srcs = ["src/main.rs"],
@@ -37,12 +44,18 @@ rust_binary(
     ],
     edition = "2024",
     visibility = ["//visibility:public"],
-    deps = [
-        ":web_server_lib",
-        "@blog_crates//:anyhow",
-        "@blog_crates//:tokio",
-        "@blog_crates//:tracing-subscriber",
-    ],
+    deps = SERVER_DEPS,
+)
+
+# The local :bin needs post runfiles for bazel run. Keep that dependency
+# out of the image build graph, including when the tar omits runfiles.
+rust_binary(
+    name = "image_bin",
+    srcs = ["src/main.rs"],
+    crate_name = "rust_blog_web_server_bin",
+    edition = "2024",
+    tags = ["manual"],
+    deps = SERVER_DEPS,
 )
 
 rust_test(
@@ -54,8 +67,7 @@ rust_test(
 tar(
     name = "app_layer",
     srcs = [
-        ":bin",
-        "//content:published",
+        ":image_bin",
         "//frontend:style",
     ],
     include_runfiles = False,
@@ -66,23 +78,52 @@ tar(
     tags = ["manual"],
 )
 
+LINUX_AMD64 = [
+    "@platforms//cpu:x86_64",
+    "@platforms//os:linux",
+]
+
 oci_image(
-    name = "image",
+    name = "app_image",
     base = "@distroless_cc",
-    entrypoint = ["/app/crates/web-server/bin"],
+    entrypoint = ["/app/crates/web-server/image_bin"],
     env = {"BLOG_BIND_ADDR": "0.0.0.0"},
     exposed_ports = ["8080/tcp"],
     tags = ["manual"],
-    target_compatible_with = [
-        "@platforms//cpu:x86_64",
-        "@platforms//os:linux",
-    ],
+    target_compatible_with = LINUX_AMD64,
     tars = [":app_layer"],
     user = "65532:65532",
     workdir = "/app",
 )
 
+# Retain the bundled release for hosts that still receive only an image.
+tar(
+    name = "posts_layer",
+    srcs = ["//content:published"],
+    include_runfiles = False,
+    mutate = mutate(
+        package_dir = "app",
+        tags = ["manual"],
+    ),
+    tags = ["manual"],
+)
+
+oci_image(
+    name = "image",
+    base = ":app_image",
+    tags = ["manual"],
+    target_compatible_with = LINUX_AMD64,
+    tars = [":posts_layer"],
+)
+
 # Build the tarball output group so loading it never needs a Linux tool on macOS.
+oci_load(
+    name = "app_image_archive",
+    image = ":app_image",
+    repo_tags = ["rust-blog:app-local"],
+    tags = ["manual"],
+)
+
 oci_load(
     name = "image_archive",
     image = ":image",
