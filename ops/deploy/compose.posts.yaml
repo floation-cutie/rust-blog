@@ -1,0 +1,14 @@
+# Opt in only for a dedicated paired project. The receiver restores the last
+# confirmed pointer before starting the reader again after a host reboot.
+services:
+  blog:
+    restart: "no"
+    environment:
+      BLOG_CONTENT_ROOT: /content
+    volumes:
+      - type: bind
+        source: ${BLOG_POST_ROOT:?Set the paired content root}
+        target: /content
+        read_only: true
+        bind:
+          create_host_path: false
