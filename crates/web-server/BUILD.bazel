@@ -13,12 +13,12 @@ rust_library(
     visibility = ["//visibility:public"],
     deps = [
         "//crates/application",
+        "//crates/content-bundle",
         "//crates/domain",
         "//crates/ports",
         "//crates/web-api:web_api",
         "@blog_crates//:anyhow",
         "@blog_crates//:axum",
-        "@blog_crates//:bincode-next",
         "@blog_crates//:figment",
         "@blog_crates//:serde",
         "@blog_crates//:tokio",
@@ -61,6 +61,7 @@ rust_binary(
 rust_test(
     name = "tests",
     crate = ":web_server_lib",
+    deps = ["@blog_crates//:bincode-next"],
 )
 
 # Preserve the relative paths read at startup, without a Bazel runfiles tree.

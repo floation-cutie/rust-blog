@@ -1,0 +1,48 @@
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_library", "rust_test")
+
+rust_library(
+    name = "content-bundle",
+    srcs = [
+        "src/lib.rs",
+        "src/stage.rs",
+        "src/verify.rs",
+    ],
+    crate_name = "rust_blog_content_bundle",
+    edition = "2024",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//crates/domain",
+        "@blog_crates//:anyhow",
+        "@blog_crates//:bincode-next",
+        "@blog_crates//:serde",
+        "@blog_crates//:serde_json",
+        "@blog_crates//:sha2",
+        "@blog_crates//:tar",
+    ],
+)
+
+rust_binary(
+    name = "bin",
+    srcs = ["src/main.rs"],
+    crate_name = "rust_blog_content_bundle_bin",
+    edition = "2024",
+    deps = [
+        ":content-bundle",
+        "@blog_crates//:anyhow",
+    ],
+)
+
+# Run the verifier on the Docker host even when the app targets Linux/amd64.
+genrule(
+    name = "host_tool",
+    outs = ["bundle-tool"],
+    cmd = "cp $(execpath :bin) $@",
+    executable = True,
+    tags = ["manual"],
+    tools = [":bin"],
+)
+
+rust_test(
+    name = "tests",
+    crate = ":content-bundle",
+)
