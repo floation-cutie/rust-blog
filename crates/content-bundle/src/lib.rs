@@ -1,5 +1,6 @@
 //! The packer and the server consume the same validated, in-memory catalog.
 
+mod stage;
 mod verify;
 
 use std::{collections::BTreeSet, fs, io::Write, path::Path};
