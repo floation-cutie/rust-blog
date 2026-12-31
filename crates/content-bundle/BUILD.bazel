@@ -10,6 +10,10 @@ rust_library(
         "//crates/domain",
         "@blog_crates//:anyhow",
         "@blog_crates//:bincode-next",
+        "@blog_crates//:serde",
+        "@blog_crates//:serde_json",
+        "@blog_crates//:sha2",
+        "@blog_crates//:tar",
     ],
 )
 

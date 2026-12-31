@@ -1,5 +1,5 @@
 {
-  "checksum": "b1c6de011d4678dc6b05199026214af0cb0674af0eb939f3d9b5ecd71a7527cf",
+  "checksum": "9700f1f382c436c2e3b252d471079a55c553035ea3ed65df76e1048ea238ce98",
   "crates": {
     "adler2 2.0.1": {
       "name": "adler2",
@@ -18893,6 +18893,22 @@
             {
               "id": "bincode-next 3.2.1",
               "target": "bincode_next"
+            },
+            {
+              "id": "serde 1.0.230",
+              "target": "serde"
+            },
+            {
+              "id": "serde_json 1.0.157",
+              "target": "serde_json"
+            },
+            {
+              "id": "sha2 0.10.9",
+              "target": "sha2"
+            },
+            {
+              "id": "tar 0.4.47",
+              "target": "tar"
             }
           ],
           "selects": {}
@@ -30572,7 +30588,10 @@
     "notify 8.2.2",
     "prometheus 0.14.0",
     "serde 1.0.230",
+    "serde_json 1.0.157",
+    "sha2 0.10.9",
     "sqlx 0.9.1",
+    "tar 0.4.47",
     "time 0.3.55",
     "tokio 1.55.0",
     "tower 0.5.3",

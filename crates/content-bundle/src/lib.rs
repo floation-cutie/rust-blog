@@ -1,13 +1,24 @@
 //! The packer and the server consume the same validated, in-memory catalog.
 
-use std::{collections::BTreeSet, fs, path::Path};
+use std::{collections::BTreeSet, fs, io::Write, path::Path};
 
 use anyhow::{Context, Result, anyhow, ensure};
 use rust_blog_domain::{CONTENT_INDEX_FILE, Post, PostMetadata};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
+pub const FORMAT_VERSION: u32 = 1;
+const MANIFEST: &str = "manifest.json";
 const MAX_INDEX: usize = 16 * 1024 * 1024;
+const MAX_MANIFEST: usize = 1024 * 1024;
+pub const MAX_ARCHIVE: u64 = 128 * 1024 * 1024;
+
+fn is_hex(value: &str, len: usize) -> bool {
+    value.len() == len && value.bytes().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+}
 
 struct Payload {
+    index: Vec<u8>,
     posts: Vec<Post>,
 }
 
@@ -34,7 +45,7 @@ impl Payload {
                 || (p[0].date() == p[1].date() && p[0].slug() < p[1].slug())),
             "posts must be sorted by descending date then slug"
         );
-        Ok(Self { posts })
+        Ok(Self { index, posts })
     }
 
     fn from_dir(dir: &Path) -> Result<Self> {
@@ -43,11 +54,104 @@ impl Payload {
             fs::read(&path).with_context(|| format!("cannot load {}", path.display()))
         })
     }
+
+    fn files(&self) -> impl Iterator<Item = (String, &[u8])> {
+        std::iter::once((CONTENT_INDEX_FILE.to_owned(), self.index.as_slice()))
+            .chain(self.posts.iter().map(|p| (format!("{}.html", p.slug()), p.html().as_bytes())))
+    }
 }
 
 /// Fixed catalogs include Bazel runfiles, which may be symlinks.
 pub fn load_posts(dir: &Path) -> Result<Vec<Post>> {
     Ok(Payload::from_dir(dir)?.posts)
+}
+
+#[derive(Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct Manifest {
+    format_version: u32,
+    source_commit: String,
+    files: Vec<FileRecord>,
+}
+
+#[derive(Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct FileRecord {
+    path: String,
+    size: usize,
+    sha256: String,
+}
+
+/// Hash and ship exactly the bytes that were validated, even if the input changes later.
+pub struct Bundle {
+    manifest: Vec<u8>,
+    payload: Payload,
+}
+
+impl Bundle {
+    fn new(payload: Payload, commit: &str) -> Result<Self> {
+        ensure!(is_hex(commit, 40), "expected the full lowercase Git commit");
+        let files = payload
+            .files()
+            .map(|(path, data)| FileRecord {
+                path,
+                size: data.len(),
+                sha256: format!("{:x}", Sha256::digest(data)),
+            })
+            .collect();
+        let manifest = serde_json::to_vec(&Manifest {
+            format_version: FORMAT_VERSION,
+            source_commit: commit.to_owned(),
+            files,
+        })?;
+        ensure!(manifest.len() <= MAX_MANIFEST, "oversized manifest");
+        Ok(Self { manifest, payload })
+    }
+
+    pub fn pack(dir: &Path, commit: &str) -> Result<Self> {
+        let count = check_directory(dir)?;
+        let payload = Payload::from_dir(dir)?;
+        ensure!(count == 1 + payload.posts.len(), "unexpected files in compiled content");
+        Self::new(payload, commit)
+    }
+
+    fn files(&self) -> impl Iterator<Item = (String, &[u8])> {
+        std::iter::once((MANIFEST.to_owned(), self.manifest.as_slice())).chain(self.payload.files())
+    }
+
+    /// Fixed headers and index order make the release ID independent of machine and mtime.
+    pub fn write(&self, output: impl Write) -> Result<()> {
+        let mut archive = tar::Builder::new(output);
+        for (path, data) in self.files() {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(data.len() as u64);
+            header.set_mode(0o644);
+            archive.append_data(&mut header, path, data)?;
+        }
+        archive.finish()?;
+        Ok(())
+    }
+
+    pub fn digest(&self) -> Result<String> {
+        let mut hash = Sha256::new();
+        self.write(&mut hash)?;
+        Ok(format!("{:x}", hash.finalize()))
+    }
+}
+
+fn check_directory(dir: &Path) -> Result<usize> {
+    ensure!(dir.symlink_metadata()?.is_dir(), "expected a regular directory");
+    let mut remaining = MAX_ARCHIVE;
+    let mut count = 0;
+    for entry in fs::read_dir(dir)? {
+        let meta = entry?.metadata()?;
+        ensure!(meta.is_file(), "expected regular content files");
+        #[cfg(unix)]
+        ensure!(std::os::unix::fs::MetadataExt::nlink(&meta) == 1, "unexpected hard link");
+        remaining = remaining.checked_sub(meta.len()).context("oversized content")?;
+        count += 1;
+    }
+    Ok(count)
 }
 
 #[cfg(test)]
@@ -100,5 +204,35 @@ mod tests {
             })
             .is_err()
         );
+    }
+
+    #[test]
+    fn reproducible_archive_contains_only_indexed_files() -> Result<()> {
+        let payload = Payload::read(|name| match name {
+            CONTENT_INDEX_FILE => Ok(encoded(&["rust"])),
+            "rust.html" => Ok(b"<p>rust</p>".to_vec()),
+            _ => unreachable!(),
+        })?;
+        let bundle = Bundle::new(payload, &"a".repeat(40))?;
+        let manifest: Manifest = serde_json::from_slice(&bundle.manifest)?;
+        assert_eq!(manifest.format_version, 1);
+        assert_eq!(manifest.source_commit, "a".repeat(40));
+        assert_eq!(manifest.files.len(), 2);
+        assert_eq!(manifest.files[1].path, "rust.html");
+        assert_eq!(manifest.files[1].size, 11);
+        assert_eq!(manifest.files[1].sha256, format!("{:x}", Sha256::digest(b"<p>rust</p>")));
+        let mut bytes = vec![];
+        bundle.write(&mut bytes)?;
+        assert_eq!(bundle.digest()?, format!("{:x}", Sha256::digest(&bytes)));
+        let mut tar = tar::Archive::new(bytes.as_slice());
+        let names = tar
+            .entries()?
+            .map(|entry| entry.unwrap().path().unwrap().into_owned())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            names,
+            [Path::new(MANIFEST), Path::new(CONTENT_INDEX_FILE), Path::new("rust.html")]
+        );
+        Ok(())
     }
 }
