@@ -29,6 +29,7 @@ rust_binary(
     deps = [
         ":content-bundle",
         "@blog_crates//:anyhow",
+        "@blog_crates//:serde_json",
     ],
 )
 

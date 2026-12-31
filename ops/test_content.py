@@ -4,28 +4,13 @@ from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import tempfile
 import time
 
 from ops.deploy.content import TOOL, current_bundle
-from ops.smoke import check_server, get
-
-
-def check_catalog(connection, release):
-    home = get(connection, "/", "text/html")
-    tags = get(connection, "/tags", "text/html")
-    for fragment in release.glob("*.html"):
-        path = f"/posts/{fragment.stem}"
-        link = f'href="{path}"'.encode()
-        if link not in home or link not in tags:
-            raise RuntimeError(f"Missing link for {path}")
-        article = get(connection, path, "text/html")
-        if fragment.read_bytes() not in article:
-            raise RuntimeError(f"Wrong body for {path}")
-    for tag in set(re.findall(rb'href="(/tags/[a-z0-9-]+)"', tags)):
-        get(connection, tag.decode("ascii"), "text/html")
+from ops.deploy.probes import catalog, check_routes
+from ops.smoke import check_server
 
 
 def main():
@@ -53,7 +38,8 @@ def main():
                 address = json.loads(ready.splitlines()[0])["fields"]["listen_addr"]
                 connection = HTTPConnection(address, timeout=5)
                 check_server(connection, origin)
-                check_catalog(connection, root / "releases" / digest)
+                check_routes(connection, origin, root / "releases" / digest,
+                             catalog(TOOL, root, digest), [])
             finally:
                 server.terminate()
 

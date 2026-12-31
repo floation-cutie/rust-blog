@@ -32,9 +32,15 @@ fn main() -> Result<()> {
             let dir = Bundle::stage(File::open(archive)?, digest, commit, Path::new(root))?;
             println!("{}", dir.display());
         }
+        [cmd, dir, digest] if cmd == "inspect" => {
+            let posts = Bundle::load_release(Path::new(dir), digest)?;
+            let catalog: Vec<_> =
+                posts.iter().map(|post| (post.slug(), post.title(), post.tags())).collect();
+            serde_json::to_writer(std::io::stdout().lock(), &catalog)?;
+        }
         _ => bail!(
             "usage: pack COMPILED_DIR COMMIT NEW_ARCHIVE | verify ARCHIVE SHA256 COMMIT | \
-             stage ARCHIVE SHA256 COMMIT ROOT"
+             stage ARCHIVE SHA256 COMMIT ROOT | inspect RELEASE_DIR SHA256"
         ),
     }
     Ok(())
