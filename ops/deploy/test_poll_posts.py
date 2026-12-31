@@ -3,11 +3,12 @@ from dataclasses import replace
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
+from ops.deploy.paired_site import PairedSite
 from ops.deploy.poll_posts import poll
 from ops.deploy.receipts import Receipt
-from ops.deploy.snapshots import Snapshots
+from ops.deploy.snapshots import Snapshot, Snapshots
 
 
 REPO = "swr.cn-east-3.myhuaweicloud.com/test/blog"
@@ -44,6 +45,24 @@ class PollPostsTests(unittest.TestCase):
         self.tick()
         self.actions.stage.assert_called_once()
         self.site.apply.assert_called_once()
+
+    @patch("ops.deploy.paired_site.time")
+    def test_stale_in_memory_digest_times_out_without_pulling_or_restarting(self, clock):
+        site = PairedSite("test", 8444, self.config, Path("tool"))
+        site.compose = Mock()
+        site.pull = Mock()
+        site.process = Mock()
+        site.verify_image = Mock()
+        site.loaded = Mock(return_value=False)
+        old = Snapshot(PAIR.revision, PAIR.image, PAIR.content, "")
+        new = replace(old, revision="b" * 40, content="e" * 64)
+        clock.monotonic.side_effect = [0, 1, 16]
+        site.prepare(new, old)
+        with self.assertRaisesRegex(RuntimeError, "Timed out"):
+            site.apply(new, old)
+        site.pull.assert_not_called()
+        site.compose.assert_not_called()
+        self.assertEqual(site.loaded.call_count, 2)
 
     def test_different_receipt_or_tip_stops_before_switch(self):
         self.actions.receipt.side_effect = [PAIR, replace(PAIR, artifact=3)]

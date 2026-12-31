@@ -45,10 +45,15 @@ class LocalSite(PairedSite):
         docker("image", "inspect", image)
 
     def apply(self, release, previous):
+        if self.failure is ReleaseRejected:
+            # Demand a title absent from the actual HTTPS response. Do this
+            # only on the candidate, so the restored catalog must pass as-is.
+            self.failure = None
+            self.posts[0][1] += " (stale)"
         super().apply(release, previous)
-        if self.failure:
-            error, self.failure = self.failure, None
-            raise error("Injected failure before confirmation")
+        if self.failure is SystemExit:
+            self.failure = None
+            raise SystemExit("Interrupted before confirmation")
 
 
 class LocalPublication:
@@ -115,6 +120,8 @@ def rehearse(site, folder, compiler):
         except (ReleaseRejected, SystemExit) as error:
             if not fail or not isinstance(error, fail):
                 raise
+            if fail is ReleaseRejected and "Home or tag index differs" not in str(error.__cause__):
+                raise AssertionError("Expected a stale page to trigger rollback") from error
         else:
             if fail:
                 raise AssertionError("Expected rejection")
