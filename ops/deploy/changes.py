@@ -4,7 +4,7 @@ import re
 import subprocess
 
 
-def posts_only(base, head, *, root=None):
+def posts_only(base, head, *, root=None, allow_empty=False):
     if any(not re.fullmatch(r"[0-9a-f]{40}", sha or "") for sha in (base, head)):
         return False
     git = ["git", "--no-replace-objects"]
@@ -19,6 +19,9 @@ def posts_only(base, head, *, root=None):
         [*git, "diff", "--raw", "-z", "--no-renames", "--no-ext-diff",
          "--ignore-submodules=none", base, head, "--"], cwd=root,
     )
+    if not raw:
+        # A revert can match an older published tree exactly.
+        return allow_empty
     records = raw.split(b"\0")
     if records.pop() or not records or len(records) % 2:
         return False
