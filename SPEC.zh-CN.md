@@ -162,6 +162,9 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 | Frontmatter | **gray_matter** |
 
 ### 4.4 内容流水线
+
+下文描述当前流程。§4.14 计划中的文章独立发布将复用这里的渲染器。
+
 - 私人草稿保存在 `content/drafts/`，保留 Git 忽略规则和提交、推送检查。预览和转稿仍支持 `~/.local/share/rust-blog/drafts/` 中的旧稿。两个目录中存在同名草稿时停止操作。发布构建只读取 `content/posts/*.md`。
 - frontmatter:`title`、`slug`、`date`、`tags`、`summary`(不再需要 `draft` 字段,目录决定状态)。
 - 构建期 Rust 二进制 `crates/content-build` 解析 + 渲染(comrak + syntect),产出索引(`content.index.bin`,bincode)+ 每篇 HTML 片段。Bazel `run_binary` 包一层确保缓存精确。
@@ -240,7 +243,7 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 
 **验证**由 `ci.yml` 执行，使用仅监听回环地址的临时镜像仓库。
 
-面向 `master` 的 PR 和推送到 `master` 的提交均运行四项检查。
+目前面向 `master` 的 PR 和推送到 `master` 的提交均运行四项检查。仅修改文章时的流程拆分计划见 §4.14。
 1. `check` 在 Linux x86_64 上运行 `make check`。
 2. `build-test` 依次运行 `make build`、`make db-test` 和 `make deploy-test`（含 `make image-test`）。
 3. `e2e` 安装 Chromium 并运行 `make e2e`。Playwright 在本机回环地址的 `18765` 和 `18766` 端口分别验证本地和公网 RSS 源地址。
@@ -319,6 +322,27 @@ Stage 0 起还有 `nightly.yml`:
 - Bazel 构建内容时，从已发布的 Markdown 生成独立的 Tantivy 索引，以 slug 关联文章，和对应版本的内容索引一起发布。服务进程只需打开一次索引，普通页面请求不执行搜索。
 - 索引覆盖标题、标签、摘要和正文纯文本，初始相对权重依次为 10、8、4、1。构建和查询时采用一致的中英文分词规则，用中英混排的样例评估 `tantivy-jieba`。
 - 优先精确匹配词项，输入时支持前缀匹配。两者都未命中时，仅对至少四个拉丁字母的查询词使用 `FuzzyTermQuery` 匹配标题和标签，允许一次编辑，相邻字母互换计一次。限制搜索并发，返回前 10 条结果。根据相关性和延迟测试调整这些初始参数。
+
+### 4.14 文章独立发布与热更新（计划中）
+
+**示例。** 修正 `content/posts/axum-state.md` 中的一个错字，评审并合并 PR。新内容生效后，读者下次请求就能看到修改，应用镜像、容器和服务进程保持不变。保存文件或执行 `make publish` 仍然只影响作者的本地工作区。
+
+#### 发布产物
+
+| 发布对象 | 输入 | 产物 |
+|---|---|---|
+| 程序 | Rust、Askama 模板、CSS 和运行时依赖 | 私有 SWR 中按摘要标识的 Linux/amd64 镜像。文章从镜像中移出。 |
+| 文章 | 同一提交中 Git 跟踪的全部 `content/posts/*.md` | 由 `bazel build //content:published` 生成完整、不可变的快照。撤回的文章在下一版快照中消失。 |
+
+Git 中的 Markdown 是文章原稿。内容包包含 `content.index.bin`、每个 slug 对应的 HTML 片段和 `manifest.json`。清单记录来源提交、格式版本，以及每个数据文件的路径、大小和 SHA-256。草稿、Markdown 源文件和凭证均不入包。服务端须声明可读取的格式版本。
+
+#### 如何选择发布流程
+
+- 检查完整变更范围，重命名时同时检查新旧路径。仅当全部变更都限于匹配 `content/posts/*.md` 的普通文件，才走文章流程。保留草稿提交历史检查，验证元数据、slug 唯一性、渲染、索引一致性和阅读路由，覆盖标签与 RSS。CI 和发布阶段均跳过镜像构建，包括 `make deploy-test` 内部的镜像构建。
+- 程序改动、混合改动、无法确定比较基线或格式不兼容时，运行 §4.9 的全部四项检查。以只读方式挂载配套快照测试新镜像，二者配对发布。在主机支持两条流程前，沿用当前的整镜像发布方式。
+- PR 只做验证。发布仅接受本仓库当前 `master` 上由 push 触发且成功的运行，核对提交 SHA 和对应流程的每一项必需检查。将内容包摘要与已测试的镜像摘要配对。只有镜像构建输入仍然一致时才可复用旧镜像。若之前的程序更新失败或跳过，回到完整发布流程。被跳过的任务不能作为发布成功的依据。
+
+首版通过 [GitHub Actions 制品](https://docs.github.com/en/rest/actions/artifacts) 分发，按发布成功的运行记录、制品 ID 和摘要定位内容包。主机保留已验证的副本，确保制品过期后仍能重启和回滚。后续可选用华为云 OBS 分发。
 
 ## 5. 架构
 
