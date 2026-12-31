@@ -1,7 +1,9 @@
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
-from ops.deploy.receipts import artifact_name, reusable_image
+from ops.deploy.receipts import artifact_name, reusable_image, upload
 
 
 REPO = "example/blog"
@@ -41,3 +43,21 @@ class ReceiptTests(unittest.TestCase):
         ]:
             with self.subTest(field=field), patch.dict(record, {field: value}):
                 self.assertIsNone(self.lookup())
+
+    @patch("ops.deploy.receipts.current_bundle")
+    def test_upload_binds_exact_tar_and_distinguishes_preview(self, bundle):
+        bundle.return_value = REVISION, Path("content.tar"), "c" * 64
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "output"
+            env = dict(GITHUB_SHA=REVISION, TESTED_SHA256="c" * 64, GITHUB_RUN_ATTEMPT="2",
+                       SWR_REPOSITORY=SWR, IMAGE_DIGEST=IMAGE, GITHUB_OUTPUT=output)
+            for path in ("pair", "posts"):
+                upload(dict(env, RELEASE_PATH=path))
+                self.assertEqual(output.read_text(), f"name={self.artifact['name']}\narchive=content.tar\n")
+                output.unlink()
+            upload(dict(env, RELEASE_PATH="preview", IMAGE_DIGEST=""))
+            self.assertTrue(output.read_text().startswith("name=preview-v1-2-"))
+            for change in (dict(IMAGE_DIGEST=""), dict(GITHUB_SHA="b" * 40),
+                           dict(TESTED_SHA256="d" * 64)):
+                with self.assertRaises(ValueError):
+                    upload(dict(env, RELEASE_PATH="posts", **change))

@@ -7,6 +7,7 @@ import re
 import subprocess
 
 from ops.deploy.changes import posts_only
+from ops.deploy.content import current_bundle
 from ops.deploy.publication import WORKFLOW
 
 
@@ -61,3 +62,22 @@ def reusable_image(repository, revision, swr):
         if len(matches) == 1:
             return "sha256:" + matches[0]
     return None
+
+
+def upload(env):
+    revision, archive, digest = current_bundle()
+    if revision != env["GITHUB_SHA"] or digest != env["TESTED_SHA256"]:
+        raise ValueError("Content changed after verification")
+    attempt = env["GITHUB_RUN_ATTEMPT"]
+    if env["RELEASE_PATH"] == "preview":
+        name = f"preview-v1-{attempt}-{digest}"
+    elif env["RELEASE_PATH"] in ("posts", "pair"):
+        name = artifact_name(env["SWR_REPOSITORY"], attempt, env["IMAGE_DIGEST"], digest)
+    else:
+        raise ValueError("Expected a content release")
+    with open(env["GITHUB_OUTPUT"], "a") as out:
+        print(f"name={name}\narchive={archive}", file=out)
+
+
+if __name__ == "__main__":
+    upload(os.environ)

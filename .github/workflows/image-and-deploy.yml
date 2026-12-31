@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   publish:
+    # The legacy poller accepts only a job named publish and an actual SWR push.
+    name: ${{ vars.POST_RELEASES_ENABLED == 'true' && 'publish-pair' || 'publish' }}
     if: >-
       vars.SWR_PUBLISH_ENABLED == 'true' &&
       github.event.workflow_run.path == '.github/workflows/ci.yml' &&
@@ -32,34 +34,56 @@ jobs:
     outputs:
       image: ${{ steps.push.outputs.image }}
     steps:
-      - name: Require every CI job to have passed
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
-        run: |
-          set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" |
-            jq -e '(["check", "build-test", "e2e", "loadtest-smoke"] -
-                    [.jobs[] | select(.conclusion == "success") | .name]) == []'
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
           persist-credentials: false
-      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
-      - name: Build and test the release before accessing SWR
+      - name: Verify the exact push attempt and choose a release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SWR_REPOSITORY: ${{ vars.SWR_REPOSITORY }}
+          POST_RELEASES_ENABLED: ${{ vars.POST_RELEASES_ENABLED }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$REVISION"
-          make image-test
-          digest=$(cat bazel-bin/crates/web-server/image.json.sha256)
+          python3 -B -m ops.deploy.pipeline publish
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+        if: steps.plan.outputs.path != 'stale'
+      - name: Rebuild and verify the archive from trusted master
+        id: bundle
+        if: steps.plan.outputs.path == 'posts' || steps.plan.outputs.path == 'preview' || steps.plan.outputs.path == 'pair'
+        run: |
+          set -euo pipefail
+          make content-test
+          echo "sha256=$(sha256sum ".cache/content/$REVISION.tar" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test the image before accessing SWR
+        id: image
+        if: steps.plan.outputs.path == 'bundled' || steps.plan.outputs.path == 'pair'
+        env:
+          RELEASE_PATH: ${{ steps.plan.outputs.path }}
+        run: |
+          set -euo pipefail
+          if [[ "$RELEASE_PATH" == pair ]]; then
+            TEST_RELEASE_BUNDLE=1 make app-image-test
+            target=app_image
+            tag="app-$REVISION"
+          else
+            make image-test
+            target=image
+            tag="$REVISION"
+          fi
+          digest=$(cat "bazel-bin/crates/web-server/$target.json.sha256")
           [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
-          bazel run --config=image --script_path="$RUNNER_TEMP/push" //crates/web-server:image_push
-          test "$digest" = "$(jq -r '.manifests[0].digest' bazel-bin/crates/web-server/image/index.json)"
-          echo "DIGEST=$digest" >> "$GITHUB_ENV"
+          bazel run --config=image --script_path="$RUNNER_TEMP/push" "//crates/web-server:${target}_push"
+          test "$digest" = "$(jq -r '.manifests[0].digest' "bazel-bin/crates/web-server/$target/index.json")"
+          printf 'digest=%s\ntag=%s\n' "$digest" "$tag" >> "$GITHUB_OUTPUT"
 
       - name: Skip a superseded commit
         id: latest
+        if: steps.plan.outputs.path != 'stale'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -73,8 +97,10 @@ jobs:
 
       - name: Push the tested digest to private SWR
         id: push
-        if: steps.latest.outputs.current == 'true'
+        if: steps.latest.outputs.current == 'true' && steps.image.outcome == 'success'
         env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+          TAG: ${{ steps.image.outputs.tag }}
           REPOSITORY: ${{ vars.SWR_REPOSITORY }}
           SWR_USERNAME: ${{ secrets.SWR_USERNAME }}
           SWR_PASSWORD: ${{ secrets.SWR_PASSWORD }}
@@ -89,15 +115,51 @@ jobs:
           trap 'rm -rf "$DOCKER_CONFIG"' EXIT
           printf '%s' "${SWR_PASSWORD:?}" | docker login "${REPOSITORY%%/*}" -u "${SWR_USERNAME:?}" --password-stdin
           unset SWR_USERNAME SWR_PASSWORD
-          "$RUNNER_TEMP/push" --repository "$REPOSITORY" --tag "$REVISION"
+          "$RUNNER_TEMP/push" --repository "$REPOSITORY" --tag "$TAG"
           docker pull --platform linux/amd64 "$REPOSITORY@$DIGEST"
           echo "image=$REPOSITORY@$DIGEST" >> "$GITHUB_OUTPUT"
           printf 'Commit `%s`\n\nImage `%s@%s`\n' "$REVISION" "$REPOSITORY" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Bind the verified tar to its application digest
+        id: receipt
+        if: steps.latest.outputs.current == 'true' && steps.bundle.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_PATH: ${{ steps.plan.outputs.path }}
+          SWR_REPOSITORY: ${{ vars.SWR_REPOSITORY }}
+          IMAGE_DIGEST: ${{ steps.push.outcome == 'success' && steps.image.outputs.digest || steps.plan.outputs.reuse }}
+          TESTED_SHA256: ${{ steps.bundle.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)" = "$REVISION"
+          python3 -B -m ops.deploy.receipts
+      - name: Upload verified posts
+        id: upload
+        if: steps.receipt.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ steps.receipt.outputs.name }}
+          path: ${{ steps.receipt.outputs.archive }}
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Record publication evidence
+        if: steps.upload.outcome == 'success'
+        env:
+          KIND: ${{ steps.plan.outputs.path }}
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest || steps.plan.outputs.reuse }}
+          TAR_DIGEST: ${{ steps.bundle.outputs.sha256 }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          printf 'Release `%s` at `%s`\n\nApplication `%s`\n\nTar SHA-256 `%s`\n\nActions artifact `%s` SHA-256 `%s`\n' \
+            "$KIND" "$REVISION" "${IMAGE_DIGEST:-preview only}" "$TAR_DIGEST" \
+            "$ARTIFACT_ID" "$ARTIFACT_DIGEST" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     needs: publish
     if: >-
       vars.PRIVATE_DEPLOY_ENABLED == 'true' &&
+      vars.POST_RELEASES_ENABLED != 'true' &&
       needs.publish.result == 'success' &&
       needs.publish.outputs.image != ''
     runs-on: ubuntu-latest
