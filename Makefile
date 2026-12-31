@@ -103,7 +103,7 @@ app-image:
 app-image-test: app-image
 	@posts=$$($(BAZEL_CMD) cquery --config=image 'filter("^//content[:/]", deps(//crates/web-server:app_image))' --output=label) || exit 1; \
 		if [ -n "$$posts" ]; then echo "Unexpected posts in app_image dependencies: $$posts"; exit 1; fi
-	$(BAZEL_CMD) build --config=image //content:published
+	$(BAZEL_CMD) build --config=image //content:published //crates/content-bundle:host_tool
 	docker load --input bazel-bin/crates/web-server/app_image_archive/tarball.tar
 	python3 -B -m ops.test_app_image
 

@@ -3,27 +3,24 @@
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import time
 
+from ops.deploy.content import COMPILED, pack
 from ops.smoke import check_server, get
 from ops.test_image import ORIGIN, docker, running_image
 
 
-POSTS = Path("bazel-bin/content/published_posts")
+TOOL = Path("bazel-bin/crates/content-bundle/bundle-tool")
 MARKER = b"<p>Mounted release test</p>"
 
 
-def stage(release, edit=None):
-    release.mkdir()
-    release.chmod(0o755)
-    for source in POSTS.iterdir():
-        dest = release / source.name
-        shutil.copyfile(source, dest)
-        if source == edit:
-            with dest.open("ab") as body:
-                body.write(MARKER)
-        dest.chmod(0o644)
+def stage(root, compiled, commit):
+    archive = root.parent / f"{commit}.tar"
+    digest = pack(TOOL, compiled, commit, archive)
+    subprocess.run([TOOL, "stage", archive, digest, commit, root], check=True)
+    return digest
 
 
 def activate(root, digest):
@@ -44,18 +41,21 @@ def check_release(connection, digest, path, edited):
 
 
 def main():
-    # Synthetic release IDs for the mount test. The host owns verification.
-    original, updated = "a" * 64, "b" * 64
-    article = min(POSTS.glob("*.html"))
+    article = min(COMPILED.glob("*.html"))
     path = f"/posts/{article.stem}"
     with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp).resolve()
+        root = Path(tmp).resolve() / "mount"
+        root.mkdir()
         root.chmod(0o755)  # The server runs as uid 65532.
-        releases = root / "releases"
-        releases.mkdir()
-        releases.chmod(0o755)
-        stage(releases / original)
-        stage(releases / updated, edit=article)
+        edited = root.parent / "edited"
+        edited.mkdir()
+        for source in COMPILED.iterdir():
+            shutil.copyfile(source, edited / source.name)
+        with (edited / article.name).open("ab") as body:
+            body.write(MARKER)
+        # Synthetic commits, real content digests and manifests.
+        original = stage(root, COMPILED, "a" * 40)
+        updated = stage(root, edited, "b" * 40)
         activate(root, original)
         with running_image(
             "rust-blog:app-local",

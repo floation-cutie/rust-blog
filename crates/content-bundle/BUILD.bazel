@@ -32,6 +32,16 @@ rust_binary(
     ],
 )
 
+# Run the verifier on the Docker host even when the app targets Linux/amd64.
+genrule(
+    name = "host_tool",
+    outs = ["bundle-tool"],
+    cmd = "cp $(execpath :bin) $@",
+    executable = True,
+    tags = ["manual"],
+    tools = [":bin"],
+)
+
 rust_test(
     name = "tests",
     crate = ":content-bundle",
