@@ -1,0 +1,26 @@
+[Unit]
+Description=Verify and activate a paired rust-blog release on loopback
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/rust-blog-posts
+Environment=XDG_STATE_HOME=/root/.local/state
+Environment=BLOG_BUNDLE_TOOL=/opt/rust-blog-posts/bin/content-bundle
+LoadCredentialEncrypted=config.json:/etc/credstore.encrypted/rust-blog-swr
+LoadCredentialEncrypted=github-token:/etc/credstore.encrypted/rust-blog-actions
+RuntimeDirectory=rust-blog-posts
+RuntimeDirectoryMode=0700
+Environment=DOCKER_CONFIG=/run/rust-blog-posts
+ExecStartPre=/usr/bin/install -m 0600 %d/config.json /run/rust-blog-posts/config.json
+ExecStart=/usr/bin/python3 -B -m ops.deploy.poll_posts
+TimeoutStartSec=10min
+TimeoutStopSec=2min
+KillMode=mixed
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/root/.local/state/rust-blog-posts
