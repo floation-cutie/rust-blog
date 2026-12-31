@@ -354,6 +354,22 @@ Use a [GitHub Actions artifact](https://docs.github.com/en/rest/actions/artifact
 
 Keep the last two verified releases locally. On restart, recover the last confirmed pair before retrying pending work. An expired artifact or an outage delays updates without erasing the running version. If the first release fails, stay offline. Bootstrap the first external snapshot from the same commit as its image and verify privately before enabling automatic updates.
 
+#### Evidence required before enabling hot reload
+
+Run these checks before rollout and after changes to the reload path. Keep ordinary post CI lightweight. The existing 30-second `make loadtest` smoke test is capped at 10 RPS and cannot establish performance parity.
+
+- **Correctness.** Publish, edit and withdraw a post under concurrent traffic. Check home, article, tag counts, tag pages and RSS after each change. Expect 404 for the withdrawn slug and any tag used only by that post. Verify an unchanged container ID and server PID. Exercise truncated and incompatible bundles, a newer commit arriving mid-download, failed probes and a restart during activation.
+- **Comparison.** On the same private 2 vCPU, 2 GB host, alternate at least five paired runs of the current bundled image and the candidate. Match release settings, warm-up, catalog sizes and request mix. Drive the same reading routes through Caddy at 100 RPS for 10 minutes per run. Compare steady traffic and repeated reloads of equal-sized snapshots separately. Compare the 10 seconds around each switch with the same interval in the control.
+- **Measurements.** Report p95 and p99 by route, successful requests per second, errors, CPU, peak resident memory, minimum available host memory and time to activation. Include the period when old and new catalogs coexist.
+
+Apply the following gates separately to steady traffic and switch windows. Report the variation across runs. Hold rollout for any consistent regression across all pairs, even within the control range. Repeat inconclusive tests before claiming parity.
+
+| Measure | Required result |
+|---|---|
+| Latency | Each route stays below 200 ms at p95. For both p95 and p99, the candidate median across runs must stay at or below the highest matching baseline value. |
+| Throughput and correctness | Median successful requests per second reaches at least the lowest baseline result. No unexpected errors or responses mixing two versions. |
+| Memory | No out-of-memory kills or sustained growth across repeated swaps. Verify that the largest tested catalog leaves room for the next reload and the rest of the host. |
+
 ## 5. Architecture
 
 ### 5.1 Hexagonal layering
@@ -540,6 +556,16 @@ Allow about two weeks of engineering time. Start domain and filing work in paral
 - [ ] From a mainland connection without a VPN, verify HTTPS, the ICP link and the home → article → tag reading path. Repeat §4.10 checks and record the deployed SHA, digest and rollback result.
 
 **After launch** · Complete the [public security filing](https://support.huaweicloud.com/icp_faq/zh-cn_topic_0115816373.html) within 30 days of opening the site.
+
+### Independent post releases (§4.14, planned)
+
+Keep the Stage 1b launch checklist intact. Use separate PRs in this order.
+
+- [ ] Load and swap immutable catalogs in `web-server` under concurrent reads.
+- [ ] Separate the image from its read-only content mount and test the pair.
+- [ ] Build versioned content bundles and verify the manifest and rejected inputs.
+- [ ] Split CI and publication. Prove that post-only edits build no image and mixed changes run all four jobs.
+- [ ] Rehearse initial delivery, hot reload and rollback on private Flexus L. Attach the §4.14 measurements before enabling automatic updates.
 
 ### Stage 2 — Hardening (~3 weeks)
 - [ ] Admin auth (axum-login + argon2).
