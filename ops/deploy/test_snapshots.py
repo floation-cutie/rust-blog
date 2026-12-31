@@ -1,7 +1,7 @@
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 from ops.deploy.release import ReleaseRejected
 from ops.deploy.snapshots import Snapshot, Snapshots
@@ -31,6 +31,7 @@ class SnapshotTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.activate(version("b"), changed)
         self.assertEqual(self.link.resolve(), self.dirs / version("a").content)
+        self.assertFalse((self.dirs / version("b").content).exists())
         self.assertIsNone(Snapshots(self.site).pending)
         self.site.apply.assert_called_once()
 
@@ -41,11 +42,31 @@ class SnapshotTests(unittest.TestCase):
         with self.assertRaises(ReleaseRejected):
             self.activate(new)
         self.site.apply.assert_called_with(old, None)
+        self.assertEqual(self.site.pause.call_args_list, [call(old), call(new)])
         self.assertEqual(self.link.resolve(), self.dirs / old.content)
         self.assertEqual(Snapshots(self.site).active, old)
         with self.assertRaisesRegex(RuntimeError, "retry"):
             self.activate(new)
         self.assertEqual(self.site.apply.call_count, 3)
+
+    def test_failed_confirmation_reverts_a_live_update(self):
+        old, new = version("a"), version("b")
+        self.activate(old)
+        save = self.store.save
+
+        def fail_confirmation():
+            if self.store.active == new:
+                raise OSError("journal unavailable")
+            save()
+
+        self.store.save = fail_confirmation
+        with self.assertRaises(ReleaseRejected):
+            self.activate(new)
+        self.site.pause.assert_not_called()
+        self.site.apply.assert_called_with(old, None)
+        self.assertEqual(Snapshots(self.site).active, old)
+        self.assertEqual(self.link.resolve(), self.dirs / old.content)
+        self.assertFalse((self.dirs / new.content).exists())
 
     def test_first_failure_goes_offline(self):
         self.site.apply.side_effect = RuntimeError("bad image")

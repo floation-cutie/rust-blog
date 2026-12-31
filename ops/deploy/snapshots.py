@@ -76,6 +76,8 @@ class Snapshots:
                     and self.site.running(active)):
                 return
             self.site.validate(active)
+            if self.pending and not active.same_process(self.pending):
+                self.site.pause(self.pending)
             self.point(active)
             self.site.apply(active, None)
         elif self.pending:
@@ -84,27 +86,37 @@ class Snapshots:
         if self.pending:
             self.rejected, self.pending = self.pending, None
             self.save()
+            self.prune()
 
     def activate(self, candidate, check_inputs):
         if candidate == self.rejected:
             raise RuntimeError("Refusing to retry a rejected release")
         if candidate == self.active:
             return
-        self.site.validate(candidate)
-        self.site.prepare(candidate, self.active)
-        check_inputs()
+        try:
+            self.site.validate(candidate)
+            self.site.prepare(candidate, self.active)
+            check_inputs()
+        except (Exception, KeyboardInterrupt):
+            self.prune()
+            raise
+        confirmed = self.history
         self.pending = candidate
         self.save()
         try:
+            # An older app must never consume data intended for a different pair.
+            if self.active and not candidate.same_process(self.active):
+                self.site.pause(self.active)
             self.point(candidate)
             self.site.apply(candidate, self.active)
+            self.history = [candidate, *confirmed[:1]]
+            self.pending = self.rejected = None
+            self.save()
         except (Exception, KeyboardInterrupt) as error:
-            # Leave the pending record intact if rollback itself fails.
+            # Confirmation can fail after the new content is already live.
+            self.history, self.pending = confirmed, candidate
             self.recover()
             raise ReleaseRejected("Candidate rejected, prior state restored") from error
-        self.history = [candidate, *self.history[:1]]
-        self.pending = self.rejected = None
-        self.save()
         self.prune()
 
     def prune(self):

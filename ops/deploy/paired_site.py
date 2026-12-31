@@ -98,5 +98,8 @@ class PairedSite(Site):
         if hot and self.before != self.process(release.image):
             raise RuntimeError("Reader restarted during content update")
 
+    def pause(self, release):
+        self.compose(release.image, "stop", "blog", timeout=30)
+
     def stop(self, release):
         self.compose(release.image, "down", timeout=60)
