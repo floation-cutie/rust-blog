@@ -4,7 +4,10 @@ load("@tar.bzl", "mutate", "tar")
 
 rust_library(
     name = "web_server_lib",
-    srcs = ["src/lib.rs"],
+    srcs = [
+        "src/lib.rs",
+        "src/reload.rs",
+    ],
     crate_name = "rust_blog_web_server",
     edition = "2024",
     visibility = ["//visibility:public"],
