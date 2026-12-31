@@ -2,7 +2,10 @@ load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
 
 rust_library(
     name = "content-bundle",
-    srcs = ["src/lib.rs"],
+    srcs = [
+        "src/lib.rs",
+        "src/verify.rs",
+    ],
     crate_name = "rust_blog_content_bundle",
     edition = "2024",
     visibility = ["//visibility:public"],

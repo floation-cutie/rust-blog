@@ -1,5 +1,7 @@
 //! The packer and the server consume the same validated, in-memory catalog.
 
+mod verify;
+
 use std::{collections::BTreeSet, fs, io::Write, path::Path};
 
 use anyhow::{Context, Result, anyhow, ensure};
@@ -158,7 +160,7 @@ fn check_directory(dir: &Path) -> Result<usize> {
 mod tests {
     use super::*;
 
-    fn encoded(slugs: &[&str]) -> Vec<u8> {
+    pub(super) fn encoded(slugs: &[&str]) -> Vec<u8> {
         let entries: Vec<_> = slugs
             .iter()
             .map(|slug| PostMetadata {
