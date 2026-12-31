@@ -243,9 +243,9 @@ axum 0.8 + tokio + tower / tower-http + sqlx(Postgres 17)+ tracing + tracing-ope
 
 **验证**由 `ci.yml` 执行，使用仅监听回环地址的临时镜像仓库。
 
-目前面向 `master` 的 PR 和推送到 `master` 的提交均运行四项检查。仅修改文章时的流程拆分计划见 §4.14。
+面向 `master` 的 PR 和推送均先由 `changes` 检查草稿历史和完整的 Git 变更范围。仅修改普通文章文件时，`content-test` 通过 `make content-test` 暂存内容包并启动本机服务，检查阅读路径、标签和 RSS。完整流程和手动运行执行以下四项检查。兼容性与恢复策略见 §4.14。
 1. `check` 在 Linux x86_64 上运行 `make check`。
-2. `build-test` 依次运行 `make build`、`make db-test` 和 `make deploy-test`（含 `make image-test`）。
+2. `build-test` 依次运行 `make content-bundle`、`make build`、`make db-test` 和 `make deploy-test`，包括挂载配套内容包的测试。
 3. `e2e` 安装 Chromium 并运行 `make e2e`。Playwright 在本机回环地址的 `18765` 和 `18766` 端口分别验证本地和公网 RSS 源地址。
 4. `loadtest-smoke` 在临时本地端口运行 30 秒的 `make loadtest`，并上传 Goose 报告。
 
@@ -259,7 +259,7 @@ Stage 0 起还有 `nightly.yml`:
 
 **Stage 1b** 在 `ci.yml` 结束后触发 `image-and-deploy.yml`。推送镜像需要设置 `SWR_PUBLISH_ENABLED=true`。内网预览先手动部署并验证，再启用主机上的 `rust-blog-poll.timer`。保持 `PRIVATE_DEPLOY_ENABLED` 未设置，该开关仅供备用的 SSH 部署方式使用。两种方式只启用一种。
 
-1. **选定提交。** 检查 [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) 事件，仅接受本仓库 `master` 分支上由 push 触发且成功的 CI 运行。上面四项检查必须全部通过，检出该次运行的 `head_sha`。PR 和手动触发的 CI 均不得推送镜像或部署。
+1. **选定提交。** 检查 [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) 事件，仅接受本仓库当前 `master` 上由 push 触发且成功的 CI 运行。`changes` 和所选流程的全部必需检查须在本次运行中通过，检出该次运行的 `head_sha`。PR 和手动触发的 CI 均不得发布。以下步骤描述默认的完整发布流程。
 2. **打包及验证。** 运行 `make image-test` 测试 Linux/amd64 镜像。镜像包含二进制文件、运行库、`content/published_posts/`（索引和 HTML）与 `frontend/blog.css`。以非 root 用户和只读文件系统运行服务，不挂载任何目录，也不依赖数据库，执行 §4.10 的检查。
 3. **推送镜像。** 用 `//crates/web-server:image_push` 将通过验证的镜像推送至 [SWR 私有仓库](https://support.huaweicloud.com/usermanual-swr/swr_01_0011.html)，记录提交 SHA 和不可变的镜像摘要。CI 拥有推送权限，主机仅有拉取权限。
 4. **部署与恢复。** 部署独立于 CI 串行执行。主机核对 `master` 最新提交对应的公开 Actions 运行和 SWR 推送步骤，从已验证的私有仓库解析提交标签并按摘要拉取镜像。切换镜像前再次核对最新提交。主机脚本和仅监听回环地址的 Compose 配置保持固定。核对运行中的镜像并重新执行 HTTPS 冒烟测试。失败时恢复上一版镜像摘要和备案号并再次验证。首次发布失败则保持站点下线。开放公网访问前须通过 §7 的上线前检查。
@@ -343,6 +343,8 @@ Git 中的 Markdown 是文章原稿。内容包包含 `content.index.bin`、每�
 - 独立工具在暂存前核对预期的发布标识和提交号。只有主机负责切换 `current`。服务端的挂载模式支持 v1，在启动和候选版本变更时复核清单的规范编码、文件集合、文章索引及重建的 tar 摘要。读者请求直接读取内存中的文章。固定目录沿用原有格式。
 
 #### 如何选择发布流程
+
+[发布工作流](ops/deploy/README.md#post-releases) 默认在完整流程中推送整镜像，仅改文章则上传预览包，线上内容保持不变。启用 `POST_RELEASES_ENABLED=true` 后，先配对发布经过验证的应用镜像和内容包，后续仅改文章时复用兼容镜像。若推送时缺少可复用的发布记录，则运行完整 CI。主机接收端就绪前保持此开关关闭。
 
 - 检查完整变更范围，重命名时同时检查新旧路径。仅当全部变更都限于匹配 `content/posts/*.md` 的普通文件，才走文章流程。保留草稿提交历史检查，验证元数据、slug 唯一性、渲染、索引一致性和阅读路由，覆盖标签与 RSS。CI 和发布阶段均跳过镜像构建，包括 `make deploy-test` 内部的镜像构建。
 - 程序改动、混合改动、无法确定比较基线或格式不兼容时，运行 §4.9 的全部四项检查。以只读方式挂载配套快照测试新镜像，二者配对发布。在主机支持两条流程前，沿用当前的整镜像发布方式。
@@ -570,7 +572,7 @@ Stage 1a 的目标是把 scaffold 变成能在本地真正阅读的博客。支�
 - [x] 在 `web-server` 中实现并发读取下不可变文章快照的加载与切换。
 - [x] 拆分应用镜像与只读挂载的文章目录，用 `make app-image-test` 验证二者配套运行。主机支持两条流程前，继续发布包含文章的整镜像。
 - [x] 构建带版本的内容包，校验清单并测试异常输入的拒绝路径。
-- [ ] 拆分 CI 和发布流程。验证仅改文章时不构建镜像，混合改动时运行全部四项检查。
+- [x] 拆分 CI 和发布流程。验证仅改文章时不构建镜像，混合改动时运行全部四项检查。
 - [ ] 在 Flexus L 内网演练首次部署、热更新和回滚。启用自动更新前附上 §4.14 的实测数据。
 
 ### Stage 2 —— 硬化(约 3 周)

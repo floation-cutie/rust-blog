@@ -75,6 +75,42 @@ the last verified release available for recovery.
    manually dispatched CI runs cannot publish. Leave `PRIVATE_DEPLOY_ENABLED`
    unset until you verify a manual deployment on the host.
 
+## Post releases
+
+`SWR_PUBLISH_ENABLED=true` gates the publication workflow, including uploads.
+PRs and manual CI runs only validate. The workflow checks the triggering
+push attempt, its required jobs and the current `master` SHA. It rebuilds
+from that checkout and never consumes PR artifacts. Use `[skip swr]` to
+skip the whole publication.
+
+| Change | Default (bundled host) | `POST_RELEASES_ENABLED=true` |
+| --- | --- | --- |
+| Only tracked regular `content/posts/*.md` | Verify and upload a preview tar. No image or deployment. | Upload a tar paired with the compatible application digest. No image build or SWR login. |
+| Program, mixed, unknown base or bootstrap | Test and push the bundled image under the commit tag. | Test the exact archive on a read-only mount, push the app under `app-<commit>`, then upload the matching tar. |
+
+**Leave the new switch unset until the host supports both paths.** A preview
+does not update the running blog. Switching to paired publication disables
+the legacy SSH job. The current timer ignores the `publish-pair` job.
+Prepare the new receiver and perform the private [§4.14](../../SPEC.md#414-independent-post-releases-and-hot-reload-planned)
+rehearsal before enabling automatic activation. To return to bundled
+publication, unset the switch and publish a full change.
+
+The split path looks for a verified pair in the last ten successful
+publication runs on `master`. A reusable record needs the correct repository,
+an ancestor with matching non-post inputs, the matching run attempt, a
+successful upload step and a live artifact. A skipped or failed program
+change leaves different inputs and forces full push CI. Missing or expired
+evidence also forces a full build. If evidence disappears between CI and
+publication, the release stops. Re-run all push jobs for the current SHA.
+
+Use the publication run ID, artifact ID and artifact digest from Actions.
+The upload contains one `<commit>.tar`. Its SHA-256 covers the tar itself
+and is distinct from the outer Actions artifact digest. A paired artifact
+name records `posts-v1-<attempt>-<repository SHA-256>-<image SHA-256>-<tar SHA-256>`
+using lowercase hex. The repository field hashes the configured SWR
+repository string. A `preview-v1-` artifact has no application binding
+and cannot authorize an update.
+
 ## Verify on the private host
 
 Use a checkout of the recorded commit, a local Docker daemon, Python 3.9+,
