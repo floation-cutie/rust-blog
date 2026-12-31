@@ -1,3 +1,5 @@
+mod reload;
+
 use std::{
     collections::BTreeSet,
     fs,
@@ -22,7 +24,8 @@ struct Config {
     port: u16,
     public_origin: Option<String>,
     icp_number: String,
-    content_dir: PathBuf,
+    content_dir: Option<PathBuf>,
+    content_root: Option<PathBuf>,
     css: PathBuf,
 }
 
@@ -33,7 +36,8 @@ impl Default for Config {
             port: 8080,
             public_origin: None,
             icp_number: String::new(),
-            content_dir: "content/published_posts".into(),
+            content_dir: None,
+            content_root: None,
             css: "frontend/blog.css".into(),
         }
     }
@@ -104,17 +108,31 @@ impl Catalog {
 /// A caller running its own local server can override both the IP and port.
 pub async fn start(bind_override: Option<SocketAddr>) -> Result<(TcpListener, Router)> {
     let config: Config = Figment::new().merge(Env::prefixed("BLOG_")).extract()?;
-    let catalog = Catalog::load(&config.content_dir)?;
+    ensure!(
+        config.content_dir.is_none() || config.content_root.is_none(),
+        "set only one of BLOG_CONTENT_DIR and BLOG_CONTENT_ROOT"
+    );
     let css = fs::read(&config.css).with_context(|| config.css.display().to_string())?;
     let listener = TcpListener::bind(bind_override.unwrap_or(config.socket_addr())).await?;
     let listen_addr = listener.local_addr()?;
     let origin = config.rss_origin(listen_addr)?;
-    let app = rust_blog_web_api::router(
-        BlogApplication::new(catalog),
-        origin.clone(),
-        css.into(),
-        config.icp_number,
-    )?;
+    let app = if let Some(root) = config.content_root {
+        let current = reload::watch(root)?;
+        rust_blog_web_api::router_with_content(
+            current,
+            origin.clone(),
+            css.into(),
+            config.icp_number,
+        )?
+    } else {
+        let dir = config.content_dir.unwrap_or_else(|| "content/published_posts".into());
+        rust_blog_web_api::router(
+            BlogApplication::new(Catalog::load(&dir)?),
+            origin.clone(),
+            css.into(),
+            config.icp_number,
+        )?
+    };
     tracing::info!(%listen_addr, %origin, "blog ready");
     Ok((listener, app))
 }
@@ -182,7 +200,7 @@ mod tests {
         }
     }
 
-    fn encoded(slug: &str) -> Vec<u8> {
+    pub(super) fn encoded(slug: &str) -> Vec<u8> {
         let meta = PostMetadata {
             slug: slug.into(),
             title: "Rust".into(),

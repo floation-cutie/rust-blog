@@ -3,7 +3,7 @@ use axum_test::TestServer;
 use rust_blog_application::BlogApplication;
 use rust_blog_domain::Post;
 use rust_blog_ports::PostRepository;
-use rust_blog_web_api::router;
+use rust_blog_web_api::{Snapshot, router, router_with_content};
 
 struct Samples(Vec<Post>);
 impl PostRepository for Samples {
@@ -90,6 +90,51 @@ async fn empty_tag_index_has_no_filters() {
     response.assert_status_ok();
     response.assert_text_contains("No posts published yet.");
     assert!(!response.text().contains("Filter by tag"));
+}
+
+#[tokio::test]
+async fn each_response_uses_one_snapshot_and_the_same_request_counters() {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    let snapshot = |posts, digest| {
+        Arc::new(Snapshot::new(BlogApplication::new(Samples(posts)), Some(digest)).unwrap())
+    };
+    let full = snapshot(vec![rust_blog_testkit::sample_post()], "first");
+    let empty = snapshot(vec![], "second");
+    let reads = Arc::new(AtomicUsize::new(0));
+    let calls = reads.clone();
+    let server = TestServer::new(
+        router_with_content(
+            move || match calls.fetch_add(1, Ordering::SeqCst) {
+                0..=1 => full.clone(),
+                _ => empty.clone(),
+            },
+            "https://example.org".into(),
+            Bytes::new(),
+            String::new(),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+
+    let tags = server.get("/tags/rust").await;
+    tags.assert_text_contains("/posts/sample");
+    assert_eq!(reads.load(Ordering::SeqCst), 1);
+    let before = server.get("/metrics").await;
+    before.assert_text_contains("blog_posts 1");
+    before.assert_text_contains(r#"blog_content_info{digest="first"} 1"#);
+    server.get("/posts/sample").await.assert_status_not_found();
+    server.get("/tags/rust").await.assert_status_not_found();
+    assert!(!server.get("/rss.xml").await.text().contains("/posts/sample"));
+    assert!(!server.get("/").await.text().contains("/posts/sample"));
+    let after = server.get("/metrics").await;
+    after.assert_text_contains("blog_posts 0");
+    after.assert_text_contains(r#"blog_content_info{digest="second"} 1"#);
+    after.assert_text_contains(r#"blog_http_requests_total{status="200"} 4"#);
+    assert!(!after.text().contains("first"));
 }
 
 #[tokio::test]

@@ -26,6 +26,8 @@ Open [the home page](http://127.0.0.1:8080/), then try
 | `BLOG_PORT` | `8080` | Set to `0` to let the OS choose a free port. |
 | `BLOG_PUBLIC_ORIGIN` | Unset | Use this HTTPS origin for the RSS channel, self link, article links and GUIDs. |
 | `BLOG_ICP_NUMBER` | Empty | Show the approved filing number as a centered [MIIT](https://beian.miit.gov.cn/) link on the homepage only. Leave empty for local development. |
+| `BLOG_CONTENT_DIR` | `content/published_posts` | Read a fixed directory of compiled posts at startup. |
+| `BLOG_CONTENT_ROOT` | Unset | Opt into [snapshot reload](#reload-compiled-posts) instead. Leave `BLOG_CONTENT_DIR` unset. |
 
 With no public origin, RSS uses HTTP and the actual listening address and port.
 To preview public feed links on a local server, run
@@ -138,14 +140,36 @@ scroll position. On narrow screens, tap **Contents** to open the section list.
 
 Use unique slugs and at least one tag. Both accept lowercase ASCII letters,
 digits and single hyphens between words. Dates use `YYYY-MM-DD`. A duplicate
-slug, invalid header or empty body fails the build. Run the server again to
-pick up edits.
+slug, invalid header or empty body fails the build. Use `make dev` for local
+Markdown previews. Restart the default server to pick up a new build.
 
 `bazel build //content:published` renders code blocks and writes a binary
 index plus one HTML fragment per article under
 `bazel-bin/content/published_posts/`. Posts are ordered by newest date first
-and then by slug. The server reads this snapshot once at startup, so reading
-posts requires no database. The RSS feed contains the latest 20 posts.
+and then by slug. The server reads posts from memory. The RSS feed contains
+the latest 20 posts.
+
+### Reload compiled posts
+
+The bundled image still uses a fixed catalog by default. To test reload on
+Unix, set `BLOG_CONTENT_ROOT` to a trusted, read-only parent directory.
+Its `current` symlink must point to `releases/<digest>` using a relative path.
+Each immutable release contains `content.index.bin` and one `<slug>.html` per
+post as regular files. The digest is a 64-character lowercase SHA-256 hex
+identifier supplied by the host. The server checks the catalog structure and
+trusts the host to verify the digest before staging a release. Automated
+delivery and manifest verification are pending in [SPEC §4.14](SPEC.md#414-independent-post-releases-and-hot-reload-planned).
+
+Stage the full release first, then atomically rename a new symlink over
+`current`. A background worker checks the link once a second. Requests in
+progress can finish on the old snapshot. New requests see the replacement
+after activation. Check `blog_content_info{digest="…"}` on the private
+`/metrics` endpoint to confirm the loaded release.
+
+An invalid initial release stops startup. A failed reload leaves the last
+good snapshot in memory. Switch back to the previous release to roll back
+or publish a corrected release under a new digest. Editing files in place
+does not trigger a reload.
 
 ## Verification
 
