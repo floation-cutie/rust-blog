@@ -1,4 +1,4 @@
-.PHONY: help new publish dev preview fix check build build-local fbuild repin drafts-install hooks-install browser-install e2e db-test loadtest content-bundle content-test app-image app-image-test image image-test deploy deploy-test
+.PHONY: help new publish dev preview fix check build build-local fbuild repin drafts-install hooks-install browser-install e2e db-test loadtest content-bundle content-test app-image app-image-test image image-test deploy deploy-test posts-test
 
 BAZEL ?= bazel
 CARGO ?= cargo
@@ -26,6 +26,7 @@ help:
 	@printf "  make loadtest       Run the 30-second local Goose smoke test.\n"
 	@printf "  make content-bundle Build and verify the committed posts without an image.\n"
 	@printf "  make content-test   Stage the bundle and check reader routes without Docker.\n"
+	@printf "  make posts-test     Rehearse mounted releases and recovery behind local Caddy.\n"
 	@printf "  make app-image      Build the Linux/amd64 server and CSS without posts.\n"
 	@printf "  make app-image-test Test the read-only content mount, hot edit and rollback.\n"
 	@printf "  make image          Build the bundled Linux/amd64 release and its digest.\n"
@@ -100,6 +101,11 @@ content-bundle:
 content-test: content-bundle
 	$(BAZEL_CMD) build //crates/web-server:bin //frontend:compile_style
 	python3 -B -m ops.test_content
+
+posts-test: app-image
+	docker load --input bazel-bin/crates/web-server/app_image_archive/tarball.tar
+	$(BAZEL_CMD) build //crates/content-bundle:bin //crates/content-build:bin
+	python3 -B -m ops.deploy.rehearse_posts
 
 app-image:
 	$(BAZEL_CMD) build --config=image --output_groups=+tarball \

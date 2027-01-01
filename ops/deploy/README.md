@@ -1,6 +1,7 @@
 # Private releases
 
-Only Caddy listens on the host, at `https://localhost:8443` on IPv4 loopback.
+Only Caddy listens on the host, at `https://localhost:8443` on IPv4 loopback
+for the bundled project and port 8444 for the optional paired rehearsal.
 It uses a local certificate authority. The blog runs on an internal Docker
 network with a read-only filesystem. Both publishing and automated deployment
 are off by default. Neither switch opens public web ports.
@@ -110,6 +111,61 @@ name records `posts-v1-<attempt>-<repository SHA-256>-<image SHA-256>-<tar SHA-2
 using lowercase hex. The repository field hashes the configured SWR
 repository string. A `preview-v1-` artifact has no application binding
 and cannot authorize an update.
+
+### Test the paired receiver locally
+
+Run `make posts-test` with Docker Compose, Bazel and Python 3.9+. This uses
+temporary posts, a simulated publication and an isolated loopback port.
+The actual compiler, tar verifier, application and Caddy run locally. No
+SWR login, GitHub access or host configuration is required. The full CI
+path runs this test. A post-only PR still uses `make content-test`.
+
+The test rejects a first release, then publishes, edits and withdraws
+under concurrent reads. It fails verification after switching, interrupts
+the receiver before confirmation and changes the filing number. It checks
+the restored catalog, vanished routes and unchanged reader identity during
+content updates. This short test cannot establish performance parity.
+
+### Private paired rehearsal after approval
+
+Keep the bundled project and its release records intact. Leave both the
+new timer and paired publication disabled during local testing. For an
+approved private rehearsal on Linux/amd64, use a separate project.
+
+1. Install the reviewed `ops/` tree under `/opt/rust-blog-posts` as root.
+   From the same revision build `bazel build --config=image //crates/content-bundle:bin`.
+   Install the resulting `bazel-bin/crates/content-bundle/bin` as
+   `/opt/rust-blog-posts/bin/content-bundle`. Keep this tree root-owned.
+   Create `/root/.local/state/rust-blog-posts` with mode 0700. Do not place
+   credentials in this directory or inside the mounted `content/` tree.
+2. Reuse the private repository setting, optional filing number and encrypted
+   SWR pull configuration described below. Provision a repository-scoped
+   token with read-only Actions and Contents access as the encrypted systemd
+   credential `github-token` in `/etc/credstore.encrypted/rust-blog-actions`.
+   Install `rust-blog-posts.service` and `rust-blog-posts.timer` under
+   `/etc/systemd/system` and reload systemd. Keep the timer disabled.
+3. After approval, use paired publication for a full application change
+   first. Run `systemctl start rust-blog-posts.service` once and review
+   `journalctl -u rust-blog-posts.service`. Check the verified pair at
+   `https://localhost:8444`. Repeat manually for a post edit and withdrawal.
+   Check the [performance and rollback gates](../../SPEC.md#414-independent-post-releases-and-hot-reload-planned)
+   before enabling five-minute polling. This project never replaces the
+   port 8443 listener or opens a public endpoint.
+
+`snapshots.json` records up to two confirmed pairs and any pending or
+rejected candidate. The receiver repairs pending state locally before
+requesting GitHub data. After a restart the reader waits for that recovery.
+Content-only changes replace the relative `current` symlink without pulling
+an image or restarting the reader. A changed image or filing number pauses
+the old reader before activation and can briefly interrupt service.
+
+If activation fails, the receiver verifies the last confirmed pair again
+or takes a failed first release offline. If recovery fails, preserve the
+journal, both images and the release directories. Stop the timer, inspect
+the service log, repair local disk or Docker availability and run the service
+once to retry recovery. Publish a corrected commit for a rejected pair.
+To revert a confirmed post, revert its source change through review and
+publish the resulting commit. Never edit a release directory in place.
 
 ## Verify on the private host
 

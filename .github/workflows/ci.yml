@@ -126,6 +126,8 @@ jobs:
         env:
           TEST_RELEASE_BUNDLE: "1"
         run: make deploy-test
+      - name: Exercise mounted post updates and recovery under traffic
+        run: make posts-test
 
   e2e:
     needs: changes

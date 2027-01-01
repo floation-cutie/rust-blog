@@ -1,5 +1,6 @@
 """Find a compatible, successfully published app/content pair on this repository."""
 
+from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -8,7 +9,7 @@ import subprocess
 
 from ops.deploy.changes import posts_only
 from ops.deploy.content import current_bundle
-from ops.deploy.publication import WORKFLOW
+from ops.deploy.publication import PUSH_STEP, WORKFLOW
 
 
 def api(path):
@@ -31,6 +32,52 @@ def artifact_name(swr, attempt, image, digest):
     return prefix(swr, attempt) + image.split(":")[1] + "-" + digest
 
 
+@dataclass(frozen=True)
+class Receipt:
+    revision: str
+    run: int
+    attempt: int
+    artifact: int
+    archive: str
+    image: str
+    content: str
+    pushed: bool
+
+
+def verified_pair(run, repository, swr, get):
+    """Share the same publication checks on the runner and the receiving host."""
+    sha = run["head_sha"]
+    if (not swr or not re.fullmatch(r"[0-9a-f]{40}", sha)
+            or run["event"] != "workflow_run" or run["path"] != f".github/workflows/{WORKFLOW}"
+            or run["head_repository"]["full_name"] != repository
+            or run["conclusion"] != "success" or run["status"] != "completed"
+            or run["head_branch"] != "master"):
+        return None
+    url = f"actions/runs/{run['id']}"
+    attempt = run["run_attempt"]
+    jobs = get(f"{url}/attempts/{attempt}/jobs")["jobs"]
+    matches = [job for job in jobs if job["name"] == "publish-pair"
+               and job["head_sha"] == sha and job["conclusion"] == "success"]
+    if len(matches) != 1:
+        return None
+    steps = {step["name"]: step["conclusion"] for step in matches[0]["steps"]}
+    built = steps.get("Build and test the image before accessing SWR")
+    if (steps.get("Upload verified posts") != "success" or built not in ("success", "skipped")
+            or steps.get(PUSH_STEP) != built):
+        return None
+    pattern = prefix(swr, attempt) + r"([a-f0-9]{64})-([a-f0-9]{64})"
+    artifacts = get(f"{url}/artifacts")["artifacts"]
+    live = [(item, match) for item in artifacts
+            if not item["expired"] and (match := re.fullmatch(pattern, item["name"]))]
+    if len(live) != 1:
+        return None
+    artifact, match = live[0]
+    if not re.fullmatch(r"sha256:[a-f0-9]{64}", artifact.get("digest") or ""):
+        return None
+    return Receipt(sha, run["id"], attempt, artifact["id"], artifact["digest"],
+                   f"{swr}@sha256:{match[1]}", match[2], built == "success")
+
+
 def reusable_image(repository, revision, swr):
     """Bound the lookup. Expired or missing evidence requires a full build."""
     if not swr:
@@ -38,29 +85,10 @@ def reusable_image(repository, revision, swr):
     runs = api(f"actions/workflows/{WORKFLOW}/runs?branch=master&event=workflow_run"
                "&status=success&per_page=10")["workflow_runs"]
     for run in runs:
-        if (run["event"] != "workflow_run" or run["path"] != f".github/workflows/{WORKFLOW}"
-                or run["head_repository"]["full_name"] != repository
-                or run["conclusion"] != "success" or run["status"] != "completed"
-                or run["head_branch"] != "master"
-                or not posts_only(run["head_sha"], revision, allow_empty=True)):
+        if not posts_only(run["head_sha"], revision, allow_empty=True):
             continue
-        url = f"actions/runs/{run['id']}"
-        attempt = run["run_attempt"]
-        jobs = api(f"{url}/attempts/{attempt}/jobs")["jobs"]
-        if not any(
-            job["name"] == "publish-pair" and job["head_sha"] == run["head_sha"]
-            and job["conclusion"] == "success"
-            and any(step["name"] == "Upload verified posts" and step["conclusion"] == "success"
-                    for step in job["steps"])
-            for job in jobs
-        ):
-            continue
-        pattern = prefix(swr, attempt) + r"([a-f0-9]{64})-[a-f0-9]{64}"
-        artifacts = api(f"{url}/artifacts")["artifacts"]
-        matches = [match[1] for item in artifacts
-                   if not item["expired"] and (match := re.fullmatch(pattern, item["name"]))]
-        if len(matches) == 1:
-            return "sha256:" + matches[0]
+        if pair := verified_pair(run, repository, swr, api):
+            return pair.image.split("@")[1]
     return None
 
 

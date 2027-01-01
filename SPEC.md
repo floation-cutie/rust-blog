@@ -364,6 +364,11 @@ Keep the last two verified releases locally. On restart, recover the last confir
 
 #### Evidence required before enabling hot reload
 
+`make posts-test` rehearses the [paired receiver](ops/deploy/README.md#test-the-paired-receiver-locally)
+with temporary local archives, a read-only mount and private Caddy HTTPS.
+The optional port 8444 project has a separate lock and recovery journal.
+Keep its timer disabled pending the private host measurements below.
+
 Run these checks before rollout and after changes to the reload path. Keep ordinary post CI lightweight. The existing 30-second `make loadtest` smoke test is capped at 10 RPS and cannot establish performance parity.
 
 - **Correctness.** Publish, edit and withdraw a post under concurrent traffic. Check home, article, tag counts, tag pages and RSS after each change. Expect 404 for the withdrawn slug and any tag used only by that post. Verify an unchanged container ID and server PID. Exercise truncated and incompatible bundles, a newer commit arriving mid-download, failed probes and a restart during activation.
@@ -573,6 +578,7 @@ Keep the Stage 1b launch checklist intact. Use separate PRs in this order.
 - [x] Separate the application image from its read-only content mount and test the pair with `make app-image-test`. Keep publishing the bundled image until the host supports both paths.
 - [x] Build versioned content bundles and verify the manifest and rejected inputs.
 - [x] Split CI and publication. Prove that post-only edits build no image and mixed changes run all four jobs.
+- [x] Rehearse the local receiver with a failed first release, withdrawal, failed confirmation and recovery after an interrupted update. Keep readers active during content changes.
 - [ ] Rehearse initial delivery, hot reload and rollback on private Flexus L. Attach the §4.14 measurements before enabling automatic updates.
 
 ### Stage 2 — Hardening (~3 weeks)

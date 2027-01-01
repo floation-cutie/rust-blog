@@ -248,6 +248,7 @@ does not trigger a reload.
 | `make content-test` | Build, verify, stage and smoke-test the current commit's posts on loopback without Docker |
 | `make image-test` | Build and load `rust-blog:local`, check the standalone server on a temporary loopback port and remove the container (Docker and Python 3.9+) |
 | `make app-image-test` | Check the application image has no Bazel content dependencies and exercise a mounted edit and rollback in one process |
+| `make posts-test` | Rehearse private HTTPS updates, withdrawal, rejection and interrupted activation under concurrent reads using temporary local content |
 | `make deploy-test` | Test both images, then rehearse a failed first deployment and a failed replacement of the bundled image in a temporary Compose project |
 
 The browser suite uses two loopback servers on ports `18765` and `18766`
